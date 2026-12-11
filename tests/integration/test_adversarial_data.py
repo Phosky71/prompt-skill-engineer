@@ -33,7 +33,8 @@ async def test_sql_injection_round_trip(repositories: Repositories) -> None:
     assert loaded is not None
     assert loaded.name == name
     assert loaded.description == description
-    assert await repositories.projects.list() == [project]
+    project_page = await repositories.projects.list()
+    assert project_page.items == (project,)
 
 
 @pytest.mark.asyncio
@@ -72,7 +73,7 @@ async def test_concurrent_inserts_are_serialised(repositories: Repositories) -> 
     ]
     await asyncio.gather(*(repositories.artifacts.add(item) for item in artifacts))
     loaded = await repositories.artifacts.list_for_project(project.id)
-    assert len(loaded) == 20
+    assert len(loaded.items) == 20
 
 
 @pytest.mark.asyncio

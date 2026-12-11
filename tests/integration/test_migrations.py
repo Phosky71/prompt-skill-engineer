@@ -29,9 +29,15 @@ async def test_migrations_from_empty_are_idempotent(tmp_path: Path) -> None:
             "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name"
         )
         names = {str(row["name"]) for row in rows}
-        assert {"projects", "sessions", "artifacts", "artifact_versions"} <= names
+        assert {
+            "projects",
+            "sessions",
+            "artifacts",
+            "artifact_versions",
+            "session_specifications",
+        } <= names
         versions = await db.fetch_all("SELECT version FROM schema_migrations")
-        assert [int(row["version"]) for row in versions] == [1]
+        assert [int(row["version"]) for row in versions] == [1, 2]
     finally:
         await db.close()
 
@@ -103,13 +109,76 @@ async def test_gap_in_schema_migrations_is_rejected(tmp_path: Path) -> None:
     db = await Database.connect(settings.database_path)
     try:
         await apply_migrations(db)
-        await db.execute("DELETE FROM schema_migrations WHERE version = 1")
+        await db.execute("DELETE FROM schema_migrations")
         await db.execute(
             "INSERT INTO schema_migrations (version, description, applied_at) "
             "VALUES (2, 'future gap', '2024-01-01T00:00:00+00:00')"
         )
         with pytest.raises(MigrationError, match="gaps"):
             await apply_migrations(db)
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_migration_from_phase_one_schema_preserves_data(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    settings = _settings(tmp_path)
+    settings.ensure_directories()
+    assert settings.database_path is not None
+    db = await Database.connect(settings.database_path)
+    original_migrations = migrations_module.MIGRATIONS
+    original_latest = migrations_module.LATEST_SCHEMA_VERSION
+    try:
+        monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations[:1])
+        monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", 1)
+        assert await migrations_module.apply_migrations(db) == 1
+
+        await db.execute(
+            "INSERT INTO projects (id, name, description, created_at, updated_at) "
+            "VALUES ('p1', 'Phase one', '', '2024-01-01T00:00:00+00:00', "
+            "'2024-01-01T00:00:00+00:00')"
+        )
+        await db.execute(
+            "INSERT INTO sessions (id, project_id, title, status, created_at, updated_at) "
+            "VALUES ('s1', 'p1', 'Session', 'active', '2024-01-01T00:00:00+00:00', "
+            "'2024-01-01T00:00:00+00:00')"
+        )
+        await db.execute(
+            "INSERT INTO artifacts (id, project_id, session_id, kind, title, relative_path, "
+            "current_version, created_at, updated_at) "
+            "VALUES ('a1', 'p1', 's1', 'prompt', 'Prompt', 'prompts/old.md', 1, "
+            "'2024-01-01T00:00:00+00:00', '2024-01-01T00:00:00+00:00')"
+        )
+        await db.execute(
+            "INSERT INTO artifact_versions "
+            "(id, artifact_id, version_number, relative_path, content_hash, note, created_at) "
+            "VALUES ('v1', 'a1', 1, 'prompts/old.md', ?, 'old', "
+            "'2024-01-01T00:00:00+00:00')",
+            ("a" * 64,),
+        )
+
+        monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations)
+        monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", original_latest)
+        assert await migrations_module.apply_migrations(db) == original_latest
+
+        project = await db.fetch_one("SELECT name FROM projects WHERE id = 'p1'")
+        assert project is not None and project["name"] == "Phase one"
+        version = await db.fetch_one(
+            "SELECT version_number, size_bytes, author, origin "
+            "FROM artifact_versions WHERE id = 'v1'"
+        )
+        assert version is not None
+        assert version["version_number"] == 1
+        assert version["size_bytes"] == 0
+        assert version["author"] == ""
+        assert version["origin"] == "user"
+        spec_table = await db.fetch_one(
+            "SELECT name FROM sqlite_master WHERE type = 'table' "
+            "AND name = 'session_specifications'"
+        )
+        assert spec_table is not None
     finally:
         await db.close()
 

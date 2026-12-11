@@ -4,53 +4,54 @@ Aplicación **local de terminal (TUI)** para ingeniería de prompts, creación d
 
 ## Estado actual
 
-La **Fase 1 — cimentación técnica** está implementada:
+La **Fase 2 — consolidación y almacén versionado de artefactos** está implementada sobre la Fase 1:
 
 | Área | Estado |
 |---|---|
 | Arquitectura por capas (`domain`, `application`, `infrastructure`, `intelligence`, `interface`) | Implementada |
-| Configuración centralizada con Pydantic Settings | Implementada |
-| Logging con rotación y enmascarado de secretos | Implementado |
-| Jerarquía de errores y pantalla de error global en la TUI | Implementada |
-| Modelos de dominio iniciales y puertos de repositorio | Implementados |
-| SQLite, migraciones versionadas e idempotentes, repositorios | Implementado |
-| Abstracción de proveedores de IA y proveedor `fake` | Implementada |
-| Adaptador de Reflection Beam (Chat Completions, sin streaming) | Implementado y documentado |
-| Menú principal navegable con las siete secciones | Implementado |
-| Prompt Architect, Skill Architect, Skill Optimizer, Skill Suite, Knowledge e History | **Pendientes** (fases posteriores) |
-| Entrevista adaptativa, generación, diff, importación/exportación | **Pendientes** |
+| Configuración Pydantic, logging y enmascarado de secretos | Implementados |
+| SQLite con migraciones versionadas (esquema 2), claves foráneas y WAL | Implementado |
+| Puertos y repositorios con `update`, `delete`, paginación por `Page` y recuperación de sesiones | Implementados |
+| `ArtifactStore`: archivos normales, SHA-256, tamaño, autor, origen y motivo | Implementado |
+| Escritura atómica archivo/BD con journal y reconciliación al arrancar | Implementada |
+| Integridad de archivos y protección contra *path traversal* | Implementadas y testeadas |
+| Diff textual y reversión como nueva versión | Implementados |
+| `SpecificationState` persistido y sesiones recuperables, sin IA | Implementado |
+| **History & Versions** en la TUI: artefactos, versiones, contenido y diff | Implementado (solo lectura) |
+| Prompt Architect, Skill Architect, Skill Optimizer, Skill Suite y Project Knowledge | **Pendientes** (fases posteriores) |
+| Entrevista adaptativa, generación con IA, importación/exportación de skills | **Pendientes** |
 
-Las seis secciones funcionales abren una pantalla que las identifica explícitamente como **PENDIENTES**. No simulan funcionalidad. *Settings* muestra la configuración efectiva con los secretos enmascarados.
+Las secciones no implementadas siguen abriendo `PendingScreen`. History & Versions permite navegar por teclado los artefactos, versiones, contenido verificado y diff entre una versión y la anterior. La reversión está disponible en la capa de aplicación con tests; desde la UI se registrará en una fase posterior.
 
-Consulta `docs/ROADMAP.md` para la equivalencia entre la numeración del contrato de Fase 1 y las fases del roadmap histórico.
+Consulta `docs/ROADMAP.md` para la equivalencia entre la numeración del contrato y las fases del roadmap histórico.
 
 ## Requisitos
 
-- Python **3.11 o superior**. Validado en Python 3.14.10.
+- Python **3.11 o superior**. Validado en **3.11, 3.12, 3.13 y 3.14**.
 - Terminal con soporte de TUI (Windows Terminal, PowerShell, bash, etc.).
 - No se necesita conexión de red para arrancar ni para ejecutar los tests.
 
-## Instalación
+## Instalación reproducible
+
+El repositorio incluye `uv.lock`. La instalación recomendada usa `uv` y el lockfile:
 
 ```powershell
-# Desde la raíz del repositorio
-uv venv --python 3.11 .venv
-uv pip install --python .venv\Scripts\python.exe -e ".[dev]"
+uv sync --frozen --extra dev
+.\.venv\Scripts\pse.exe
 ```
 
-Alternativa con `pip`:
+Si no se usa `uv`, se puede instalar en editable con `pip`, aunque el lockfile es el mecanismo recomendado de reproducibilidad:
 
 ```powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
 ```
 
-En Linux/macOS:
+Para regenerar el lockfile tras cambiar `pyproject.toml`:
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
+```powershell
+uv lock
+uv lock --check
 ```
 
 ## Ejecución
@@ -65,16 +66,36 @@ Atajos:
 
 | Tecla | Acción |
 |---|---|
-| `↑` / `↓` | Navegar por el menú |
-| `Enter` | Abrir la sección seleccionada |
+| `↑` / `↓` | Navegar por menús y listas |
+| `Enter` | Abrir artefacto, versión o sección |
+| `D` | En History: diff con la versión anterior |
+| `N` / `P` | Página siguiente / anterior en listas |
 | `Esc` | Volver a la pantalla anterior |
 | `Q` | Salir |
 
-El arranque crea los directorios locales, configura el logging, abre SQLite y aplica las migraciones pendientes. Si algo falla, se registra el detalle y se muestra una pantalla comprensible; la aplicación no se cierra con un traceback opaco.
+El arranque crea los directorios locales, configura el logging, abre SQLite, aplica migraciones y reconcilia escrituras de artefactos incompletas. Si algo falla, se registra el detalle y se muestra una pantalla comprensible; la aplicación no se cierra con un traceback opaco.
+
+## Datos de demostración
+
+Existe un script **manual** que crea datos de ejemplo en un directorio temporal, sin tocar los datos reales del usuario:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\create_demo_data.py
+```
+
+Para usar un directorio concreto:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\create_demo_data.py --data-dir .\demo-data
+$env:PSE_DATA_DIR = (Resolve-Path .\demo-data)
+.\.venv\Scripts\pse.exe
+```
+
+El script no se ejecuta automáticamente y no envía datos a ningún proveedor.
 
 ## Configuración
 
-La configuración se documenta en [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md). Resumen de precedencia (mayor a menor):
+La configuración se documenta en [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md). Precedencia (mayor a menor):
 
 1. Valores explícitos pasados al constructor.
 2. Variables de entorno `PSE_*`.
@@ -82,7 +103,11 @@ La configuración se documenta en [`docs/CONFIGURATION.md`](docs/CONFIGURATION.m
 4. Archivo TOML (`PSE_CONFIG_FILE` o `./pse.toml`).
 5. Valores por defecto.
 
-Los datos se guardan por defecto en el directorio de datos del usuario (`platformdirs`), no en el repositorio. `PSE_DATA_DIR` permite cambiarlo. Los secretos deben ir en `PSE_AI_API_KEY`; nunca en el repositorio, en SQLite ni en logs. El proveedor por defecto es `fake`; Reflection Beam es opt-in explícito.
+Los datos se guardan por defecto en el directorio de datos del usuario (`platformdirs`), no en el repositorio. Los secretos deben ir en `PSE_AI_API_KEY`; nunca en el repositorio, SQLite ni logs. El proveedor por defecto es `fake`; Reflection Beam es opt-in explícito.
+
+## Artefactos
+
+Cada artefacto tiene un archivo canónico legible en `artifacts_dir` y un snapshot inmutable por versión bajo `.pse/history`. SQLite guarda ruta relativa, SHA-256, tamaño, fecha, autor, origen y motivo. La escritura usa temporales privados, `os.replace`, journal y reconciliación; una interrupción no deja referencias huérfanas ni sobrescribe el contenido anterior antes del commit. Detalle en [`docs/ARTIFACT_STORE.md`](docs/ARTIFACT_STORE.md).
 
 ## Tests y validaciones
 
@@ -94,24 +119,35 @@ Los datos se guardan por defecto en el directorio de datos del usuario (`platfor
 .\.venv\Scripts\python.exe -m mypy src
 ```
 
-Los tests no usan red, credenciales ni servicios reales. SQLite se prueba sobre archivos temporales y la TUI se prueba con el pilot de Textual en modo headless.
+Matriz local de Python (una vez creados los entornos con `uv venv --python X.Y .venvX`):
+
+```powershell
+.\.venv311\Scripts\python.exe -m pytest -q
+.\.venv312\Scripts\python.exe -m pytest -q
+.\.venv313\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+Los tests no usan red, credenciales ni servicios reales. SQLite y los archivos se prueban en directorios temporales; la TUI se prueba con el pilot de Textual en modo headless. La CI de GitHub Actions ejecuta la matriz 3.11–3.14 con tests, ruff, format y mypy (el workflow está en `.github/workflows/ci.yml`; no se ejecutó ni se hizo push desde este entorno).
 
 ## Documentación
 
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): capas, flujo de arranque, persistencia y migraciones.
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): capas, arranque, persistencia, migraciones y proveedores.
+- [`docs/ARTIFACT_STORE.md`](docs/ARTIFACT_STORE.md): almacén, atomicidad, reconciliación, integridad, diff y reversión.
 - [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md): opciones, precedencia, rutas y secretos.
 - [`docs/REFLECTION_BEAM.md`](docs/REFLECTION_BEAM.md): integración verificada y pendientes.
 - [`docs/DOMAIN_MODEL.md`](docs/DOMAIN_MODEL.md): modelos implementados.
 - [`docs/DECISIONS.md`](docs/DECISIONS.md): decisiones y ADRs.
 - [`docs/ROADMAP.md`](docs/ROADMAP.md): fases y estado.
 - [`docs/PENDING.md`](docs/PENDING.md): pendientes explícitos.
-- [`docs/QUALITY_GATES.md`](docs/QUALITY_GATES.md): puertas de calidad.
-- [`docs/CHANGELOG.md`](docs/CHANGELOG.md): cambios de la fase.
+- [`docs/QUALITY_GATES.md`](docs/QUALITY_GATES.md): puertas de calidad y resultados.
+- [`docs/CHANGELOG.md`](docs/CHANGELOG.md): cambios por versión.
 
 ## Principios de seguridad
 
 - El contenido importado (skills, prompts, scripts) se trata siempre como **datos**; nunca se ejecuta.
-- No se envía el proyecto completo a un proveedor externo por defecto. En Fase 1 no se realiza ninguna llamada externa.
+- No se envía el proyecto completo a un proveedor externo por defecto. La Fase 2 no realiza llamadas a proveedores.
 - Las credenciales se leen de variables de entorno (o `.env` local ignorado) y se enmascaran en logs y pantallas.
 - Los artefactos son archivos legibles; SQLite guarda solo metadatos y referencias.
+- Las rutas de artefactos se resuelven dentro de `artifacts_dir`, rechazando `..`, rutas absolutas, nombres reservados y enlaces que escapan.
 - Los cambios de usuario no se sobrescriben silenciosamente.

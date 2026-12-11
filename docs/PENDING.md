@@ -2,15 +2,24 @@
 
 ## Fases funcionales futuras
 
-Todo lo que sigue está **fuera** de Fase 1 y no debe implementarse de forma anticipada. Ver `ROADMAP.md` para el detalle.
+Todo lo que sigue está fuera de la Fase 2 y no debe implementarse de forma anticipada. Ver `ROADMAP.md`.
 
-- Motor de entrevista persistente: mensajes, turnos, reanudación y especificación viva persistida.
+- Motor de entrevista persistente: mensajes, turnos, preguntas adaptativas, reanudación completa y flujo con IA.
 - Prompt Architect: brief, análisis de ambigüedades, generación, revisión y exportación.
 - Skill Architect: perfiles de formato, creación y validación.
 - Skill Optimizer: importación, análisis estático, hallazgos y propuestas con diff.
 - Skill Suite Architect: manifiesto, dependencias, contratos, impacto y validación conjunta.
-- Project Knowledge e History & Versions: conocimiento persistente, comparación, reversión y trazabilidad.
-- Secciones de la TUI correspondientes a esos módulos: actualmente muestran `PendingScreen`.
+- Project Knowledge e History avanzado: conocimiento por proyecto, comparación y trazabilidad.
+- Secciones de la TUI correspondientes a esos módulos: siguen mostrando `PendingScreen`.
+
+## Fase 2: pendientes de producto/UI
+
+- Botón o flujo de reversión desde History & Versions. `ArtifactStore.revert_version` ya existe y está testeado.
+- UI de recuperación de sesiones con `SpecificationState`; el servicio existe, pero no hay pantalla dedicada.
+- Selección arbitraria de dos versiones para diff. La UI actual compara una versión con la anterior.
+- Política de borrado/archivado de artefactos desde la UI y de limpieza de snapshots históricos. `ArtifactStore` no borra historial.
+- Visor de archivos grandes y soporte explícito de binarios (actualmente texto UTF-8).
+- Exportación de una versión a una ruta elegida por el usuario.
 
 ## Reflection Beam
 
@@ -21,27 +30,28 @@ Detalle y fuentes en `REFLECTION_BEAM.md`.
 - Tool calling y structured outputs.
 - Listar/consultar modelos.
 - Reintentos con backoff y `Retry-After`.
-- Decidir el tratamiento de `reasoning_content` ausente en historiales assistant (`Reflection-Missing-Reasoning-Strategy`).
+- Tratamiento de `reasoning_content` ausente en historiales assistant.
 - Caché de prompt con `x-session-affinity` / `x-session-id`.
 - Mostrar la retención (`reflection-data-retention`) al usuario.
-- Endpoint Anthropic-compatible (no usado).
+- Endpoint Anthropic-compatible.
 
 ## Deuda técnica conocida
 
 | Elemento | Impacto | Plan |
 |---|---|---|
-| Hook privado `App._handle_exception` de Textual 1.x | Podría cambiar en 2.x | El rango está fijado en `<2.0`; revisar al actualizar y añadir test de regresión |
-| No hay `update`/`delete` en los puertos de repositorio | Las operaciones de edición no existen todavía | Añadir en la fase que las necesite, con tests |
-| `Artifact.current_version` no se incrementa automáticamente | Es solo un campo de referencia | La lógica transaccional llegará con versionado funcional |
-| Listados de repositorio sin paginación | Crecimiento ilimitado en proyectos/versiones | Añadir límites y consultas paginadas cuando la UI los necesite |
-| `SpecificationState` no se persiste | El modelo existe, la tabla no | Fase de entrevista |
-| Migraciones sin checksum | No detectan una migración ya aplicada que se editó | Analizar checksum o inmutabilidad estricta antes de crecer |
-| Sin CI configurado | Las puertas se ejecutan localmente | Añadir workflow cuando exista remoto/CI autorizado |
-| Sin lockfile de dependencias | Menor reproducibilidad | Evaluar `uv.lock` al estabilizar versiones |
-| Solo Python 3.14.10 validado | El rango declara ≥3.11 | Probar 3.11–3.13 en CI antes de publicar |
-| Sin empaquetado/distribución | Solo instalación editable | Decidir pipx/uv/ejecutable |
-| Sin tests de terminal real | El pilot headless cubre lógica de UI, no ANSI/terminal físico | Smoke manual en terminales objetivo |
-| Sin consentimiento de envío de contexto | No aplica aún: no hay envíos | Diseñar UI de contexto mínimo y confirmación antes de conectar flujos |
+| Hook privado `App._handle_exception`, ahora encapsulado | Podría cambiar en Textual 2.x | El contrato está aislado en `textual_compat.py`; test falla explícitamente. Revisar al actualizar. |
+| CI creada pero no ejecutada | No hay evidencia de GitHub Actions real | Validar en un remoto autorizado; no se hizo push. |
+| Sin lockfile de sistema operativo ni de herramientas | `uv.lock` cubre Python; no fija el runner | Añadir pin de runner/acciones si se publica CI. |
+| Versiones append-only, sin delete | No se puede purgar historial por API | Decisión deliberada; si se necesita, diseñar archivado/purga con auditoría. |
+| Lock de escritura solo por proceso | Dos procesos podrían competir por el mismo artefacto | SQLite/unique detectan conflictos; evaluar lock de sistema o single-instance. |
+| La integridad del archivo canónico se comprueba en get/verify/save/UI, no en cada listado | Un cambio externo no se muestra en el listado hasta abrir/verificar | Añadir estado de integridad al listado si el coste se acepta. |
+| Contenido UTF-8 en memoria | Archivos muy grandes consumen memoria | Streaming/lectura acotada en una fase posterior. |
+| Migraciones sin checksum | Una migración ya aplicada editada no se detecta | Analizar checksums/inmutabilidad estricta. |
+| Listados limitados a 200 | No cubren datasets enormes en una sola página | La UI pagina; si hace falta, cursor keyset. |
+| Sin empaquetado/distribución | Solo instalación editable/uv | Decidir pipx/uv/ejecutable. |
+| Sin tests de terminal físico | El pilot headless no cubre ANSI/terminfo real | Smoke manual en terminales objetivo. |
+| Sin consentimiento de envío de contexto | No aplica todavía: no hay envíos | Diseñar UI de contexto mínimo y confirmación antes de conectar flujos. |
+| `uv.lock` generado con uv 0.13.14 | Versiones futuras de uv podrían requerir regenerarlo | Mantener `uv lock --check` en CI. |
 
 ## Criterio
 

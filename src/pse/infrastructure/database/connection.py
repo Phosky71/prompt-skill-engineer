@@ -90,9 +90,10 @@ class Database:
             except sqlite3.Error as exc:
                 raise PersistenceError(f"Could not commit a database transaction: {exc}") from exc
 
-    async def execute(self, sql: str, parameters: Sequence[object] = ()) -> None:
+    async def execute(self, sql: str, parameters: Sequence[object] = ()) -> int:
         try:
-            await self._connection.execute(sql, tuple(parameters))
+            async with self._connection.execute(sql, tuple(parameters)) as cursor:
+                return cursor.rowcount
         except sqlite3.Error as exc:
             raise PersistenceError(f"SQLite write failed: {exc}") from exc
 

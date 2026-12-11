@@ -13,10 +13,11 @@ from textual.widgets import Footer, Header, Static
 class ErrorScreen(Screen[None]):
     """Show a comprehensible message and point to the technical log."""
 
-    def __init__(self, user_message: str, log_path: Path) -> None:
+    def __init__(self, user_message: str, log_path: Path, *, allow_back: bool = False) -> None:
         super().__init__()
         self._user_message = user_message
         self._log_path = log_path
+        self.allow_back = allow_back
 
     def compose(self) -> ComposeResult:
         yield Header()
@@ -33,5 +34,6 @@ class ErrorScreen(Screen[None]):
                 id="error-note",
                 markup=False,
             )
-            yield Static("Q Salir", id="key-hints", markup=False)
+            hints = "Esc Volver · Q Salir" if self.allow_back else "Q Salir"
+            yield Static(hints, id="key-hints", markup=False)
         yield Footer()

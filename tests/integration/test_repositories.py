@@ -56,10 +56,18 @@ async def test_repositories_round_trip(
     assert await repositories.artifacts.get(artifact.id) == artifact
     assert await repositories.artifact_versions.get(version.id) == version
 
-    assert await repositories.projects.list() == [project]
-    assert await repositories.sessions.list_for_project(project.id) == [session]
-    assert await repositories.artifacts.list_for_project(project.id) == [artifact]
-    assert await repositories.artifact_versions.list_for_artifact(artifact.id) == [version]
+    project_page = await repositories.projects.list()
+    assert project_page.items == (project,)
+    assert project_page.total == 1
+    session_page = await repositories.sessions.list_for_project(project.id)
+    assert session_page.items == (session,)
+    assert session_page.total == 1
+    artifact_page = await repositories.artifacts.list_for_project(project.id)
+    assert artifact_page.items == (artifact,)
+    assert artifact_page.total == 1
+    version_page = await repositories.artifact_versions.list_for_artifact(artifact.id)
+    assert version_page.items == (version,)
+    assert version_page.total == 1
 
     assert await repositories.projects.get(uuid4()) is None
     assert await repositories.sessions.get(uuid4()) is None
@@ -153,7 +161,7 @@ async def test_version_ordering_and_uniqueness(repositories: Repositories) -> No
     )
     await repositories.artifact_versions.add(second)
     versions = await repositories.artifact_versions.list_for_artifact(artifact.id)
-    assert [version.version_number for version in versions] == [1, 2]
+    assert [version.version_number for version in versions.items] == [1, 2]
 
     with pytest.raises(DuplicateEntityError):
         await repositories.artifact_versions.add(first.model_copy(update={"id": uuid4()}))

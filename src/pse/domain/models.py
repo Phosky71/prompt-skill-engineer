@@ -23,6 +23,8 @@ from pydantic import (
     model_validator,
 )
 
+from pse.domain.paths import ArtifactPath
+
 
 def utc_now() -> datetime:
     """Return the current time as an aware UTC datetime."""
@@ -46,6 +48,7 @@ ContentHash = Annotated[
         pattern=r"^[0-9a-f]{64}$",
     ),
 ]
+AuthorText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
 
 
 class DomainModel(BaseModel):
@@ -148,7 +151,7 @@ class Artifact(DomainModel):
     session_id: UUID | None = None
     kind: ArtifactKind
     title: ShortText
-    relative_path: RelativePath
+    relative_path: ArtifactPath
     current_version: int = Field(default=0, ge=0)
     created_at: UTCDateTime = Field(default_factory=utc_now)
     updated_at: UTCDateTime = Field(default_factory=utc_now)
@@ -162,6 +165,9 @@ class ArtifactVersion(DomainModel):
     version_number: int = Field(gt=0)
     relative_path: RelativePath
     content_hash: ContentHash
+    size_bytes: int = Field(default=0, ge=0)
+    author: AuthorText = ""
+    origin: Provenance = Provenance.USER
     note: DescriptionText = ""
     created_at: UTCDateTime = Field(default_factory=utc_now)
 
@@ -206,3 +212,11 @@ class SpecificationState(DomainModel):
     @property
     def pending(self) -> tuple[SpecificationItem, ...]:
         return tuple(item for item in self.items if item.status is SpecificationStatus.PENDING)
+
+
+class SessionSpecification(DomainModel):
+    """The persisted specification state attached to one session."""
+
+    session_id: UUID
+    state: SpecificationState
+    updated_at: UTCDateTime = Field(default_factory=utc_now)

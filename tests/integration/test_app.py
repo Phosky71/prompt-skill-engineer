@@ -22,7 +22,7 @@ EXPECTED_LABELS = [
     "Skill Optimization · pendiente",
     "Skill Suite Management · pendiente",
     "Project Knowledge · pendiente",
-    "History & Versions · pendiente",
+    "History & Versions · disponible",
     "Settings · disponible",
 ]
 
@@ -94,7 +94,7 @@ async def test_settings_screen_masks_secrets(settings: Settings) -> None:
         body = app.screen.query_one("#settings-body", Static).renderable
         assert "Clave de API: ***" in body.plain
         assert secret not in body.plain
-        assert "Esquema SQLite: 1" in body.plain
+        assert "Esquema SQLite: 2" in body.plain
         await pilot.press("escape")
         await pilot.pause()
         assert isinstance(app.screen, MainMenuScreen)
@@ -179,6 +179,36 @@ async def test_startup_failure_shows_error_screen(tmp_path: Path) -> None:
         await pilot.press("q")
 
 
+def test_unsupported_textual_hook_is_logged_and_not_fatal(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from pse.interface import app as app_module
+
+    monkeypatch.setattr(app_module.TextualErrorBoundary, "install", lambda self, app: False)
+    app = PSEApp(settings)
+    assert app.error_hook_supported is False
+
+
+@pytest.mark.asyncio
+async def test_unmount_close_failure_is_logged_not_raised(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app = PSEApp(settings)
+    async with app.run_test(size=(100, 30)) as pilot:
+        await _started(app, pilot)
+        assert app.context is not None
+        original_close = app.context.database.close
+
+        async def fail_close() -> None:
+            raise RuntimeError("simulated close failure")
+
+        monkeypatch.setattr(app.context.database, "close", fail_close)
+        await pilot.press("q")
+    assert app.context is not None
+    monkeypatch.setattr(app.context.database, "close", original_close)
+    await app.context.database.close()
+
+
 def test_menu_items_are_unique_and_ordered() -> None:
     assert [item.name for item in MENU_ITEMS] == [
         "Prompt Engineering",
@@ -189,4 +219,4 @@ def test_menu_items_are_unique_and_ordered() -> None:
         "History & Versions",
         "Settings",
     ]
-    assert [item.pending for item in MENU_ITEMS] == [True] * 6 + [False]
+    assert [item.pending for item in MENU_ITEMS] == [True] * 5 + [False, False]

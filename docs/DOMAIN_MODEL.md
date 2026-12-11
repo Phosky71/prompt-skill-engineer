@@ -1,39 +1,25 @@
 # Modelo de dominio implementado
 
-Los modelos viven en `src/pse/domain/models.py`, son Pydantic inmutables (`frozen=True`), rechazan campos desconocidos (`extra="forbid"`) y no dependen de Textual, SQLite, HTTP ni SDKs de proveedor.
+Los modelos viven en `src/pse/domain/models.py`, son Pydantic inmutables (`frozen=True`), rechazan campos desconocidos (`extra="forbid"`) y no dependen de Textual, SQLite, HTTP ni SDKs. Las rutas puras están en `domain/paths.py`.
 
 ## Invariantes comunes
 
-- Identificadores UUID4 (`uuid4`) salvo que se proporcionen explícitamente.
-- Timestamps con zona horaria obligatoria; se normalizan a UTC. Un timestamp sin zona horaria es inválido.
+- UUID4 por defecto.
+- Timestamps con zona horaria obligatoria; se normalizan a UTC. Un timestamp sin zona es inválido.
 - `updated_at` no puede ser anterior a `created_at`.
-- Textos cortos (`name`, `title`) se recortan, no admiten vacío y tienen un máximo de 200 caracteres.
-- Descripciones y notas se recortan y tienen un máximo de 20.000 caracteres.
-- Los modelos se validan también al leerlos desde SQLite; una fila corrupta se traduce a `PersistenceError`.
+- Textos cortos recortados, no vacíos y máximo 200 caracteres.
+- Descripciones/notas recortadas, máximo 20.000 caracteres.
+- Las filas corruptas al leer SQLite se traducen a `PersistenceError`.
 
 ## Project
 
-| Campo | Tipo | Notas |
-|---|---|---|
-| `id` | UUID | Identidad estable |
-| `name` | texto corto | Nombre del workspace |
-| `description` | texto | Por defecto vacío |
-| `created_at` | datetime UTC | |
-| `updated_at` | datetime UTC | No anterior a `created_at` |
-
-Un proyecto es la frontera de conocimiento, sesiones y artefactos.
+`id`, `name`, `description`, `created_at`, `updated_at`. Un proyecto es la frontera de conocimiento, sesiones y artefactos.
 
 ## Session
 
-| Campo | Tipo | Notas |
-|---|---|---|
-| `id` | UUID | |
-| `project_id` | UUID | Proyecto propietario |
-| `title` | texto corto | |
-| `status` | `SessionStatus` | `active`, `paused`, `completed`, `archived` |
-| `created_at` / `updated_at` | datetime UTC | |
+`id`, `project_id`, `title`, `status` (`active`, `paused`, `completed`, `archived`), `created_at`, `updated_at`.
 
-La sesión está preparada para ser reanudable, pero **no** se modelan todavía mensajes, turnos ni estado de entrevista. Eso pertenece a la fase siguiente.
+La sesión es reanudable mediante `SessionRecoveryService`, que recupera su `SessionSpecification`. No se modelan mensajes, turnos ni preguntas adaptativas.
 
 ## Artifact
 
@@ -41,14 +27,14 @@ La sesión está preparada para ser reanudable, pero **no** se modelan todavía 
 |---|---|---|
 | `id` | UUID | |
 | `project_id` | UUID | |
-| `session_id` | UUID opcional | Sesión que lo originó |
+| `session_id` | UUID opcional | |
 | `kind` | `ArtifactKind` | `prompt`, `skill`, `skill_suite`, `knowledge_note`, `other` |
 | `title` | texto corto | |
-| `relative_path` | ruta POSIX relativa | Debe quedar dentro de `artifacts_dir` |
-| `current_version` | entero ≥ 0 | Referencia; la lógica de incremento es futura |
+| `relative_path` | `ArtifactPath` | Ruta canónica POSIX de usuario |
+| `current_version` | entero ≥ 0 | Actualizada por `ArtifactStore` en la misma transacción que la versión |
 | `created_at` / `updated_at` | datetime UTC | |
 
-La ruta rechaza rutas absolutas, `..`, barras invertidas y prefijos de unidad. El contenido vive en el sistema de archivos; SQLite solo guarda la referencia.
+`ArtifactPath` rechaza rutas absolutas, `..`, barras invertidas, prefijos de unidad, `.pse` como primer segmento, caracteres de control, `< > : " | ? *`, segmentos que terminan en punto/espacio, nombres reservados de Windows y segmentos de más de 255 caracteres.
 
 ## ArtifactVersion
 
@@ -56,39 +42,40 @@ La ruta rechaza rutas absolutas, `..`, barras invertidas y prefijos de unidad. E
 |---|---|---|
 | `id` | UUID | |
 | `artifact_id` | UUID | |
-| `version_number` | entero > 0 | Único por artefacto en SQLite |
-| `relative_path` | ruta relativa | Ruta del archivo en esa versión |
-| `content_hash` | SHA-256 hexadecimal | 64 caracteres; se normaliza a minúsculas |
-| `note` | texto | Por defecto vacío |
+| `version_number` | entero > 0 | Único por artefacto |
+| `relative_path` | ruta relativa | Snapshot interno en `.pse/history` |
+| `content_hash` | SHA-256 hexadecimal | 64 caracteres; minúsculas |
+| `size_bytes` | entero ≥ 0 | Tamaño UTF-8 real |
+| `author` | texto ≤ 200 | Por defecto vacío en datos legacy |
+| `origin` | `Provenance` | `user`, `imported`, `model`, `system` |
+| `note` | texto | Motivo del cambio |
 | `created_at` | datetime UTC | |
 
-No se implementa todavía el motor de diff, comparación o reversión. La tabla permite guardar metadatos de versión y el adaptador demuestra el patrón.
+Las versiones son **append-only**: no se actualizan ni se eliminan desde los puertos. La reversión crea una nueva versión con el contenido anterior y una nota que registra la versión de origen.
 
 ## Estado de especificación
 
 ### SpecificationItem
 
-| Campo | Tipo | Notas |
-|---|---|---|
-| `id` | UUID | Único dentro del estado |
-| `statement` | texto no vacío | Afirmación concreta |
-| `status` | `SpecificationStatus` | `confirmed`, `inferred`, `pending` |
-| `provenance` | `Provenance` | `user`, `imported`, `model`, `system` |
-| `rationale` | texto opcional | Justificación o evidencia |
+`id`, `statement`, `status` (`confirmed`, `inferred`, `pending`), `provenance` (`user`, `imported`, `model`, `system`) y `rationale` opcional. El estado no promociona inferencias a hechos confirmados.
 
 ### SpecificationState
 
-Contiene una tupla inmutable de `SpecificationItem` y expone `confirmed`, `inferred` y `pending` como tuplas filtradas. Rechaza identificadores duplicados.
+Tupla inmutable de ítems con identificadores únicos y propiedades `confirmed`, `inferred`, `pending`.
 
-El estado **no** promociona automáticamente información inferida a confirmada. Tampoco se persiste todavía en SQLite: la tabla de especificaciones y la lógica de entrevista se definirán en la fase correspondiente. El modelo existe para fijar el vocabulario y la separación entre hecho, inferencia y pendiente.
+### SessionSpecification
 
-## Lo que no se modela en Fase 1
+`session_id`, `state: SpecificationState`, `updated_at`. Se persiste en `session_specifications` (JSON de estado + metadatos) y se recupera por sesión. No contiene lógica de entrevista ni llamadas a IA.
 
-- Mensajes, turnos, preguntas adaptativas y respuestas.
-- Especificaciones persistidas y su historial.
-- Prompt brief, criterios de validación o prompts generados.
-- Skills, suites, dependencias y análisis de impacto.
-- ChangeSets, diffs, propuestas y aprobaciones.
-- Recuperación de sesiones y trazabilidad completa.
+## Almacén de artefactos
 
-Estos conceptos aparecen en `PRODUCT_BRIEF.md` y `ROADMAP.md`, pero no se han implementado de forma anticipada.
+El contenido canónico y los snapshots son archivos UTF-8 normales. SQLite solo guarda rutas, hashes, tamaños, autor/origen, motivo y fechas. La estrategia de escritura, journal, reconciliación, integridad, diff y reversión está en [`ARTIFACT_STORE.md`](ARTIFACT_STORE.md).
+
+## Lo que no se modela todavía
+
+- Mensajes, turnos y preguntas adaptativas.
+- Generación/revisión de prompts o skills con IA.
+- Suites, dependencias y análisis de impacto.
+- ChangeSets de skills, aprobación y rollback de propuestas.
+- Importación/exportación funcional de skills.
+- Recuperación visual de sesiones en la UI.

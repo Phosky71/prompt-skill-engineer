@@ -10,32 +10,46 @@ Cada incremento debe superar estas puertas antes de considerarse terminado. Una 
 .\.venv\Scripts\python.exe -m ruff check .
 .\.venv\Scripts\python.exe -m ruff format --check .
 .\.venv\Scripts\python.exe -m mypy src
+uv lock --check
 ```
 
 En Linux/macOS, sustituye `.\.venv\Scripts\python.exe` por `.venv/bin/python`.
 
+## Matriz de Python
+
+| Versión | Tests | Ruff | Format | Mypy |
+|---|---|---|---|---|
+| 3.11.18 | 192 passed | OK | OK | OK |
+| 3.12.16 | 192 passed | OK | OK | OK |
+| 3.13.18 | 192 passed | OK | OK | OK |
+| 3.14.10 | 192 passed | OK | OK | OK |
+
+Entornos usados: `.venv311` (creado por el usuario y preservado), `.venv312`, `.venv313`, `.venv`. Los tres últimos son entornos locales ignorados por Git.
+
 ## Puertas
 
 1. **Corrección:** tests unitarios y de integración cubren caminos esperados y de fallo. No se aceptan tests en `skip` para ocultar fallos.
-2. **Tipos y esquemas:** `mypy src` en modo `strict`, Pydantic validando modelos y configuración, `ruff` sin errores.
-3. **Persistencia:** migraciones desde base vacía, repetición idempotente, transacción fallida con rollback, round-trip de repositorios y persistencia tras reconectar.
-4. **Seguridad:** secretos enmascarados en logs y pantallas; el contenido importado nunca se ejecuta; no se persisten claves en SQLite; las rutas de artefactos no escapan del directorio.
-5. **UX:** la app arranca en headless, muestra las siete secciones, navega con teclado, marca las pendientes y no deja tracebacks opacos; los errores tienen pantalla y log.
-6. **Trazabilidad:** las decisiones están en `DECISIONS.md`; los pendientes en `PENDING.md`; los cambios de fase en `CHANGELOG.md`.
-7. **Reversibilidad:** los cambios se revisan con `git diff`; no se descartan cambios ajenos; no se hace `push` sin autorización.
-8. **Documentación:** README, arquitectura, configuración, Reflection y dominio reflejan el código real.
-9. **Sin red en tests:** ningún test requiere credenciales, proveedor real ni servicios externos.
-10. **Aislamiento:** los tests usan directorios temporales y limpian variables `PSE_*`, `.env` y logging.
+2. **Tipos y esquemas:** `mypy src` en `strict`, Pydantic validando modelos/configuración y `ruff` sin errores.
+3. **Persistencia:** migraciones desde vacío y desde el esquema de Fase 1 con datos; repetición idempotente; rollback; paginación; round-trip; reconexión.
+4. **Almacén:** ciclo crear/versionar/leer/diff/revertir; fallo simulado antes del commit sin huérfanos; publicación del canónico completada tras un fallo; integridad de snapshot y archivo canónico; journal y cuarentena.
+5. **Seguridad:** secretos enmascarados; contenido tratado como datos; rutas dentro de la raíz; rechazo de `..`, nombres reservados, caracteres peligrosos y symlinks que escapan.
+6. **UX:** app headless con siete secciones; History lista artefactos/versiones, muestra contenido, diff, estados vacíos y errores; secciones futuras siguen pendientes.
+7. **Contrato de Textual:** `validate_textual_hook()` falla explícitamente si el hook privado cambia; el fallback se prueba.
+8. **Trazabilidad:** decisiones en `DECISIONS.md`; pendientes en `PENDING.md`; cambios de fase en `CHANGELOG.md`.
+9. **Reproducibilidad:** `uv.lock` generado y `uv lock --check` en verde; CI de matriz preparada.
+10. **Aislamiento:** tests con directorios temporales, sin red, credenciales ni servicios reales; variables `PSE_*` y `.env` aislados.
 
-## Resultado registrado de Fase 1
+## Resultado registrado de Fase 2
 
 Fecha de validación: 2026-12-11.
 
-- `pytest -q`: **115 passed**.
-- Cobertura: **94 %** (configuración `source = ["pse"]`).
-- `ruff check .`: **All checks passed**.
-- `ruff format --check .`: **All files formatted**.
-- `mypy src`: **Success: no issues found in 32 source files**.
-- Smoke test de TUI con `App.run_test()`: menú, navegación, pantallas de pendiente, Settings, error y cierre correcto.
+- `pytest -q`: **192 passed** (0 failed, 0 skipped) en Python 3.11, 3.12, 3.13 y 3.14.
+- Cobertura: **94 %** (`source = ["pse"]`, 1965 statements, 111 missing; medida con 3.14).
+- `ruff check .`: **All checks passed** en las cuatro versiones.
+- `ruff format --check .`: **74 files already formatted**.
+- `mypy src`: **Success: no issues found in 39 source files**.
+- `uv lock --check`: **verde**.
+- Script demo: ejecutado manualmente, crea datos y termina correctamente.
+- CI: workflow `ci.yml` creado; **no ejecutado ni publicado** en este entorno.
 
 Los porcentajes y conteos deben actualizarse cuando cambie la suite.

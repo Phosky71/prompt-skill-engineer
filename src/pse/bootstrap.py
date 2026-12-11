@@ -10,7 +10,9 @@ import logging
 from dataclasses import dataclass
 from pathlib import Path
 
+from pse.application.artifacts import ArtifactStore, ReconcileReport
 from pse.application.ports import Repositories
+from pse.application.sessions import SessionRecoveryService
 from pse.domain.errors import PersistenceError, PSEError
 from pse.infrastructure.database.connection import Database
 from pse.infrastructure.database.migrations import apply_migrations
@@ -29,8 +31,11 @@ class ApplicationContext:
     settings: Settings
     database: Database
     repositories: Repositories
+    artifact_store: ArtifactStore
+    session_service: SessionRecoveryService
     schema_version: int
     log_path: Path
+    reconcile_report: ReconcileReport
 
     async def close(self) -> None:
         await self.database.close()
@@ -52,25 +57,36 @@ async def startup(settings: Settings) -> ApplicationContext:
         settings.ai_provider,
     )
     assert settings.database_path is not None
+    assert settings.artifacts_dir is not None
     database = await Database.connect(settings.database_path)
     try:
         schema_version = await apply_migrations(database)
+        repositories = build_sqlite_repositories(database)
+        artifact_store = ArtifactStore(repositories, database, settings.artifacts_dir)
+        reconcile_report = await artifact_store.reconcile()
+        session_service = SessionRecoveryService(repositories.sessions, repositories.specifications)
     except PSEError:
         await database.close()
-        logger.exception("Database initialisation failed")
+        logger.exception("Database or artifact store initialisation failed")
         raise
     except Exception as exc:
         await database.close()
         raise PersistenceError(f"Unexpected database initialisation failure: {exc}") from exc
 
-    repositories = build_sqlite_repositories(database)
-    logger.info("Database ready schema_version=%s", schema_version)
+    logger.info(
+        "Database ready schema_version=%s reconcile=%s",
+        schema_version,
+        reconcile_report,
+    )
     return ApplicationContext(
         settings=settings,
         database=database,
         repositories=repositories,
+        artifact_store=artifact_store,
+        session_service=session_service,
         schema_version=schema_version,
         log_path=log_path,
+        reconcile_report=reconcile_report,
     )
 
 

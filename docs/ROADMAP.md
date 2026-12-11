@@ -5,6 +5,7 @@
 El contrato de ejecución denomina **Fase 1 — cimentación técnica** a la base ejecutable. El roadmap histórico del repositorio llamaba a ese mismo trabajo **Phase 0 — Repository foundation** y reservaba **Phase 1** para el motor de entrevista. Para no reescribir la historia del proyecto:
 
 - **Phase 0** = Fase 1 del contrato = cimentación técnica. **Completada.**
+- **Fase 2 del contrato** = "Phase 0.5 — Artifact store and consolidation". **Completada.**
 - **Phase 1** y siguientes = fases funcionales posteriores. **No implementadas.**
 
 ## Phase 0 — Repository foundation — COMPLETADA
@@ -23,11 +24,28 @@ El contrato de ejecución denomina **Fase 1 — cimentación técnica** a la bas
 
 Criterios de aceptación verificados en `docs/QUALITY_GATES.md` y en el informe de la fase.
 
+## Fase 2 del contrato — Consolidación y almacén versionado — COMPLETADA
+
+- [x] Matriz de Python 3.11, 3.12, 3.13 y 3.14 con tests, ruff, format y mypy.
+- [x] `uv.lock` reproducible y workflow de CI por matriz (solo configuración; sin push).
+- [x] Hook privado de Textual encapsulado en `interface/textual_compat.py`, con test de contrato y fallback.
+- [x] Puertos con `update`, `delete`, paginación `Page`, versiones append-only y recuperación de sesiones.
+- [x] `ArtifactStore` con archivos normales, snapshots, SHA-256, tamaño, autor, origen y motivo.
+- [x] Escritura atómica con temporales, `os.replace`, journal y reconciliación; tests de fallo simulado.
+- [x] Integridad de snapshots y archivo canónico; detección de alteraciones externas.
+- [x] Protección de rutas, nombres reservados y symlinks fuera de la raíz.
+- [x] Diff de solo lectura y reversión como versión nueva.
+- [x] `SpecificationState` persistido por sesión y `SessionRecoveryService`.
+- [x] Migración 2 desde el esquema de Fase 1 con datos, sin tocar la migración 1.
+- [x] History & Versions funcional en la TUI (solo lectura: artefactos, versiones, contenido y diff).
+- [x] Script manual de datos de demostración.
+- [x] Documentación de almacén, arquitectura, dominio, configuración, pendientes y changelog.
+
 ## Phase 1 — Persistent interview engine
 
 - [ ] Proyectos y sesiones de entrevista.
 - [ ] Historial de mensajes y reanudación.
-- [ ] Especificación viva con ítems confirmados, inferidos y pendientes.
+- [ ] Lógica de especificación viva (el almacenamiento base ya existe desde Fase 2).
 - [ ] Flujo adaptativo de preguntas y llamadas al proveedor.
 - [ ] Puntos de guardado explícitos y recuperación.
 

@@ -8,7 +8,9 @@ from typing import Any
 import pytest
 import pytest_asyncio
 
+from pse.application.artifacts import ArtifactStore
 from pse.application.ports import Repositories
+from pse.application.sessions import SessionRecoveryService
 from pse.infrastructure.database import Database, apply_migrations
 from pse.infrastructure.logging import reset_logging
 from pse.infrastructure.repositories.sqlite import build_sqlite_repositories
@@ -65,3 +67,25 @@ async def database(settings: Settings) -> AsyncIterator[Database]:
 @pytest_asyncio.fixture
 async def repositories(database: Database) -> AsyncIterator[Repositories]:
     yield build_sqlite_repositories(database)
+
+
+@pytest_asyncio.fixture
+async def artifact_store(
+    database: Database,
+    repositories: Repositories,
+    settings: Settings,
+) -> AsyncIterator[ArtifactStore]:
+    assert settings.artifacts_dir is not None
+    store = ArtifactStore(repositories, database, settings.artifacts_dir)
+    try:
+        yield store
+    finally:
+        # The fixture owns no external connection; reconcile tests clean their files.
+        pass
+
+
+@pytest_asyncio.fixture
+async def session_service(
+    repositories: Repositories,
+) -> AsyncIterator[SessionRecoveryService]:
+    yield SessionRecoveryService(repositories.sessions, repositories.specifications)

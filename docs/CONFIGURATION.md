@@ -74,7 +74,7 @@ $env:PSE_AI_API_KEY = "<clave>"
 pse
 ```
 
-El proveedor solo se construye cuando un flujo futuro lo solicite; el menú y las pantallas de Fase 1 no envían datos. Si `PSE_AI_PROVIDER=reflection` y falta la clave, el arranque de la TUI sigue funcionando y el error se produce al intentar crear el proveedor. Consulta [`REFLECTION_BEAM.md`](REFLECTION_BEAM.md).
+El proveedor solo se construye cuando un flujo futuro lo solicite; el menú y las pantallas actuales no envían datos. Si `PSE_AI_PROVIDER=reflection` y falta la clave, el arranque de la TUI sigue funcionando y el error se produce al intentar crear el proveedor. Consulta [`REFLECTION_BEAM.md`](REFLECTION_BEAM.md).
 
 ## Secretos y privacidad
 
@@ -92,4 +92,27 @@ El proveedor solo se construye cuando un flujo futuro lo solicite; el menú y la
 | Logs | `logs_dir/pse.log` y rotaciones |
 | Credenciales | Solo entorno/.env, nunca SQLite |
 
-Los archivos `.sqlite3`, `.db`, `.env`, `workspace/` y `pse.toml` están excluidos por `.gitignore`.
+Los archivos `.sqlite3`, `.db`, `.env`, `workspace/`, `pse.toml` y los entornos `.venv*` están excluidos por `.gitignore`.
+
+## Artefactos y almacén
+
+`artifacts_dir` contiene el archivo canónico de cada artefacto y un directorio interno reservado `.pse/` con snapshots, journals, temporales y cuarentena. No edites `.pse/` a mano: el arranque reconcilia journals incompletos y detecta archivos alterados. Las rutas de usuario no pueden empezar por `.pse` ni salir de `artifacts_dir`.
+
+La estructura, el protocolo de escritura y la estrategia de integridad están en [`ARTIFACT_STORE.md`](ARTIFACT_STORE.md).
+
+## Reproducibilidad
+
+El repositorio incluye `uv.lock`, generado con `uv 0.13.14`. Para instalar exactamente las versiones bloqueadas:
+
+```powershell
+uv sync --frozen --extra dev
+```
+
+Tras cambiar `pyproject.toml`, regenera y valida:
+
+```powershell
+uv lock
+uv lock --check
+```
+
+La CI de GitHub Actions usa `uv sync --frozen` en la matriz Python 3.11–3.14. El workflow es solo configuración en esta entrega; no se ha ejecutado ni se ha hecho push.

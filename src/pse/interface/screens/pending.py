@@ -22,15 +22,14 @@ class PendingScreen(Screen[None]):
             yield Static("PENDIENTE", id="pending-badge", markup=False)
             yield Static(self._feature_name, id="pending-title", markup=False)
             yield Static(
-                "Esta sección todavía no está implementada en la Fase 1.",
+                "Esta sección todavía no está implementada en la fase actual.",
                 id="pending-status",
                 markup=False,
             )
             yield Static(self._description, id="pending-description", markup=False)
             yield Static(
-                "La Fase 1 solo cubre cimentación técnica: configuración, logging, "
-                "persistencia, dominio, proveedores e interfaz de navegación. "
-                "No se simula funcionalidad futura.",
+                "La Fase 2 añade el almacén versionado y History & Versions. "
+                "El resto de módulos funcionales sigue pendiente y no se simula.",
                 id="pending-note",
                 markup=False,
             )

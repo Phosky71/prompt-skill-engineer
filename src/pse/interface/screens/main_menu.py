@@ -10,6 +10,7 @@ from textual.screen import Screen
 from textual.widgets import Footer, Header, Label, ListItem, ListView, Static
 
 from pse.bootstrap import ApplicationContext
+from pse.interface.screens.history import HistoryScreen
 from pse.interface.screens.pending import PendingScreen
 from pse.interface.screens.settings import SettingsScreen
 
@@ -49,8 +50,8 @@ MENU_ITEMS: tuple[MenuItem, ...] = (
     ),
     MenuItem(
         "History & Versions",
-        "Consultar versiones, comparar cambios y recuperar sesiones.",
-        True,
+        "Consultar artefactos, versiones, contenido y diff.",
+        False,
     ),
     MenuItem(
         "Settings",
@@ -76,7 +77,7 @@ class MainMenuScreen(Screen[None]):
                 markup=False,
             )
             yield Static(
-                "Fase 1 · cimentación técnica. Selecciona una sección con ↑/↓ y Enter.",
+                "Fase 2 · almacén versionado. Selecciona una sección con ↑/↓ y Enter.",
                 id="menu-subtitle",
                 markup=False,
             )
@@ -110,5 +111,7 @@ class MainMenuScreen(Screen[None]):
         item = MENU_ITEMS[index]
         if item.name == "Settings":
             self.app.push_screen(SettingsScreen(self._app_context))
+        elif item.name == "History & Versions":
+            self.app.push_screen(HistoryScreen(self._app_context))
         else:
             self.app.push_screen(PendingScreen(item.name, item.description))

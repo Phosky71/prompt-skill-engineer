@@ -88,6 +88,22 @@ MIGRATIONS: tuple[Migration, ...] = (
             ("CREATE INDEX idx_artifact_versions_artifact_id ON artifact_versions(artifact_id)"),
         ),
     ),
+    Migration(
+        version=2,
+        description="artifact version metadata and session specifications",
+        statements=(
+            "ALTER TABLE artifact_versions ADD COLUMN size_bytes INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE artifact_versions ADD COLUMN author TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE artifact_versions ADD COLUMN origin TEXT NOT NULL DEFAULT 'user'",
+            """
+            CREATE TABLE session_specifications (
+                session_id TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,
+                state_json TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1].version

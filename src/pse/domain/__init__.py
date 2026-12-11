@@ -1,6 +1,10 @@
 """Pure domain layer: no Textual, SQLite, HTTP or provider SDK imports."""
 
 from pse.domain.errors import (
+    ArtifactConflictError,
+    ArtifactIntegrityError,
+    ArtifactNotFoundError,
+    ArtifactPathError,
     ConfigurationError,
     DomainValidationError,
     DuplicateEntityError,
@@ -15,6 +19,7 @@ from pse.domain.errors import (
     ProviderResponseError,
     ProviderTimeoutError,
     PSEError,
+    SessionNotFoundError,
 )
 from pse.domain.models import (
     Artifact,
@@ -23,6 +28,7 @@ from pse.domain.models import (
     Project,
     Provenance,
     Session,
+    SessionSpecification,
     SessionStatus,
     SpecificationItem,
     SpecificationState,
@@ -31,7 +37,11 @@ from pse.domain.models import (
 
 __all__ = [
     "Artifact",
+    "ArtifactConflictError",
+    "ArtifactIntegrityError",
     "ArtifactKind",
+    "ArtifactNotFoundError",
+    "ArtifactPathError",
     "ArtifactVersion",
     "ConfigurationError",
     "DomainValidationError",
@@ -50,6 +60,8 @@ __all__ = [
     "ProviderTimeoutError",
     "PSEError",
     "Session",
+    "SessionNotFoundError",
+    "SessionSpecification",
     "SessionStatus",
     "SpecificationItem",
     "SpecificationState",

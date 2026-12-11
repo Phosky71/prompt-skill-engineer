@@ -56,6 +56,39 @@ class DomainValidationError(PSEError):
     default_user_message = "Los datos proporcionados no son válidos."
 
 
+class ArtifactPathError(DomainValidationError, ValueError):
+    """An artifact path is unsafe or escapes the configured root."""
+
+    default_user_message = "La ruta del artefacto no es válida o sale del directorio permitido."
+
+
+class ArtifactNotFoundError(PSEError):
+    """A requested artifact or version does not exist."""
+
+    default_user_message = "El artefacto o la versión solicitada no existe."
+
+
+class SessionNotFoundError(PSEError):
+    """A requested session does not exist."""
+
+    default_user_message = "La sesión solicitada no existe."
+
+
+class ArtifactConflictError(PSEError):
+    """Creating an artifact would overwrite an existing file."""
+
+    default_user_message = "Ya existe un archivo en la ruta del artefacto."
+
+
+class ArtifactIntegrityError(PSEError):
+    """A stored file is missing, unreadable or differs from its metadata."""
+
+    default_user_message = (
+        "El archivo del artefacto no coincide con su registro o ha sido modificado "
+        "fuera de PSE. No se ha sobrescrito nada."
+    )
+
+
 class ProviderError(PSEError):
     """Base class for AI provider failures."""
 
