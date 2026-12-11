@@ -1,0 +1,241 @@
+"""Centralised application settings.
+
+Precedence (highest first): explicit constructor values, environment variables,
+``.env``, TOML configuration file, built-in defaults. The TOML file is selected
+by ``PSE_CONFIG_FILE`` or defaults to ``./pse.toml`` when it exists.
+"""
+
+from __future__ import annotations
+
+import os
+import tomllib
+from pathlib import Path
+
+import platformdirs
+from pydantic import (
+    Field,
+    HttpUrl,
+    SecretStr,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
+from pydantic_settings import (
+    BaseSettings,
+    PydanticBaseSettingsSource,
+    SettingsConfigDict,
+    SettingsError,
+    TomlConfigSettingsSource,
+)
+
+from pse.domain.errors import ConfigurationError
+from pse.domain.redaction import mask_secret
+
+LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
+
+
+def default_data_dir() -> Path:
+    """Return the per-user data directory for the current platform."""
+    return Path(platformdirs.user_data_dir(appname="pse", appauthor="Operia"))
+
+
+def _config_file_path() -> Path | None:
+    raw = os.environ.get("PSE_CONFIG_FILE", "").strip()
+    if raw:
+        path = Path(raw).expanduser()
+        if not path.is_file():
+            raise ConfigurationError(f"PSE_CONFIG_FILE does not point to a readable file: {path}")
+        return path.resolve()
+    default = Path("pse.toml")
+    return default.resolve() if default.is_file() else None
+
+
+class Settings(BaseSettings):
+    """Validated settings for a PSE process."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="PSE_",
+        env_file=".env",
+        env_file_encoding="utf-8",
+        env_ignore_empty=True,
+        extra="ignore",
+        case_sensitive=False,
+    )
+
+    data_dir: Path = Field(default_factory=default_data_dir)
+    database_path: Path | None = None
+    artifacts_dir: Path | None = None
+    logs_dir: Path | None = None
+
+    log_level: str = "INFO"
+    log_console: bool = False
+
+    ai_provider: str = Field(
+        default="fake",
+        min_length=1,
+        max_length=100,
+        pattern=r"^[a-z0-9][a-z0-9_-]*$",
+    )
+    ai_base_url: HttpUrl = HttpUrl("https://api.reflection.ai/openai/v1")
+    ai_api_key: SecretStr | None = None
+    ai_model: str = Field(default="Beam-1.0-501B-A23B", min_length=1, max_length=200)
+    ai_timeout_seconds: float = Field(default=60.0, ge=1.0, le=600.0)
+    ai_max_completion_tokens: int | None = Field(default=None, gt=0)
+
+    @field_validator("data_dir", "database_path", "artifacts_dir", "logs_dir", mode="before")
+    @classmethod
+    def _expand_user_paths(cls, value: object) -> object:
+        if value is None or isinstance(value, Path):
+            return value
+        if isinstance(value, str):
+            if not value.strip():
+                return None
+            return Path(value).expanduser()
+        return value
+
+    @field_validator("log_level", mode="before")
+    @classmethod
+    def _normalise_log_level(cls, value: object) -> object:
+        if isinstance(value, str):
+            return value.strip().upper()
+        return value
+
+    @field_validator("ai_provider", mode="before")
+    @classmethod
+    def _normalise_provider(cls, value: object) -> object:
+        if isinstance(value, str):
+            return value.strip().lower()
+        return value
+
+    @field_validator("ai_model", mode="before")
+    @classmethod
+    def _strip_model(cls, value: object) -> object:
+        if isinstance(value, str):
+            return value.strip()
+        return value
+
+    @model_validator(mode="after")
+    def _derive_and_resolve_paths(self) -> Settings:
+        if self.log_level.upper() not in LOG_LEVELS:
+            raise ValueError(f"log_level must be one of {', '.join(LOG_LEVELS)}")
+        self.data_dir = self.data_dir.expanduser().resolve()
+        self.database_path = (
+            self.database_path.expanduser().resolve()
+            if self.database_path is not None
+            else self.data_dir / "pse.sqlite3"
+        )
+        self.artifacts_dir = (
+            self.artifacts_dir.expanduser().resolve()
+            if self.artifacts_dir is not None
+            else self.data_dir / "artifacts"
+        )
+        self.logs_dir = (
+            self.logs_dir.expanduser().resolve()
+            if self.logs_dir is not None
+            else self.data_dir / "logs"
+        )
+        return self
+
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
+        sources: list[PydanticBaseSettingsSource] = [
+            init_settings,
+            env_settings,
+            dotenv_settings,
+        ]
+        config_file = _config_file_path()
+        if config_file is not None:
+            sources.append(TomlConfigSettingsSource(settings_cls, toml_file=config_file))
+        sources.append(file_secret_settings)
+        return tuple(sources)
+
+    @property
+    def loaded_config_file(self) -> Path | None:
+        """Return the configuration file actually selected for this process."""
+        try:
+            return _config_file_path()
+        except ConfigurationError:
+            return None
+
+    @property
+    def log_level_name(self) -> str:
+        return self.log_level.upper()
+
+    @property
+    def ai_api_key_value(self) -> str | None:
+        if self.ai_api_key is None:
+            return None
+        value = self.ai_api_key.get_secret_value()
+        return value if value else None
+
+    def ensure_directories(self) -> None:
+        """Create local directories and validate that the database path is usable."""
+        assert self.database_path is not None
+        assert self.artifacts_dir is not None
+        assert self.logs_dir is not None
+        for directory in (self.data_dir, self.artifacts_dir, self.logs_dir):
+            try:
+                directory.mkdir(parents=True, exist_ok=True)
+            except OSError as exc:
+                raise ConfigurationError(
+                    f"Cannot create data directory {directory}: {exc}"
+                ) from exc
+            if not directory.is_dir():
+                raise ConfigurationError(f"Configured path is not a directory: {directory}")
+        try:
+            self.database_path.parent.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            raise ConfigurationError(
+                f"Cannot create database directory {self.database_path.parent}: {exc}"
+            ) from exc
+        if self.database_path.exists() and self.database_path.is_dir():
+            raise ConfigurationError(
+                f"The database path points to a directory: {self.database_path}"
+            )
+
+    def public_summary(self) -> tuple[tuple[str, str], ...]:
+        """Return displayable settings with all credentials masked."""
+        assert self.database_path is not None
+        assert self.artifacts_dir is not None
+        assert self.logs_dir is not None
+        config_file = self.loaded_config_file
+        return (
+            ("Directorio de datos", str(self.data_dir)),
+            ("Base de datos", str(self.database_path)),
+            ("Directorio de artefactos", str(self.artifacts_dir)),
+            ("Directorio de logs", str(self.logs_dir)),
+            ("Nivel de log", self.log_level_name),
+            ("Log a consola", "sí" if self.log_console else "no"),
+            ("Proveedor de IA", self.ai_provider),
+            ("URL base del proveedor", str(self.ai_base_url)),
+            ("Modelo", self.ai_model),
+            ("Timeout (s)", f"{self.ai_timeout_seconds:g}"),
+            ("Clave de API", mask_secret(self.ai_api_key_value)),
+            (
+                "Archivo de configuración",
+                str(config_file) if config_file is not None else "(no encontrado)",
+            ),
+        )
+
+
+def load_settings() -> Settings:
+    """Build settings, translating pydantic errors into the PSE hierarchy."""
+    try:
+        return Settings()
+    except ValidationError as exc:
+        details = "; ".join(
+            f"{'.'.join(str(part) for part in error['loc'])}: {error['msg']}"
+            for error in exc.errors(include_url=False)
+        )
+        raise ConfigurationError(f"Invalid PSE configuration: {details}") from exc
+    except SettingsError as exc:
+        raise ConfigurationError(f"Could not load PSE configuration: {exc}") from exc
+    except (tomllib.TOMLDecodeError, OSError) as exc:
+        raise ConfigurationError(f"Could not read the PSE configuration file: {exc}") from exc

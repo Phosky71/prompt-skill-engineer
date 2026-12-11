@@ -1,0 +1,86 @@
+# Integración con Reflection Beam
+
+## Estado
+
+Fase 1 implementa un **adaptador de solo Chat Completions, sin streaming**, sobre la API oficial de Reflection. No se ha realizado ninguna llamada real: en el entorno de desarrollo no hay credenciales configuradas. La implementación se basa exclusivamente en la documentación oficial consultada el **11 de diciembre de 2026**.
+
+## Verificado en documentación oficial
+
+Fuentes:
+
+- <https://developers.reflection.ai/quickstart>
+- <https://developers.reflection.ai/api-overview>
+- <https://developers.reflection.ai/api-reference/overview>
+- <https://developers.reflection.ai/api-reference/chat/create-a-chat-completion>
+- <https://developers.reflection.ai/models>
+- <https://developers.reflection.ai/errors>
+
+Datos contrastados:
+
+| Elemento | Valor verificado |
+|---|---|
+| Endpoint compatible OpenAI | `https://api.reflection.ai/openai/v1` |
+| Crear chat completion | `POST /openai/v1/chat/completions` |
+| Autenticación | `Authorization: Bearer <API key>` |
+| Content-Type | `application/json` (obligatorio; sin él, HTTP 415) |
+| Modelo | `Beam-1.0-501B-A23B` |
+| Contexto / salida | 1M tokens de contexto / 128K de salida máxima (según la página de modelos) |
+| Mensajes | `messages[]` con `role` y `content`; el modelo es solo texto |
+| Parámetros relevantes | `temperature`, `max_completion_tokens`, `reasoning_effort` (`low`, `medium`, `high`, `xhigh`, `max`), `stream`, `stream_options` |
+| Respuesta | `choices[0].message.content`, `reasoning_content`, `finish_reason`; `usage` con `prompt_tokens`, `completion_tokens`, `total_tokens` y `completion_tokens_details.reasoning_tokens` |
+| Identificador de petición | Cabecera `x-request-id` (y `id` en el cuerpo) |
+| Errores | Cuerpo `{"error": {"message", "type", "param", "code"}}` |
+| Rate limit | HTTP 429; `Retry-After`; `x-should-retry: false` cuando no procede reintentar |
+| Retención | Cabecera `reflection-data-retention` (`zero`, `standard`, `contributor`) |
+
+Además, la documentación indica que:
+
+- El razonamiento de Beam no se puede desactivar; `reasoning_effort` controla su intensidad.
+- En conversaciones multi-turno, los mensajes `assistant` anteriores deben devolver `reasoning_content`; si falta, la API puede responder 400. Existe la cabecera `Reflection-Missing-Reasoning-Strategy` (`default`/`auto`), pero no se usa en Fase 1.
+- Existen endpoints de modelos, streaming, tool calling y structured outputs. **No se implementan todavía.**
+- `reflectionbeam.org` es un sitio de terceros y no se usó como fuente de implementación.
+
+## Qué implementa el adaptador
+
+`src/pse/intelligence/providers/reflection.py`:
+
+- Construye `POST {base_url}/chat/completions` con `Authorization: Bearer` y JSON.
+- Envía `model`, `messages`, `temperature`, `max_completion_tokens` y `reasoning_effort` cuando están presentes.
+- Reenvía `reasoning_content` de mensajes assistant si el llamador lo proporciona.
+- Normaliza la respuesta a `ChatResponse` (contenido, modelo, `request_id`, `finish_reason`, razonamiento y uso).
+- Traduce errores HTTP a la jerarquía PSE:
+  - 401/403 → `ProviderAuthenticationError`
+  - 429 → `ProviderRateLimitError` (con `Retry-After`)
+  - 4xx restantes → `ProviderRequestError`
+  - 5xx → `ProviderResponseError`
+  - JSON inválido o sin `choices` → `ProviderResponseError`
+- Traduce timeout a `ProviderTimeoutError` y fallo de red a `ProviderNetworkError`.
+- Deja propagar `asyncio.CancelledError`.
+- No registra la clave, las cabeceras de autorización ni el contenido de los mensajes.
+- Acepta un `httpx.AsyncClient` inyectado para tests sin red (`httpx.MockTransport`).
+
+Configuración: `PSE_AI_PROVIDER=reflection`, `PSE_AI_API_KEY=<clave>`; `PSE_AI_BASE_URL` y `PSE_AI_MODEL` tienen valores por defecto verificados. `PSE_AI_API_KEY` no se guarda en SQLite ni se registra.
+
+## Qué no está implementado / pendiente de verificar
+
+| Pendiente | Motivo |
+|---|---|
+| Llamada real a la API | No hay credenciales en el entorno de desarrollo; no se inventan resultados |
+| Streaming SSE | Documentado por Reflection (`stream: true`, `data: [DONE]`), fuera del alcance de Fase 1 |
+| Tool calling | Documentado; se implementará cuando un caso de uso lo requiera |
+| Structured outputs / JSON Schema | Documentado; pendiente |
+| Listar/consultar modelos | Documentado (`GET /openai/v1/models`); pendiente para validar el modelo disponible de la organización |
+| Reintentos con backoff y `Retry-After` | El adaptador expone el dato, pero no reintenta automáticamente |
+| `Reflection-Missing-Reasoning-Strategy` | Hay que decidir si se usa `auto` para historiales sin razonamiento o si se rechaza explícitamente |
+| `x-session-affinity` / `x-session-id` | Útil para caché de prompt; no implementado |
+| Retención de datos | La cabecera `reflection-data-retention` no se propaga a la UI |
+| Límites reales de la organización | Dependen de la cuenta y el plan; deben verificarse con una clave real |
+| Endpoint Anthropic-compatible | No se usa; el proyecto eligió OpenAI-compatible |
+| Imágenes | Beam solo texto; no se admite |
+
+## Criterio de seguridad
+
+- No se envía contexto de proyecto de forma automática.
+- En Fase 1 no se construye el proveedor al arrancar ni se realiza ninguna petición.
+- Cualquier envío futuro deberá ser explícito, acotado y visible para el usuario.
+- Los errores muestran mensajes seguros; el detalle técnico queda en el log redactado.

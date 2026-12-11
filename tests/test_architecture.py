@@ -1,0 +1,68 @@
+from __future__ import annotations
+
+import ast
+from pathlib import Path
+
+import pse
+
+FORBIDDEN_BY_LAYER = {
+    "domain": {
+        "textual",
+        "sqlite3",
+        "aiosqlite",
+        "httpx",
+        "pydantic_settings",
+        "pse.application",
+        "pse.infrastructure",
+        "pse.intelligence",
+        "pse.interface",
+    },
+    "application": {
+        "textual",
+        "sqlite3",
+        "aiosqlite",
+        "httpx",
+        "pydantic_settings",
+        "pse.infrastructure",
+        "pse.interface",
+        "pse.intelligence",
+    },
+    "intelligence": {
+        "textual",
+        "sqlite3",
+        "aiosqlite",
+        "pse.infrastructure",
+        "pse.interface",
+    },
+}
+
+
+def _top_level_imports(path: Path) -> set[str]:
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    imports: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imports.update(alias.name.split(".")[0] for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            imports.add(node.module.split(".")[0])
+    return imports
+
+
+def test_domain_application_and_intelligence_respect_dependencies() -> None:
+    package_root = Path(pse.__file__).parent
+    violations: list[str] = []
+    for layer, forbidden in FORBIDDEN_BY_LAYER.items():
+        layer_root = package_root / layer
+        for file in layer_root.rglob("*.py"):
+            imported = _top_level_imports(file)
+            bad = imported & forbidden
+            if bad:
+                violations.append(f"{file}: {sorted(bad)}")
+    assert violations == []
+
+
+def test_domain_does_not_import_infrastructure_or_ui() -> None:
+    package_root = Path(pse.__file__).parent
+    for file in (package_root / "domain").rglob("*.py"):
+        imported = _top_level_imports(file)
+        assert not any(name.startswith("pse.") and name != "pse.domain" for name in imported)

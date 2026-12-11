@@ -1,0 +1,145 @@
+"""Application error hierarchy.
+
+Technical messages are for logs; ``user_message`` is the safe, concise text
+that the TUI may show to the user. Neither must contain credentials.
+"""
+
+from __future__ import annotations
+
+
+class PSEError(Exception):
+    """Base class for every expected PSE failure."""
+
+    default_user_message = "Ha ocurrido un error inesperado. Revisa el registro de PSE."
+
+    def __init__(self, message: str, *, user_message: str | None = None) -> None:
+        super().__init__(message)
+        self._user_message = user_message or self.default_user_message
+
+    @property
+    def user_message(self) -> str:
+        """Return a message suitable for the terminal interface."""
+        return self._user_message
+
+
+class ConfigurationError(PSEError):
+    """Configuration is missing, invalid or inconsistent."""
+
+    default_user_message = (
+        "La configuración no es válida. Revisa las opciones y vuelve a intentarlo."
+    )
+
+
+class PersistenceError(PSEError):
+    """Local persistence failed."""
+
+    default_user_message = "No se pudo acceder a los datos locales de PSE."
+
+
+class MigrationError(PersistenceError):
+    """The database schema could not be created or upgraded safely."""
+
+    default_user_message = (
+        "No se pudo preparar la base de datos. El detalle está en el registro de PSE."
+    )
+
+
+class DuplicateEntityError(PersistenceError):
+    """An entity with the same identity or unique fields already exists."""
+
+    default_user_message = "El elemento ya existe y no se puede duplicar."
+
+
+class DomainValidationError(PSEError):
+    """A domain rule rejected an operation."""
+
+    default_user_message = "Los datos proporcionados no son válidos."
+
+
+class ProviderError(PSEError):
+    """Base class for AI provider failures."""
+
+    default_user_message = "El proveedor de IA no pudo completar la solicitud."
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        user_message: str | None = None,
+        provider: str | None = None,
+        request_id: str | None = None,
+        status_code: int | None = None,
+    ) -> None:
+        super().__init__(message, user_message=user_message)
+        self.provider = provider
+        self.request_id = request_id
+        self.status_code = status_code
+
+
+class ProviderConfigurationError(ProviderError, ConfigurationError):
+    """The selected provider cannot be constructed from the current settings."""
+
+    default_user_message = (
+        "El proveedor de IA no está configurado correctamente. Revisa la configuración."
+    )
+
+
+class ProviderAuthenticationError(ProviderError):
+    """The provider rejected the credentials."""
+
+    default_user_message = "La autenticación con el proveedor de IA falló. Revisa la clave de API."
+
+
+class ProviderRateLimitError(ProviderError):
+    """The provider asked the client to slow down."""
+
+    default_user_message = (
+        "El proveedor de IA ha limitado las solicitudes. Inténtalo de nuevo más tarde."
+    )
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        user_message: str | None = None,
+        provider: str | None = None,
+        request_id: str | None = None,
+        status_code: int | None = None,
+        retry_after_seconds: float | None = None,
+    ) -> None:
+        super().__init__(
+            message,
+            user_message=user_message,
+            provider=provider,
+            request_id=request_id,
+            status_code=status_code,
+        )
+        self.retry_after_seconds = retry_after_seconds
+
+
+class ProviderRequestError(ProviderError):
+    """The provider rejected the request."""
+
+    default_user_message = "La solicitud al proveedor de IA no es válida."
+
+
+class ProviderResponseError(ProviderError):
+    """The provider returned an unreadable or unsuccessful response."""
+
+    default_user_message = (
+        "El proveedor de IA devolvió una respuesta no válida. El detalle está en el registro."
+    )
+
+
+class ProviderTimeoutError(ProviderError):
+    """The provider did not answer within the configured timeout."""
+
+    default_user_message = "El proveedor de IA tardó demasiado en responder. Inténtalo de nuevo."
+
+
+class ProviderNetworkError(ProviderError):
+    """The provider could not be reached."""
+
+    default_user_message = (
+        "No se pudo conectar con el proveedor de IA. Comprueba la red y la configuración."
+    )

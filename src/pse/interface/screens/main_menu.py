@@ -1,0 +1,114 @@
+"""Main navigation screen."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from textual.app import ComposeResult
+from textual.containers import Vertical
+from textual.screen import Screen
+from textual.widgets import Footer, Header, Label, ListItem, ListView, Static
+
+from pse.bootstrap import ApplicationContext
+from pse.interface.screens.pending import PendingScreen
+from pse.interface.screens.settings import SettingsScreen
+
+
+@dataclass(frozen=True, slots=True)
+class MenuItem:
+    name: str
+    description: str
+    pending: bool
+
+
+MENU_ITEMS: tuple[MenuItem, ...] = (
+    MenuItem(
+        "Prompt Engineering",
+        "Analizar la intención, detectar huecos y construir prompts.",
+        True,
+    ),
+    MenuItem(
+        "Skill Creation",
+        "Diseñar una skill desde cero con propósito, ámbito y contratos.",
+        True,
+    ),
+    MenuItem(
+        "Skill Optimization",
+        "Importar y revisar una skill existente con propuestas justificadas.",
+        True,
+    ),
+    MenuItem(
+        "Skill Suite Management",
+        "Gestionar dependencias, contratos y validación de una suite.",
+        True,
+    ),
+    MenuItem(
+        "Project Knowledge",
+        "Conservar objetivos, requisitos, decisiones y contexto del proyecto.",
+        True,
+    ),
+    MenuItem(
+        "History & Versions",
+        "Consultar versiones, comparar cambios y recuperar sesiones.",
+        True,
+    ),
+    MenuItem(
+        "Settings",
+        "Mostrar la configuración efectiva y el estado de la base de datos.",
+        False,
+    ),
+)
+
+
+class MainMenuScreen(Screen[None]):
+    """Seven-section menu with keyboard navigation."""
+
+    def __init__(self, context: ApplicationContext) -> None:
+        super().__init__()
+        self._app_context = context
+
+    def compose(self) -> ComposeResult:
+        yield Header()
+        with Vertical(id="menu-panel"):
+            yield Static(
+                "Prompt & Skill Engineer",
+                id="menu-title",
+                markup=False,
+            )
+            yield Static(
+                "Fase 1 · cimentación técnica. Selecciona una sección con ↑/↓ y Enter.",
+                id="menu-subtitle",
+                markup=False,
+            )
+            yield ListView(
+                *[
+                    ListItem(
+                        Label(
+                            f"{item.name} · {'pendiente' if item.pending else 'disponible'}",
+                            markup=False,
+                        ),
+                        id=f"menu-item-{index}",
+                    )
+                    for index, item in enumerate(MENU_ITEMS)
+                ],
+                id="main-menu",
+            )
+            yield Static(
+                "↑/↓ Navegar · Enter Abrir · Esc Volver · Q Salir",
+                id="key-hints",
+                markup=False,
+            )
+        yield Footer()
+
+    def on_mount(self) -> None:
+        self.query_one("#main-menu", ListView).focus()
+
+    def on_list_view_selected(self, event: ListView.Selected) -> None:
+        index = event.list_view.index
+        if index is None or index < 0 or index >= len(MENU_ITEMS):
+            return
+        item = MENU_ITEMS[index]
+        if item.name == "Settings":
+            self.app.push_screen(SettingsScreen(self._app_context))
+        else:
+            self.app.push_screen(PendingScreen(item.name, item.description))

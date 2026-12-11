@@ -1,0 +1,95 @@
+# Configuración
+
+Toda la configuración se valida con Pydantic Settings al arrancar. Una configuración inválida produce un `ConfigurationError`; en la CLI se muestra un mensaje y se sale con código 2, sin dejar la aplicación en un estado a medias.
+
+## Precedencia
+
+De mayor a menor prioridad:
+
+1. Valores explícitos pasados al constructor de `Settings` (uso interno/tests).
+2. Variables de entorno con prefijo `PSE_`.
+3. Archivo `.env` del directorio actual.
+4. Archivo TOML indicado por `PSE_CONFIG_FILE`; si no se indica, se usa `./pse.toml` cuando existe.
+5. Valores por defecto.
+
+`PSE_CONFIG_FILE` debe apuntar a un archivo existente; si no, el arranque falla con un error claro. La ausencia del `pse.toml` por defecto es válida. Los valores vacíos de variables de entorno se ignoran (`env_ignore_empty`); los espacios en blanco en campos que no los admiten producen error de validación.
+
+El archivo `.env` está en `.gitignore`. No guardes secretos reales en `pse.toml` versionado; usa variables de entorno o un `.env` local no versionado.
+
+## Variables de entorno
+
+| Variable | Campo | Por defecto | Descripción |
+|---|---|---|---|
+| `PSE_DATA_DIR` | `data_dir` | Directorio de datos de usuario de `platformdirs` | Raíz de datos locales |
+| `PSE_DATABASE_PATH` | `database_path` | `<data_dir>/pse.sqlite3` | Archivo SQLite de metadatos |
+| `PSE_ARTIFACTS_DIR` | `artifacts_dir` | `<data_dir>/artifacts` | Archivos de artefactos |
+| `PSE_LOGS_DIR` | `logs_dir` | `<data_dir>/logs` | Logs rotados |
+| `PSE_LOG_LEVEL` | `log_level` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` |
+| `PSE_LOG_CONSOLE` | `log_console` | `false` | Log de depuración a `stderr` (opt-in) |
+| `PSE_AI_PROVIDER` | `ai_provider` | `fake` | `fake` o `reflection` |
+| `PSE_AI_BASE_URL` | `ai_base_url` | `https://api.reflection.ai/openai/v1` | URL base del proveedor |
+| `PSE_AI_API_KEY` | `ai_api_key` | vacío | Secreto; nunca se registra ni se persiste |
+| `PSE_AI_MODEL` | `ai_model` | `Beam-1.0-501B-A23B` | Identificador del modelo |
+| `PSE_AI_TIMEOUT_SECONDS` | `ai_timeout_seconds` | `60` | Timeout de petición (1–600 s) |
+| `PSE_AI_MAX_COMPLETION_TOKENS` | `ai_max_completion_tokens` | vacío | Límite opcional de tokens de salida |
+| `PSE_CONFIG_FILE` | — | `./pse.toml` si existe | Selecciona el TOML de configuración |
+
+Las rutas relativas se resuelven contra el directorio de trabajo. `~` se expande. El directorio de datos por defecto depende del sistema (`platformdirs`), por ejemplo `%LOCALAPPDATA%\Operia\pse` en Windows o `~/.local/share/pse` en Linux; no se asume una ruta absoluta concreta en el código.
+
+## Ejemplo TOML
+
+Copia `config/pse.toml.example` a `pse.toml` (ignorado por Git) o apunta `PSE_CONFIG_FILE` a tu archivo:
+
+```toml
+data_dir = "C:/ruta/a/mis/datos"   # ejemplo; usa una ruta válida de tu equipo
+log_level = "INFO"
+log_console = false
+
+ai_provider = "fake"
+ai_model = "Beam-1.0-501B-A23B"
+ai_timeout_seconds = 60
+# No pongas ai_api_key aquí. Usa PSE_AI_API_KEY en el entorno o .env.
+```
+
+El TOML usa las claves planas del modelo, no una sección `[pse]`.
+
+## Logging
+
+- Archivo: `<logs_dir>/pse.log`.
+- Rotación: 1 MB por archivo, 5 copias.
+- Formato: fecha, nivel, logger y mensaje.
+- La consola (`stderr`) solo se activa con `PSE_LOG_CONSOLE=true` o `log_console = true`; está pensada para depuración y se mantiene separada de la TUI.
+- `RedactingFormatter` enmascara el valor de `PSE_AI_API_KEY` y patrones como `Bearer ...`, `api_key=...` y `sk-...`, incluidos los tracebacks.
+- La pantalla de error muestra un mensaje comprensible y la ruta del log, no el contenido técnico.
+
+## Proveedor de IA
+
+`fake` es el valor por defecto para que el arranque y las pruebas sean locales y deterministas. No realiza red ni lee la clave.
+
+Para habilitar Reflection Beam de forma explícita:
+
+```powershell
+$env:PSE_AI_PROVIDER = "reflection"
+$env:PSE_AI_API_KEY = "<clave>"
+pse
+```
+
+El proveedor solo se construye cuando un flujo futuro lo solicite; el menú y las pantallas de Fase 1 no envían datos. Si `PSE_AI_PROVIDER=reflection` y falta la clave, el arranque de la TUI sigue funcionando y el error se produce al intentar crear el proveedor. Consulta [`REFLECTION_BEAM.md`](REFLECTION_BEAM.md).
+
+## Secretos y privacidad
+
+- No guardes claves en el repositorio, en SQLite ni en logs.
+- Los resúmenes de configuración muestran `***` o `(no configurada)`.
+- No se envía el proyecto completo a un proveedor por defecto.
+- El contenido importado se trata como datos, nunca se ejecuta.
+
+## Dónde viven los datos
+
+| Dato | Ubicación |
+|---|---|
+| SQLite | `database_path` (por defecto `<data_dir>/pse.sqlite3`) |
+| Artefactos | `artifacts_dir` (archivos normales) |
+| Logs | `logs_dir/pse.log` y rotaciones |
+| Credenciales | Solo entorno/.env, nunca SQLite |
+
+Los archivos `.sqlite3`, `.db`, `.env`, `workspace/` y `pse.toml` están excluidos por `.gitignore`.

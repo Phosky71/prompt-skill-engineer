@@ -1,0 +1,89 @@
+Screen {
+    background: $surface;
+    color: $text;
+}
+
+Header {
+    background: $primary;
+    color: $text;
+}
+
+Footer {
+    background: $panel;
+    color: $text;
+}
+
+#startup-panel,
+#pending-panel,
+#error-panel {
+    width: 100%;
+    height: 1fr;
+    padding: 2 4;
+}
+
+#startup-title,
+#pending-title,
+#error-badge,
+#settings-title {
+    text-style: bold;
+    color: $accent;
+    margin-bottom: 1;
+}
+
+#startup-status,
+#pending-status,
+#pending-note,
+#error-note,
+#settings-note {
+    margin-top: 1;
+}
+
+#menu-panel {
+    width: 100%;
+    height: 1fr;
+    padding: 1 3;
+}
+
+#menu-title {
+    text-style: bold;
+    color: $accent;
+}
+
+#menu-subtitle {
+    margin-bottom: 1;
+}
+
+#main-menu {
+    height: 1fr;
+    border: round $primary;
+    padding: 0 1;
+}
+
+ListView > ListItem {
+    padding: 0 1;
+}
+
+#pending-badge,
+#error-badge {
+    color: $warning;
+}
+
+#key-hints {
+    height: 1;
+    color: $text-muted;
+}
+
+#settings-title {
+    margin: 1 2 0 2;
+}
+
+#settings-scroll {
+    height: 1fr;
+    margin: 0 2;
+    border: round $primary;
+    padding: 1 2;
+}
+
+#error-log-path {
+    margin-top: 1;
+}

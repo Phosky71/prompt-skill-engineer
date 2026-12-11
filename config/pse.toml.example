@@ -1,0 +1,11 @@
+# Example configuration. Copy to ../pse.toml (ignored by Git) or point
+# PSE_CONFIG_FILE at this file. Do not put API keys here; use PSE_AI_API_KEY.
+#
+# data_dir = "C:/path/to/local/data"
+log_level = "INFO"
+log_console = false
+
+ai_provider = "fake"
+ai_model = "Beam-1.0-501B-A23B"
+ai_timeout_seconds = 60
+# ai_max_completion_tokens = 8192
