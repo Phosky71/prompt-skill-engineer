@@ -122,3 +122,83 @@ ListView > ListItem {
 #diff-body {
     width: 100%;
 }
+
+#pe-panel,
+#new-interview-panel,
+#interview-panel {
+    width: 100%;
+    height: 1fr;
+    padding: 1 2;
+}
+
+#pe-title {
+    text-style: bold;
+    color: $accent;
+}
+
+#pe-subtitle {
+    margin-bottom: 1;
+}
+
+#pe-status,
+#new-provider,
+#new-provider-error,
+#interview-provider,
+#interview-status {
+    height: auto;
+    margin: 1 0;
+}
+
+#pe-sessions {
+    height: 1fr;
+    border: round $primary;
+    padding: 0 1;
+}
+
+.field-label {
+    margin-top: 1;
+    text-style: bold;
+}
+
+#project-name {
+    margin-bottom: 1;
+}
+
+#initial-idea {
+    height: 8;
+    border: round $primary;
+}
+
+#answer {
+    height: 5;
+    border: round $primary;
+}
+
+#interview-layout {
+    height: 1fr;
+}
+
+#conversation-scroll {
+    width: 2fr;
+    height: 1fr;
+    border: round $primary;
+    padding: 0 1;
+    margin-right: 1;
+}
+
+#spec-scroll {
+    width: 1fr;
+    height: 1fr;
+    border: round $primary;
+    padding: 0 1;
+}
+
+#conversation,
+#specification {
+    width: 100%;
+}
+
+#new-activity,
+#interview-activity {
+    height: 1;
+}

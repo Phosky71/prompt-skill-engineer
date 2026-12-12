@@ -9,12 +9,19 @@ import pytest
 import pytest_asyncio
 
 from pse.application.artifacts import ArtifactStore
+from pse.application.interview.engine import InterviewConfig, InterviewService
+from pse.application.interview.ports import InterviewRepositories
+from pse.application.interview.prompt_loader import load_interview_prompts
 from pse.application.ports import Repositories
 from pse.application.sessions import SessionRecoveryService
 from pse.infrastructure.database import Database, apply_migrations
 from pse.infrastructure.logging import reset_logging
+from pse.infrastructure.repositories.interview_sqlite import build_interview_repositories
 from pse.infrastructure.repositories.sqlite import build_sqlite_repositories
 from pse.infrastructure.settings import Settings
+from pse.intelligence.interview_model import ProviderInterviewModel
+from pse.intelligence.providers.base import ProviderConfig
+from pse.intelligence.providers.fake import FakeProvider
 
 SettingsFactory = Callable[..., Settings]
 
@@ -70,6 +77,13 @@ async def repositories(database: Database) -> AsyncIterator[Repositories]:
 
 
 @pytest_asyncio.fixture
+async def interview_repositories(
+    database: Database,
+) -> AsyncIterator[InterviewRepositories]:
+    yield build_interview_repositories(database)
+
+
+@pytest_asyncio.fixture
 async def artifact_store(
     database: Database,
     repositories: Repositories,
@@ -89,3 +103,31 @@ async def session_service(
     repositories: Repositories,
 ) -> AsyncIterator[SessionRecoveryService]:
     yield SessionRecoveryService(repositories.sessions, repositories.specifications)
+
+
+@pytest_asyncio.fixture
+async def interview_service(
+    settings: Settings,
+    database: Database,
+    repositories: Repositories,
+    interview_repositories: InterviewRepositories,
+    artifact_store: ArtifactStore,
+) -> AsyncIterator[InterviewService]:
+    model = ProviderInterviewModel(FakeProvider(ProviderConfig(name="fake")))
+    service = InterviewService(
+        repositories=repositories,
+        interview_repositories=interview_repositories,
+        transactions=database,
+        artifact_store=artifact_store,
+        model=model,
+        prompts=load_interview_prompts(),
+        config=InterviewConfig(
+            language=settings.interview_language,
+            history_limit=settings.interview_history_limit,
+            max_repair_attempts=settings.interview_max_repair_attempts,
+        ),
+    )
+    try:
+        yield service
+    finally:
+        await model.aclose()

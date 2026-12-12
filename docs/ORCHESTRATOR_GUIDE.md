@@ -25,6 +25,7 @@ Keep durable project knowledge in the repository itself:
 - `README.md`: concise project identity and current setup.
 - `docs/PRODUCT_BRIEF.md`: product vision and scope.
 - `docs/ARCHITECTURE.md`: current architecture.
+- `docs/INTERVIEW_ENGINE.md`: adaptive interview engine, contract and UI.
 - `docs/DECISIONS.md`: accepted decisions and open decisions.
 - `docs/ROADMAP.md`: phases, status and acceptance criteria.
 - `docs/DOMAIN_MODEL.md`: domain concepts and relationships.

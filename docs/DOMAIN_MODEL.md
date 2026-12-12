@@ -19,7 +19,7 @@ Los modelos viven en `src/pse/domain/models.py`, son Pydantic inmutables (`froze
 
 `id`, `project_id`, `title`, `status` (`active`, `paused`, `completed`, `archived`), `created_at`, `updated_at`.
 
-La sesión es reanudable mediante `SessionRecoveryService`, que recupera su `SessionSpecification`. No se modelan mensajes, turnos ni preguntas adaptativas.
+La sesión es reanudable mediante `SessionRecoveryService`, que recupera su `SessionSpecification`. Una sesión con entrevista añade turnos, preguntas y contradicciones; el motor se describe en [`INTERVIEW_ENGINE.md`](INTERVIEW_ENGINE.md).
 
 ## Artifact
 
@@ -57,7 +57,9 @@ Las versiones son **append-only**: no se actualizan ni se eliminan desde los pue
 
 ### SpecificationItem
 
-`id`, `statement`, `status` (`confirmed`, `inferred`, `pending`), `provenance` (`user`, `imported`, `model`, `system`) y `rationale` opcional. El estado no promociona inferencias a hechos confirmados.
+`id`, `dimension`, `statement`, `status` (`confirmed`, `inferred`, `pending`), `provenance` (`initial_idea`, `user`, `imported`, `model`, `system`), `confidence` opcional (0–1), `source_turn_id` opcional, `rationale` opcional y timestamps. El estado no promociona inferencias a hechos confirmados: solo una confirmación explícita del usuario puede hacerlo.
+
+La dimensión es un identificador de dato (`objective`, `audience`, `inputs`, etc.) definido en `domain/specification.py`; el motor no contiene una lista de temas codificada en la lógica.
 
 ### SpecificationState
 
@@ -65,7 +67,19 @@ Tupla inmutable de ítems con identificadores únicos y propiedades `confirmed`,
 
 ### SessionSpecification
 
-`session_id`, `state: SpecificationState`, `updated_at`. Se persiste en `session_specifications` (JSON de estado + metadatos) y se recupera por sesión. No contiene lógica de entrevista ni llamadas a IA.
+`session_id`, `state: SpecificationState`, `updated_at`. Se persiste en `session_specifications` (JSON de estado + metadatos) y se recupera por sesión.
+
+### Dimensiones y suficiencia
+
+`DimensionDefinition` describe clave, etiqueta, descripción, pregunta sugerida, obligatoriedad, criticidad y orden. `evaluate_sufficiency` decide de forma determinista si la especificación está completa: cobertura confirmada de dimensiones obligatorias, cero contradicciones abiertas y pendientes críticos dentro del umbral.
+
+### Entidades de entrevista
+
+- `InterviewSession`: `session_id`, `initial_idea`, `last_turn_sequence`, `closure_reason`, `specification_artifact_id` y timestamps.
+- `InterviewTurn`: `session_id`, `sequence`, `role`, `action`, `status`, `content`, `changes`, `provider`, `model`, `request_id`, tokens y `related_user_turn_id`.
+- `InterviewQuestion`: `dimension`, `text`, `rationale`, `priority`, `status`, `source_turn_id`, `answered_turn_id` y timestamps.
+- `Contradiction`: `dimension`, `item_ids`, `description`, `status`, `resolution`, `source_turn_id` y timestamps.
+- `SpecificationChange`: `item_id`, `kind`, `dimension`, `from_status` y `to_status`.
 
 ## Almacén de artefactos
 
@@ -73,9 +87,8 @@ El contenido canónico y los snapshots son archivos UTF-8 normales. SQLite solo 
 
 ## Lo que no se modela todavía
 
-- Mensajes, turnos y preguntas adaptativas.
-- Generación/revisión de prompts o skills con IA.
+- Generación/revisión del prompt final o de skills con IA.
 - Suites, dependencias y análisis de impacto.
 - ChangeSets de skills, aprobación y rollback de propuestas.
 - Importación/exportación funcional de skills.
-- Recuperación visual de sesiones en la UI.
+- Recuperación visual de sesiones fuera de Prompt Engineering.

@@ -6,7 +6,8 @@ El contrato de ejecución denomina **Fase 1 — cimentación técnica** a la bas
 
 - **Phase 0** = Fase 1 del contrato = cimentación técnica. **Completada.**
 - **Fase 2 del contrato** = "Phase 0.5 — Artifact store and consolidation". **Completada.**
-- **Phase 1** y siguientes = fases funcionales posteriores. **No implementadas.**
+- **Fase 3 del contrato** = "Phase 1 — Persistent interview engine". **Completada.**
+- **Phase 2** y siguientes = fases funcionales posteriores. **Parcialmente pendientes.**
 
 ## Phase 0 — Repository foundation — COMPLETADA
 
@@ -41,20 +42,30 @@ Criterios de aceptación verificados en `docs/QUALITY_GATES.md` y en el informe 
 - [x] Script manual de datos de demostración.
 - [x] Documentación de almacén, arquitectura, dominio, configuración, pendientes y changelog.
 
-## Phase 1 — Persistent interview engine
+## Fase 3 del contrato — Motor de entrevista adaptativa — COMPLETADA
 
-- [ ] Proyectos y sesiones de entrevista.
-- [ ] Historial de mensajes y reanudación.
-- [ ] Lógica de especificación viva (el almacenamiento base ya existe desde Fase 2).
-- [ ] Flujo adaptativo de preguntas y llamadas al proveedor.
-- [ ] Puntos de guardado explícitos y recuperación.
+- [x] Proyectos y sesiones de entrevista persistentes.
+- [x] Turnos de usuario y assistant con historial, reanudación y trazabilidad (`provider`, `model`, `request_id`, tokens).
+- [x] Especificación viva con dimensiones configurables como datos, confianza y procedencia.
+- [x] Preguntas adaptativas, contradicciones y cambios como entidades persistidas.
+- [x] Contrato JSON Pydantic, reparación acotada y validación semántica en la aplicación.
+- [x] Suficiencia determinista y cierre forzado como "cerrada con pendientes".
+- [x] Contexto mínimo: idea, especificación, preguntas/contradicciones abiertas e historial acotado.
+- [x] Plantillas versionadas como recursos del paquete y idioma configurable.
+- [x] Persistencia atómica por turno, reanudación y turnos fallidos recuperables.
+- [x] Especificación guardada como Markdown versionado mediante `ArtifactStore`; sin prompt final.
+- [x] Migración 3 desde el esquema 2 con datos, sin tocar migraciones anteriores.
+- [x] Prompt Engineering funcional en la TUI: lista, nueva entrevista, panel en vivo, actividad/cancelación y cierre.
+- [x] Tests de dominio, repositorios, motor, adversarios, cancelación, reanudación y smoke de TUI.
+- [x] Documentación del motor, arquitectura, dominio, configuración, decisiones y calidad.
 
 ## Phase 2 — Prompt Architect
 
+- [x] Motor de entrevista y especificación viva (adelantado como Fase 3 del contrato).
 - [ ] Esquema de brief de prompt.
-- [ ] Análisis de huecos y ambigüedades.
-- [ ] Generación y revisión de prompts.
-- [ ] Exportación Markdown e historial de versiones.
+- [ ] Análisis de huecos y ambigüedades sobre el brief.
+- [ ] Generación y revisión del prompt final.
+- [ ] Exportación Markdown del prompt e historial de versiones.
 
 ## Phase 3 — Skill Architect
 

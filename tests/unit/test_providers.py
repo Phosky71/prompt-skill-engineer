@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import json
+
 import pytest
 from pydantic import SecretStr, ValidationError
 
+from pse.application.interview.schemas import InterviewModelOutput
 from pse.domain.errors import ProviderConfigurationError
 from pse.intelligence.providers import (
     FakeProvider,
@@ -77,6 +80,41 @@ async def test_fake_provider_is_deterministic() -> None:
     assert first.usage is not None
     assert first.usage.total_tokens > 0
     await provider.aclose()
+
+
+@pytest.mark.asyncio
+async def test_fake_provider_scripted_interview() -> None:
+    script = (
+        '{"analysis":"primera","updates":[],"contradictions":[],"questions":[],'
+        '"sufficiency_suggested":false}',
+        '{"analysis":"segunda","updates":[],"contradictions":[],"questions":[],'
+        '"sufficiency_suggested":true}',
+    )
+    provider = FakeProvider(_fake_config(), script=script)
+    request = ChatRequest(
+        messages=(
+            ChatMessage(role=ChatRole.SYSTEM, content="PSE_INTERVIEW"),
+            ChatMessage(role=ChatRole.USER, content="Hola"),
+        )
+    )
+    first = await provider.complete(request)
+    second = await provider.complete(request)
+    assert json.loads(first.content)["analysis"] == "primera"
+    assert json.loads(second.content)["analysis"] == "segunda"
+
+
+@pytest.mark.asyncio
+async def test_fake_provider_default_interview_is_valid_json() -> None:
+    provider = FakeProvider(_fake_config())
+    request = ChatRequest(
+        messages=(
+            ChatMessage(role=ChatRole.SYSTEM, content="PSE_INTERVIEW"),
+            ChatMessage(role=ChatRole.USER, content="Hola"),
+        )
+    )
+    response = await provider.complete(request)
+    output = InterviewModelOutput.model_validate_json(response.content)
+    assert output.questions
 
 
 @pytest.mark.asyncio

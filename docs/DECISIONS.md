@@ -74,7 +74,7 @@ Textual 1.x enruta las excepciones no controladas a `App._handle_exception`, que
 
 **Estado:** Aceptada.
 
-No se implementan entrevistas, generación, optimización, suites ni migración/importación. Se conserva el nombre `interface/` del scaffold en lugar de introducir `ui/`. La "Fase 1: cimentación técnica" del contrato corresponde a "Phase 0 — Repository foundation"; la Fase 2 del contrato añade consolidación y almacén versionado. Las fases de entrevista y módulos funcionales siguen pendientes.
+No se implementan la generación del prompt final, optimización, suites ni migración/importación. Se conserva el nombre `interface/` del scaffold en lugar de introducir `ui/`. La "Fase 1: cimentación técnica" del contrato corresponde a "Phase 0 — Repository foundation"; la Fase 2 del contrato añade consolidación y almacén versionado; la Fase 3 añade el motor de entrevista y Prompt Engineering. La generación final y el resto de módulos siguen pendientes.
 
 ## ADR-013: Actualización, borrado y paginación
 
@@ -96,7 +96,7 @@ Los archivos son la fuente de contenido; SQLite guarda referencias y metadatos. 
 
 **Estado:** Aceptada.
 
-`session_specifications` guarda `SpecificationState` serializado y `updated_at`, con FK y borrado en cascada. `SessionRecoveryService` lista sesiones paginadas y devuelve sesión + especificación. No hay preguntas, generación ni llamadas a proveedores: es almacenamiento y recuperación.
+`session_specifications` guarda `SpecificationState` serializado y `updated_at`, con FK y borrado en cascada. `SessionRecoveryService` lista sesiones paginadas y devuelve sesión + especificación. La Fase 3 reutiliza esta base y añade la entrevista persistente en tablas propias; la recuperación sigue siendo la única forma de cargar una sesión.
 
 ## ADR-016: Lockfile y CI con matriz Python
 
@@ -110,13 +110,45 @@ Se genera `uv.lock` con `uv 0.13.14` y la CI sincroniza con `uv sync --frozen --
 
 La primera UI de History es de solo lectura y compara una versión con la anterior mediante `difflib`. No se añade un editor, selección arbitraria de pares ni botón de reversión para mantener el alcance. La reversión está en `ArtifactStore` con tests y queda como pendiente de UI.
 
+## ADR-018: Puerto de entrevista propiedad de la aplicación
+
+**Estado:** Aceptada.
+
+La aplicación define `InterviewModel`, `InterviewModelRequest` y `InterviewModelResponse` en `application/interview/ports.py`. `intelligence/interview_model.py` adapta el `AIProvider` existente a ese puerto. Así la capa de aplicación no importa inteligencia, el motor se prueba con un modelo guionizado sin red y el proveedor puede sustituirse sin tocar el dominio ni los casos de uso.
+
+**Alternativa descartada:** acoplar el motor directamente a `AIProvider`. Habría mezclado el contrato de chat de bajo nivel con el contrato semántico de la entrevista.
+
+## ADR-019: El modelo propone JSON y la aplicación lo valida y aplica
+
+**Estado:** Aceptada.
+
+Cada turno se valida en dos niveles: Pydantic (`InterviewModelOutput`, campos estrictos, límites y UUIDs) y reglas semánticas de la aplicación (referencias existentes, dimensiones, transiciones, protección de ítems confirmados, contradicciones y preguntas). Un JSON inválido o una propuesta semánticamente inválida se repara como máximo `PSE_INTERVIEW_MAX_REPAIR_ATTEMPTS` veces. Si se agota, el turno de usuario se conserva y se registra un turno fallido reintentable.
+
+El modelo nunca escribe directamente en SQLite, nunca confirma ítems y nunca decide el cierre.
+
+## ADR-020: Suficiencia determinista y dimensiones como datos
+
+**Estado:** Aceptada.
+
+Las dimensiones viven en `domain/specification.py` como datos (`DimensionDefinition`) y la suficiencia se calcula con cobertura confirmada de dimensiones obligatorias, contradicciones abiertas y pendientes críticos. `sufficiency_suggested` del modelo solo se muestra. El usuario puede cerrar antes; la sesión queda `completed` con `closure_reason="closed_with_pending"` y el artefacto recoge los pendientes.
+
+**Alternativa descartada:** confiar el cierre a la sugerencia del modelo. Habría hecho el resultado no reproducible y difícil de auditar.
+
+## ADR-021: Plantillas versionadas, contexto mínimo y especificación Markdown
+
+**Estado:** Aceptada.
+
+Los prompts del sistema y de turno viven como recursos del paquete (`prompts/system_v1.md`, `prompts/turn_v1.md`), se cargan con `importlib.resources` y se sustituyen con `string.Template`. El contexto se limita a idea inicial, especificación completa, dimensiones, preguntas/contradicciones abiertas e historial acotado. La salida de la entrevista se guarda como especificación Markdown versionada; **no se genera el prompt final** en esta fase.
+
+El proveedor fake incluye un guion determinista de tres respuestas para tests y demostración; no pretende simular un modelo real.
+
 ## Decisiones abiertas
 
 - Verificación real de Reflection con una cuenta: modelo disponible, cuotas, retención y comportamiento multi-turno.
-- Estrategia de streaming, tools, structured outputs y reintentos.
+- Estrategia de streaming, tools, structured outputs nativos y reintentos de red.
 - Perfiles de formato de skills y compatibilidad de importación.
-- Persistencia de mensajes y flujo adaptativo de entrevista (siguiente fase).
-- UI de recuperación de sesiones y reversión de artefactos.
+- Generación y revisión del prompt final a partir de la especificación.
+- Edición manual de la especificación desde la UI y confirmación ítem a ítem.
 - Contratos y validación de suites.
 - Integración Git, snapshots y comparación de versiones.
 - Empaquetado/distribución (pipx, uv tool, ejecutable).

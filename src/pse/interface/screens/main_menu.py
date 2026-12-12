@@ -12,6 +12,7 @@ from textual.widgets import Footer, Header, Label, ListItem, ListView, Static
 from pse.bootstrap import ApplicationContext
 from pse.interface.screens.history import HistoryScreen
 from pse.interface.screens.pending import PendingScreen
+from pse.interface.screens.prompt_engineering import PromptEngineeringScreen
 from pse.interface.screens.settings import SettingsScreen
 
 
@@ -25,8 +26,8 @@ class MenuItem:
 MENU_ITEMS: tuple[MenuItem, ...] = (
     MenuItem(
         "Prompt Engineering",
-        "Analizar la intención, detectar huecos y construir prompts.",
-        True,
+        "Entrevista adaptativa para construir una especificación viva.",
+        False,
     ),
     MenuItem(
         "Skill Creation",
@@ -77,7 +78,7 @@ class MainMenuScreen(Screen[None]):
                 markup=False,
             )
             yield Static(
-                "Fase 2 · almacén versionado. Selecciona una sección con ↑/↓ y Enter.",
+                "Fase 3 · entrevista adaptativa. Selecciona una sección con ↑/↓ y Enter.",
                 id="menu-subtitle",
                 markup=False,
             )
@@ -111,6 +112,8 @@ class MainMenuScreen(Screen[None]):
         item = MENU_ITEMS[index]
         if item.name == "Settings":
             self.app.push_screen(SettingsScreen(self._app_context))
+        elif item.name == "Prompt Engineering":
+            self.app.push_screen(PromptEngineeringScreen(self._app_context))
         elif item.name == "History & Versions":
             self.app.push_screen(HistoryScreen(self._app_context))
         else:

@@ -82,6 +82,11 @@ class Settings(BaseSettings):
     ai_timeout_seconds: float = Field(default=60.0, ge=1.0, le=600.0)
     ai_max_completion_tokens: int | None = Field(default=None, gt=0)
 
+    interview_language: str = Field(default="es", pattern=r"^[a-z]{2}(-[A-Z]{2})?$")
+    interview_history_limit: int = Field(default=8, ge=2, le=50)
+    interview_max_repair_attempts: int = Field(default=1, ge=0, le=3)
+    interview_max_critical_pending: int = Field(default=0, ge=0, le=20)
+
     @field_validator("data_dir", "database_path", "artifacts_dir", "logs_dir", mode="before")
     @classmethod
     def _expand_user_paths(cls, value: object) -> object:
@@ -218,6 +223,9 @@ class Settings(BaseSettings):
             ("Modelo", self.ai_model),
             ("Timeout (s)", f"{self.ai_timeout_seconds:g}"),
             ("Clave de API", mask_secret(self.ai_api_key_value)),
+            ("Idioma de entrevista", self.interview_language),
+            ("Historial de entrevista", str(self.interview_history_limit)),
+            ("Reparaciones de salida", str(self.interview_max_repair_attempts)),
             (
                 "Archivo de configuración",
                 str(config_file) if config_file is not None else "(no encontrado)",

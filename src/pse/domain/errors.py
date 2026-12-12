@@ -89,6 +89,33 @@ class ArtifactIntegrityError(PSEError):
     )
 
 
+class InterviewError(PSEError):
+    """Base class for adaptive interview failures."""
+
+    default_user_message = "La entrevista no pudo continuar."
+
+
+class InterviewModelError(InterviewError):
+    """The provider returned unusable structured output."""
+
+    default_user_message = (
+        "El proveedor no devolvió una respuesta válida para la entrevista. "
+        "El turno del usuario se ha conservado para reintentar."
+    )
+
+
+class InterviewValidationError(InterviewError):
+    """A proposed update violates deterministic interview rules."""
+
+    default_user_message = "La propuesta del modelo no respeta las reglas de la especificación."
+
+
+class InterviewStateError(InterviewError):
+    """The interview is missing, closed or in an invalid state."""
+
+    default_user_message = "La sesión de entrevista no está disponible o ya está cerrada."
+
+
 class ProviderError(PSEError):
     """Base class for AI provider failures."""
 

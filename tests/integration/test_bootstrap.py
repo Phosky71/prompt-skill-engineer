@@ -23,12 +23,16 @@ async def test_startup_initialises_logging_database_and_repositories(
 ) -> None:
     context = await startup(settings)
     try:
-        assert context.schema_version == 2
+        assert context.schema_version == 3
         assert context.log_path.exists()
         assert context.database.is_closed is False
         assert context.repositories.projects is not None
+        assert context.interview_repositories.sessions is not None
         assert context.artifact_store is not None
         assert context.session_service is not None
+        assert context.interview_service is not None
+        assert context.interview_model is not None
+        assert context.interview_model_error is None
         assert context.reconcile_report.removed_pending == 0
         assert settings.data_dir.is_dir()
     finally:
@@ -64,6 +68,26 @@ def test_create_provider_returns_configured_provider(settings_factory: SettingsF
     settings = settings_factory()
     provider = create_provider(settings)
     assert isinstance(provider, FakeProvider)
+
+
+def test_create_interview_model_returns_fake_adapter(
+    settings_factory: SettingsFactory,
+) -> None:
+    from pse.bootstrap import create_interview_model
+
+    settings = settings_factory()
+    model = create_interview_model(settings)
+    assert model.provider_id == "fake"
+
+
+def test_create_interview_model_rejects_missing_reflection_key(
+    settings_factory: SettingsFactory,
+) -> None:
+    from pse.bootstrap import create_interview_model
+
+    settings = settings_factory(ai_provider="reflection")
+    with pytest.raises(ProviderConfigurationError, match="PSE_AI_API_KEY"):
+        create_interview_model(settings)
 
 
 def test_create_reflection_provider_requires_key(settings_factory: SettingsFactory) -> None:

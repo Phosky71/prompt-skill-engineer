@@ -4,24 +4,25 @@ Aplicación **local de terminal (TUI)** para ingeniería de prompts, creación d
 
 ## Estado actual
 
-La **Fase 2 — consolidación y almacén versionado de artefactos** está implementada sobre la Fase 1:
+La **Fase 3 — motor de entrevista adaptativa del Prompt Architect** está implementada sobre las fases anteriores:
 
 | Área | Estado |
 |---|---|
 | Arquitectura por capas (`domain`, `application`, `infrastructure`, `intelligence`, `interface`) | Implementada |
 | Configuración Pydantic, logging y enmascarado de secretos | Implementados |
-| SQLite con migraciones versionadas (esquema 2), claves foráneas y WAL | Implementado |
+| SQLite con migraciones versionadas (esquema 3), claves foráneas y WAL | Implementado |
 | Puertos y repositorios con `update`, `delete`, paginación por `Page` y recuperación de sesiones | Implementados |
 | `ArtifactStore`: archivos normales, SHA-256, tamaño, autor, origen y motivo | Implementado |
 | Escritura atómica archivo/BD con journal y reconciliación al arrancar | Implementada |
 | Integridad de archivos y protección contra *path traversal* | Implementadas y testeadas |
 | Diff textual y reversión como nueva versión | Implementados |
 | `SpecificationState` persistido y sesiones recuperables, sin IA | Implementado |
+| **Entrevista adaptativa**: turnos, preguntas, contradicciones, suficiencia determinista y reanudación | Implementada |
+| **Prompt Engineering** en la TUI: sesiones, nueva entrevista, panel de especificación y cierre | Implementado |
 | **History & Versions** en la TUI: artefactos, versiones, contenido y diff | Implementado (solo lectura) |
-| Prompt Architect, Skill Architect, Skill Optimizer, Skill Suite y Project Knowledge | **Pendientes** (fases posteriores) |
-| Entrevista adaptativa, generación con IA, importación/exportación de skills | **Pendientes** |
+| Generación del prompt final, Skill Architect, Skill Optimizer, Skill Suite y Project Knowledge | **Pendientes** (fases posteriores) |
 
-Las secciones no implementadas siguen abriendo `PendingScreen`. History & Versions permite navegar por teclado los artefactos, versiones, contenido verificado y diff entre una versión y la anterior. La reversión está disponible en la capa de aplicación con tests; desde la UI se registrará en una fase posterior.
+Las secciones no implementadas siguen abriendo `PendingScreen`. Prompt Engineering construye una especificación viva y la guarda como Markdown, pero **no genera el prompt final**. History & Versions permite navegar por teclado los artefactos, versiones, contenido verificado y diff entre una versión y la anterior. La reversión está disponible en la capa de aplicación con tests; desde la UI se registrará en una fase posterior.
 
 Consulta `docs/ROADMAP.md` para la equivalencia entre la numeración del contrato y las fases del roadmap histórico.
 
@@ -67,11 +68,23 @@ Atajos:
 | Tecla | Acción |
 |---|---|
 | `↑` / `↓` | Navegar por menús y listas |
-| `Enter` | Abrir artefacto, versión o sección |
+| `Enter` | Abrir artefacto, versión, sección o entrevista |
 | `D` | En History: diff con la versión anterior |
 | `N` / `P` | Página siguiente / anterior en listas |
 | `Esc` | Volver a la pantalla anterior |
 | `Q` | Salir |
+
+En **Prompt Engineering**:
+
+| Tecla | Acción |
+|---|---|
+| `N` | Nueva entrevista |
+| `Ctrl+S` | Enviar turno o iniciar entrevista |
+| `Ctrl+G` / `Ctrl+R` | Confirmar / rechazar todas las inferencias |
+| `Ctrl+T` | Reintentar el último turno fallido |
+| `Ctrl+X` | Cancelar el turno en curso |
+| `F2` | Guardar/versionar la especificación |
+| `F3` | Cerrar la entrevista con pendientes |
 
 El arranque crea los directorios locales, configura el logging, abre SQLite, aplica migraciones y reconcilia escrituras de artefactos incompletas. Si algo falla, se registra el detalle y se muestra una pantalla comprensible; la aplicación no se cierra con un traceback opaco.
 
@@ -103,7 +116,7 @@ La configuración se documenta en [`docs/CONFIGURATION.md`](docs/CONFIGURATION.m
 4. Archivo TOML (`PSE_CONFIG_FILE` o `./pse.toml`).
 5. Valores por defecto.
 
-Los datos se guardan por defecto en el directorio de datos del usuario (`platformdirs`), no en el repositorio. Los secretos deben ir en `PSE_AI_API_KEY`; nunca en el repositorio, SQLite ni logs. El proveedor por defecto es `fake`; Reflection Beam es opt-in explícito.
+Los datos se guardan por defecto en el directorio de datos del usuario (`platformdirs`), no en el repositorio. Los secretos deben ir en `PSE_AI_API_KEY`; nunca en el repositorio, SQLite ni logs. El proveedor por defecto es `fake`; Reflection Beam es opt-in explícito. Una entrevista solo consulta al proveedor cuando el usuario la inicia; el contexto se limita a idea, especificación e historial acotado.
 
 ## Artefactos
 
@@ -133,6 +146,7 @@ Los tests no usan red, credenciales ni servicios reales. SQLite y los archivos s
 ## Documentación
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): capas, arranque, persistencia, migraciones y proveedores.
+- [`docs/INTERVIEW_ENGINE.md`](docs/INTERVIEW_ENGINE.md): motor de entrevista, contrato JSON, suficiencia y UI.
 - [`docs/ARTIFACT_STORE.md`](docs/ARTIFACT_STORE.md): almacén, atomicidad, reconciliación, integridad, diff y reversión.
 - [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md): opciones, precedencia, rutas y secretos.
 - [`docs/REFLECTION_BEAM.md`](docs/REFLECTION_BEAM.md): integración verificada y pendientes.
@@ -146,7 +160,7 @@ Los tests no usan red, credenciales ni servicios reales. SQLite y los archivos s
 ## Principios de seguridad
 
 - El contenido importado (skills, prompts, scripts) se trata siempre como **datos**; nunca se ejecuta.
-- No se envía el proyecto completo a un proveedor externo por defecto. La Fase 2 no realiza llamadas a proveedores.
+- No se envía el proyecto completo a un proveedor externo. La entrevista envía solo idea, especificación, preguntas/contradicciones abiertas e historial acotado; con el proveedor `fake` no hay red.
 - Las credenciales se leen de variables de entorno (o `.env` local ignorado) y se enmascaran en logs y pantallas.
 - Los artefactos son archivos legibles; SQLite guarda solo metadatos y referencias.
 - Las rutas de artefactos se resuelven dentro de `artifacts_dir`, rechazando `..`, rutas absolutas, nombres reservados y enlaces que escapan.

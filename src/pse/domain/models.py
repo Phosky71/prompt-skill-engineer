@@ -93,6 +93,7 @@ class Provenance(StrEnum):
     """Where a piece of information came from."""
 
     USER = "user"
+    INITIAL_IDEA = "initial_idea"
     IMPORTED = "imported"
     MODEL = "model"
     SYSTEM = "system"
@@ -180,13 +181,18 @@ class ArtifactVersion(DomainModel):
 
 
 class SpecificationItem(DomainModel):
-    """One statement with its knowledge state and provenance."""
+    """One statement with its knowledge state, provenance and traceability."""
 
     id: UUID = Field(default_factory=uuid4)
+    dimension: str = Field(default="general", min_length=1, max_length=80)
     statement: NonEmptyText
     status: SpecificationStatus
     provenance: Provenance
+    confidence: float | None = Field(default=None, ge=0.0, le=1.0)
+    source_turn_id: UUID | None = None
     rationale: DescriptionText | None = None
+    created_at: UTCDateTime = Field(default_factory=utc_now)
+    updated_at: UTCDateTime = Field(default_factory=utc_now)
 
 
 class SpecificationState(DomainModel):

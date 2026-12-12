@@ -104,6 +104,82 @@ MIGRATIONS: tuple[Migration, ...] = (
             """,
         ),
     ),
+    Migration(
+        version=3,
+        description="adaptive prompt interview turns, questions and contradictions",
+        statements=(
+            """
+            CREATE TABLE interview_sessions (
+                session_id TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,
+                initial_idea TEXT NOT NULL,
+                closure_reason TEXT NOT NULL DEFAULT '',
+                specification_artifact_id TEXT REFERENCES artifacts(id) ON DELETE SET NULL,
+                last_turn_sequence INTEGER NOT NULL DEFAULT 0 CHECK (last_turn_sequence >= 0),
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE TABLE interview_turns (
+                id TEXT PRIMARY KEY,
+                session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+                sequence INTEGER NOT NULL CHECK (sequence > 0),
+                role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
+                action TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (status IN ('completed', 'failed')),
+                content TEXT NOT NULL DEFAULT '',
+                changes_json TEXT NOT NULL DEFAULT '[]',
+                provider TEXT,
+                model TEXT,
+                request_id TEXT,
+                prompt_tokens INTEGER,
+                completion_tokens INTEGER,
+                total_tokens INTEGER,
+                error_message TEXT,
+                related_user_turn_id TEXT REFERENCES interview_turns(id) ON DELETE SET NULL,
+                created_at TEXT NOT NULL,
+                UNIQUE (session_id, sequence)
+            )
+            """,
+            "CREATE INDEX idx_interview_turns_session ON interview_turns(session_id, sequence)",
+            """
+            CREATE TABLE interview_questions (
+                id TEXT PRIMARY KEY,
+                session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+                dimension TEXT NOT NULL,
+                text TEXT NOT NULL,
+                rationale TEXT,
+                priority INTEGER NOT NULL DEFAULT 50 CHECK (priority >= 0 AND priority <= 100),
+                status TEXT NOT NULL CHECK (
+                    status IN ('open', 'asked', 'answered', 'discarded')
+                ),
+                source_turn_id TEXT REFERENCES interview_turns(id) ON DELETE SET NULL,
+                answered_turn_id TEXT REFERENCES interview_turns(id) ON DELETE SET NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX idx_interview_questions_session ON interview_questions(session_id)",
+            """
+            CREATE TABLE interview_contradictions (
+                id TEXT PRIMARY KEY,
+                session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+                dimension TEXT NOT NULL,
+                item_ids_json TEXT NOT NULL,
+                description TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (
+                    status IN ('open', 'resolved', 'dismissed')
+                ),
+                resolution TEXT,
+                source_turn_id TEXT REFERENCES interview_turns(id) ON DELETE SET NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX idx_interview_contradictions_session "
+            "ON interview_contradictions(session_id)",
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1].version

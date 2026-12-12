@@ -2,7 +2,9 @@
 
 ## Estado
 
-Fase 1 implementa un **adaptador de solo Chat Completions, sin streaming**, sobre la API oficial de Reflection. No se ha realizado ninguna llamada real: en el entorno de desarrollo no hay credenciales configuradas. La implementación se basa exclusivamente en la documentación oficial consultada el **11 de diciembre de 2026**.
+Fase 1 implementa un **adaptador de solo Chat Completions, sin streaming**, sobre la API oficial de Reflection. No se ha realizado ninguna llamada real: en el entorno de desarrollo no hay credenciales configuradas (`PSE_AI_API_KEY` y `REFLECTION_API_KEY` ausentes). La implementación se basa exclusivamente en la documentación oficial consultada el **11 de diciembre de 2026**.
+
+La Fase 3 usa ese adaptador a través de `ProviderInterviewModel` para la entrevista adaptativa. Sigue sin haber una verificación en vivo: el proveedor por defecto es `fake` y los tests no usan red.
 
 ## Verificado en documentación oficial
 
@@ -61,11 +63,19 @@ Además, la documentación indica que:
 
 Configuración: `PSE_AI_PROVIDER=reflection`, `PSE_AI_API_KEY=<clave>`; `PSE_AI_BASE_URL` y `PSE_AI_MODEL` tienen valores por defecto verificados. `PSE_AI_API_KEY` no se guarda en SQLite ni se registra.
 
+## Uso en la entrevista
+
+`intelligence/interview_model.py` envía el prompt de sistema versionado (contrato JSON incluido) y el prompt de turno, y normaliza la respuesta a `InterviewModelResponse`. El JSON se valida con Pydantic en la aplicación; no se depende de structured outputs nativos del proveedor. Si el proveedor devuelve texto no-JSON, la aplicación intenta una reparación acotada y, si falla, conserva el turno del usuario para reintentar.
+
+No se envía el proyecto completo: solo idea inicial, especificación, dimensiones, preguntas/contradicciones abiertas e historial limitado. La sugerencia de suficiencia del modelo no decide el cierre.
+
 ## Qué no está implementado / pendiente de verificar
 
 | Pendiente | Motivo |
 |---|---|
 | Llamada real a la API | No hay credenciales en el entorno de desarrollo; no se inventan resultados |
+| Verificación de la entrevista multi-turno con Beam | Depende de la llamada real y de reintentos/razonamiento del proveedor |
+| Structured outputs nativos | La entrevista usa JSON en el prompt + validación Pydantic; no se usa `response_format` del proveedor |
 | Streaming SSE | Documentado por Reflection (`stream: true`, `data: [DONE]`), fuera del alcance de Fase 1 |
 | Tool calling | Documentado; se implementará cuando un caso de uso lo requiera |
 | Structured outputs / JSON Schema | Documentado; pendiente |
@@ -81,6 +91,7 @@ Configuración: `PSE_AI_PROVIDER=reflection`, `PSE_AI_API_KEY=<clave>`; `PSE_AI_
 ## Criterio de seguridad
 
 - No se envía contexto de proyecto de forma automática.
-- En Fase 1 no se construye el proveedor al arrancar ni se realiza ninguna petición.
-- Cualquier envío futuro deberá ser explícito, acotado y visible para el usuario.
+- El proveedor se construye al arrancar, pero no se hace ninguna petición hasta que el usuario inicia o responde una entrevista.
+- El contexto enviado está acotado y visible en la documentación del motor.
+- Cualquier envío debe ser explícito, acotado y trazable por turno.
 - Los errores muestran mensajes seguros; el detalle técnico queda en el log redactado.

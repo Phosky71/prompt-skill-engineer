@@ -4,6 +4,44 @@ Todos los cambios relevantes del proyecto se documentan aquí. El formato sigue 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-11
+
+### Añadido
+
+- Motor de entrevista adaptativa del Prompt Architect con sesiones, turnos, preguntas, contradicciones y cambios persistidos.
+- `SpecificationItem` con dimensión, confianza y turno de origen; dimensiones configurables como datos y reglas de transición.
+- Suficiencia determinista por cobertura obligatoria, contradicciones abiertas y pendientes críticos; cierre forzado como "cerrada con pendientes".
+- Contrato `InterviewModelOutput` con Pydantic, reparación acotada y validación semántica en la aplicación.
+- Puerto `InterviewModel` y adaptador `ProviderInterviewModel` sobre el proveedor de IA existente.
+- Plantillas versionadas como recursos del paquete, idioma configurable y contexto mínimo con historial acotado.
+- Persistencia atómica por turno, turnos fallidos reintentables, trazabilidad de proveedor/modelo/tokens/request id y reanudación.
+- Especificación guardada como Markdown versionado mediante `ArtifactStore`; no se genera el prompt final.
+- Migración 3 (`interview_sessions`, `interview_turns`, `interview_questions`, `interview_contradictions`) desde el esquema 2 con datos.
+- Pantalla **Prompt Engineering**: lista de sesiones, nueva entrevista con idea multilínea, conversación y panel de especificación en vivo, actividad/cancelación, confirmación/rechazo, reintento, guardado y cierre.
+- Configuración `PSE_INTERVIEW_LANGUAGE`, `PSE_INTERVIEW_HISTORY_LIMIT`, `PSE_INTERVIEW_MAX_REPAIR_ATTEMPTS` y `PSE_INTERVIEW_MAX_CRITICAL_PENDING`.
+
+### Cambiado
+
+- Versión del proyecto a 0.3.0.
+- El menú muestra Prompt Engineering como disponible; el resto de módulos funcionales sigue pendiente.
+- El proveedor de entrevista se construye al arrancar sin hacer peticiones; si falta la clave, la UI lo indica y permite reintentar la configuración.
+- El proveedor fake incorpora un guion determinista de entrevista activado por la marca `PSE_INTERVIEW`.
+
+### Seguridad
+
+- El modelo solo propone JSON; la aplicación valida referencias, dimensiones, transiciones y protege los ítems confirmados.
+- El contenido de usuario y modelo se escapa para que no pueda cerrar los delimitadores estructurales del prompt.
+- El contexto enviado se limita a idea, especificación, preguntas/contradicciones abiertas e historial acotado.
+- Los turnos fallidos conservan el mensaje del usuario sin aplicar propuestas inválidas.
+- La UI muestra errores seguros; el detalle queda en el log redactado.
+
+### Pruebas
+
+- 238 tests pasados en Python 3.11, 3.12, 3.13 y 3.14.
+- Cobertura del 95 %.
+- `ruff`, `ruff format` y `mypy --strict` en verde.
+- Migración 3 probada desde el esquema 2 con datos; flujo completo de Prompt Engineering en TUI headless.
+
 ## [0.2.0] - 2026-12-11
 
 ### Añadido

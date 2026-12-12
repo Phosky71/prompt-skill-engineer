@@ -32,6 +32,10 @@ El archivo `.env` está en `.gitignore`. No guardes secretos reales en `pse.toml
 | `PSE_AI_MODEL` | `ai_model` | `Beam-1.0-501B-A23B` | Identificador del modelo |
 | `PSE_AI_TIMEOUT_SECONDS` | `ai_timeout_seconds` | `60` | Timeout de petición (1–600 s) |
 | `PSE_AI_MAX_COMPLETION_TOKENS` | `ai_max_completion_tokens` | vacío | Límite opcional de tokens de salida |
+| `PSE_INTERVIEW_LANGUAGE` | `interview_language` | `es` | Idioma de las plantillas (`es`, `en`, etc.) |
+| `PSE_INTERVIEW_HISTORY_LIMIT` | `interview_history_limit` | `8` | Turnos previos incluidos en el contexto (2–50) |
+| `PSE_INTERVIEW_MAX_REPAIR_ATTEMPTS` | `interview_max_repair_attempts` | `1` | Reintentos de reparación por turno (0–3) |
+| `PSE_INTERVIEW_MAX_CRITICAL_PENDING` | `interview_max_critical_pending` | `0` | Pendientes críticos tolerados para cerrar (0–20) |
 | `PSE_CONFIG_FILE` | — | `./pse.toml` si existe | Selecciona el TOML de configuración |
 
 Las rutas relativas se resuelven contra el directorio de trabajo. `~` se expande. El directorio de datos por defecto depende del sistema (`platformdirs`), por ejemplo `%LOCALAPPDATA%\Operia\pse` en Windows o `~/.local/share/pse` en Linux; no se asume una ruta absoluta concreta en el código.
@@ -48,6 +52,10 @@ log_console = false
 ai_provider = "fake"
 ai_model = "Beam-1.0-501B-A23B"
 ai_timeout_seconds = 60
+interview_language = "es"
+interview_history_limit = 8
+interview_max_repair_attempts = 1
+interview_max_critical_pending = 0
 # No pongas ai_api_key aquí. Usa PSE_AI_API_KEY en el entorno o .env.
 ```
 
@@ -74,13 +82,19 @@ $env:PSE_AI_API_KEY = "<clave>"
 pse
 ```
 
-El proveedor solo se construye cuando un flujo futuro lo solicite; el menú y las pantallas actuales no envían datos. Si `PSE_AI_PROVIDER=reflection` y falta la clave, el arranque de la TUI sigue funcionando y el error se produce al intentar crear el proveedor. Consulta [`REFLECTION_BEAM.md`](REFLECTION_BEAM.md).
+El proveedor se construye al arrancar para la entrevista, pero **no se envía ninguna petición** hasta que el usuario inicia o responde una entrevista. `fake` es el valor por defecto para que el flujo completo sea local y determinista. Si `PSE_AI_PROVIDER=reflection` y falta la clave, el arranque de la TUI sigue funcionando y Prompt Engineering muestra que el proveedor no está disponible. Consulta [`REFLECTION_BEAM.md`](REFLECTION_BEAM.md).
+
+## Entrevista
+
+`PSE_INTERVIEW_LANGUAGE` se sustituye en las plantillas versionadas de `application/interview/prompts/`. `PSE_INTERVIEW_HISTORY_LIMIT` acota los turnos previos enviados al proveedor; la especificación completa siempre se incluye para que el contexto sea coherente. Los reintentos de reparación solo cubren JSON inválido o propuestas rechazadas por las reglas de la aplicación, nunca reintentos de red.
+
+El cierre por suficiencia lo decide la aplicación con cobertura de dimensiones obligatorias, contradicciones abiertas y pendientes críticos; la sugerencia del modelo no lo fuerza. Detalle en [`INTERVIEW_ENGINE.md`](INTERVIEW_ENGINE.md).
 
 ## Secretos y privacidad
 
 - No guardes claves en el repositorio, en SQLite ni en logs.
 - Los resúmenes de configuración muestran `***` o `(no configurada)`.
-- No se envía el proyecto completo a un proveedor por defecto.
+- No se envía el proyecto completo a un proveedor. La entrevista envía idea, especificación, preguntas/contradicciones abiertas e historial acotado.
 - El contenido importado se trata como datos, nunca se ejecuta.
 
 ## Dónde viven los datos

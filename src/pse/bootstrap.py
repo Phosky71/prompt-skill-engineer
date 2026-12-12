@@ -11,14 +11,19 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from pse.application.artifacts import ArtifactStore, ReconcileReport
+from pse.application.interview.engine import InterviewConfig, InterviewService
+from pse.application.interview.ports import InterviewModel, InterviewRepositories
+from pse.application.interview.prompt_loader import load_interview_prompts
 from pse.application.ports import Repositories
 from pse.application.sessions import SessionRecoveryService
 from pse.domain.errors import PersistenceError, PSEError
 from pse.infrastructure.database.connection import Database
 from pse.infrastructure.database.migrations import apply_migrations
 from pse.infrastructure.logging import configure_logging
+from pse.infrastructure.repositories.interview_sqlite import build_interview_repositories
 from pse.infrastructure.repositories.sqlite import build_sqlite_repositories
 from pse.infrastructure.settings import Settings
+from pse.intelligence.interview_model import ProviderInterviewModel
 from pse.intelligence.providers import AIProvider, ProviderConfig, default_registry
 
 logger = logging.getLogger(__name__)
@@ -31,13 +36,22 @@ class ApplicationContext:
     settings: Settings
     database: Database
     repositories: Repositories
+    interview_repositories: InterviewRepositories
     artifact_store: ArtifactStore
     session_service: SessionRecoveryService
+    interview_service: InterviewService
+    interview_model: InterviewModel | None
+    interview_model_error: str | None
     schema_version: int
     log_path: Path
     reconcile_report: ReconcileReport
 
     async def close(self) -> None:
+        if self.interview_model is not None:
+            try:
+                await self.interview_model.aclose()
+            except Exception:
+                logger.exception("Could not close the interview provider")
         await self.database.close()
 
 
@@ -62,28 +76,55 @@ async def startup(settings: Settings) -> ApplicationContext:
     try:
         schema_version = await apply_migrations(database)
         repositories = build_sqlite_repositories(database)
+        interview_repositories = build_interview_repositories(database)
         artifact_store = ArtifactStore(repositories, database, settings.artifacts_dir)
         reconcile_report = await artifact_store.reconcile()
         session_service = SessionRecoveryService(repositories.sessions, repositories.specifications)
+        interview_model: InterviewModel | None = None
+        interview_model_error: str | None = None
+        try:
+            interview_model = create_interview_model(settings)
+        except PSEError as error:
+            interview_model_error = error.user_message
+            logger.warning("Interview provider is unavailable: %s", error)
+        interview_service = InterviewService(
+            repositories=repositories,
+            interview_repositories=interview_repositories,
+            transactions=database,
+            artifact_store=artifact_store,
+            model=interview_model,
+            prompts=load_interview_prompts(),
+            config=InterviewConfig(
+                language=settings.interview_language,
+                history_limit=settings.interview_history_limit,
+                max_repair_attempts=settings.interview_max_repair_attempts,
+                max_critical_pending=settings.interview_max_critical_pending,
+            ),
+        )
     except PSEError:
         await database.close()
-        logger.exception("Database or artifact store initialisation failed")
+        logger.exception("Database or interview services initialisation failed")
         raise
     except Exception as exc:
         await database.close()
         raise PersistenceError(f"Unexpected database initialisation failure: {exc}") from exc
 
     logger.info(
-        "Database ready schema_version=%s reconcile=%s",
+        "Database ready schema_version=%s reconcile=%s provider=%s",
         schema_version,
         reconcile_report,
+        settings.ai_provider,
     )
     return ApplicationContext(
         settings=settings,
         database=database,
         repositories=repositories,
+        interview_repositories=interview_repositories,
         artifact_store=artifact_store,
         session_service=session_service,
+        interview_service=interview_service,
+        interview_model=interview_model,
+        interview_model_error=interview_model_error,
         schema_version=schema_version,
         log_path=log_path,
         reconcile_report=reconcile_report,
@@ -105,6 +146,15 @@ def provider_config_from_settings(settings: Settings) -> ProviderConfig:
 def create_provider(settings: Settings) -> AIProvider:
     """Construct the configured provider on demand.
 
-    Called by future application workflows, never automatically at startup.
+    Called by application workflows, never automatically at startup.
     """
     return default_registry().create(provider_config_from_settings(settings))
+
+
+def create_interview_model(settings: Settings) -> ProviderInterviewModel:
+    """Build the provider-neutral interview adapter without making a request."""
+    return ProviderInterviewModel(
+        create_provider(settings),
+        model=settings.ai_model,
+        max_completion_tokens=settings.ai_max_completion_tokens,
+    )

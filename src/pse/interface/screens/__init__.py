@@ -1,4 +1,4 @@
-"""Screens for the Phase 1 terminal application."""
+"""Screens for the terminal application."""
 
 from pse.interface.screens.error import ErrorScreen
 from pse.interface.screens.history import (
@@ -9,14 +9,22 @@ from pse.interface.screens.history import (
 )
 from pse.interface.screens.main_menu import MainMenuScreen
 from pse.interface.screens.pending import PendingScreen
+from pse.interface.screens.prompt_engineering import (
+    InterviewScreen,
+    NewInterviewScreen,
+    PromptEngineeringScreen,
+)
 from pse.interface.screens.settings import SettingsScreen
 
 __all__ = [
     "ArtifactVersionsScreen",
     "ErrorScreen",
     "HistoryScreen",
+    "InterviewScreen",
     "MainMenuScreen",
+    "NewInterviewScreen",
     "PendingScreen",
+    "PromptEngineeringScreen",
     "SettingsScreen",
     "VersionContentScreen",
     "VersionDiffScreen",

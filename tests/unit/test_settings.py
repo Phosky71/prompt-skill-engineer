@@ -160,3 +160,25 @@ def test_path_overrides(tmp_path: Path) -> None:
     assert settings.database_path == database.resolve()
     assert settings.artifacts_dir == artifacts.resolve()
     assert settings.logs_dir == logs.resolve()
+
+
+def test_interview_settings_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PSE_INTERVIEW_LANGUAGE", "en")
+    monkeypatch.setenv("PSE_INTERVIEW_HISTORY_LIMIT", "5")
+    monkeypatch.setenv("PSE_INTERVIEW_MAX_REPAIR_ATTEMPTS", "2")
+    settings = Settings(_env_file=None)
+    assert settings.interview_language == "en"
+    assert settings.interview_history_limit == 5
+    assert settings.interview_max_repair_attempts == 2
+    summary = dict(settings.public_summary())
+    assert summary["Idioma de entrevista"] == "en"
+    assert summary["Historial de entrevista"] == "5"
+
+
+def test_invalid_interview_settings_fail_closed() -> None:
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, interview_language="espanol")
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, interview_history_limit=1)
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, interview_max_repair_attempts=4)
