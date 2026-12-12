@@ -13,19 +13,30 @@ from pathlib import Path
 from pse.application.artifacts import ArtifactStore, ReconcileReport
 from pse.application.interview.engine import InterviewConfig, InterviewService
 from pse.application.interview.ports import InterviewModel, InterviewRepositories
-from pse.application.interview.prompt_loader import load_interview_prompts
+from pse.application.interview.prompt_loader import (
+    InterviewPromptTemplates,
+    load_interview_prompts,
+)
 from pse.application.ports import Repositories
 from pse.application.prompt_generation.config import PromptGenerationConfig
 from pse.application.prompt_generation.ports import PromptModel, PromptRepositories
 from pse.application.prompt_generation.prompt_loader import load_prompt_templates
 from pse.application.prompt_generation.service import PromptService
 from pse.application.sessions import SessionRecoveryService
+from pse.application.skill_architect.config import (
+    SKILL_DIMENSIONS,
+    SkillArchitectConfig,
+)
+from pse.application.skill_architect.ports import SkillRepositories
+from pse.application.skill_architect.prompt_loader import load_skill_templates
+from pse.application.skill_architect.service import SkillArchitectService
 from pse.domain.errors import PersistenceError, PSEError
 from pse.infrastructure.database.connection import Database
 from pse.infrastructure.database.migrations import apply_migrations
 from pse.infrastructure.logging import configure_logging
 from pse.infrastructure.repositories.interview_sqlite import build_interview_repositories
 from pse.infrastructure.repositories.prompt_sqlite import build_prompt_repositories
+from pse.infrastructure.repositories.skill_sqlite import build_skill_repositories
 from pse.infrastructure.repositories.sqlite import build_sqlite_repositories
 from pse.infrastructure.settings import Settings
 from pse.intelligence.interview_model import ProviderInterviewModel
@@ -44,6 +55,7 @@ class ApplicationContext:
     repositories: Repositories
     interview_repositories: InterviewRepositories
     prompt_repositories: PromptRepositories
+    skill_repositories: SkillRepositories
     artifact_store: ArtifactStore
     session_service: SessionRecoveryService
     interview_service: InterviewService
@@ -52,6 +64,12 @@ class ApplicationContext:
     prompt_service: PromptService
     prompt_model: PromptModel | None
     prompt_model_error: str | None
+    skill_interview_service: InterviewService
+    skill_interview_model: InterviewModel | None
+    skill_interview_model_error: str | None
+    skill_service: SkillArchitectService
+    skill_model: PromptModel | None
+    skill_model_error: str | None
     schema_version: int
     log_path: Path
     reconcile_report: ReconcileReport
@@ -67,6 +85,16 @@ class ApplicationContext:
                 await self.prompt_model.aclose()
             except Exception:
                 logger.exception("Could not close the prompt provider")
+        if self.skill_interview_model is not None:
+            try:
+                await self.skill_interview_model.aclose()
+            except Exception:
+                logger.exception("Could not close the skill interview provider")
+        if self.skill_model is not None:
+            try:
+                await self.skill_model.aclose()
+            except Exception:
+                logger.exception("Could not close the skill provider")
         await self.database.close()
 
 
@@ -93,6 +121,7 @@ async def startup(settings: Settings) -> ApplicationContext:
         repositories = build_sqlite_repositories(database)
         interview_repositories = build_interview_repositories(database)
         prompt_repositories = build_prompt_repositories(database)
+        skill_repositories = build_skill_repositories(database)
         artifact_store = ArtifactStore(repositories, database, settings.artifacts_dir)
         reconcile_report = await artifact_store.reconcile()
         session_service = SessionRecoveryService(repositories.sessions, repositories.specifications)
@@ -127,6 +156,58 @@ async def startup(settings: Settings) -> ApplicationContext:
             ),
         )
         await prompt_service.reconcile()
+        skill_templates = load_skill_templates()
+        skill_interview_model: InterviewModel | None = None
+        skill_interview_model_error: str | None = None
+        try:
+            skill_interview_model = create_interview_model(settings)
+        except PSEError as error:
+            skill_interview_model_error = error.user_message
+            logger.warning("Skill interview provider is unavailable: %s", error)
+        skill_interview_service = InterviewService(
+            repositories=repositories,
+            interview_repositories=interview_repositories,
+            transactions=database,
+            artifact_store=artifact_store,
+            model=skill_interview_model,
+            prompts=InterviewPromptTemplates(
+                version=skill_templates.version,
+                system=skill_templates.interview_system,
+                turn=skill_templates.interview_turn,
+            ),
+            config=InterviewConfig(
+                language=settings.interview_language,
+                history_limit=settings.interview_history_limit,
+                max_repair_attempts=settings.interview_max_repair_attempts,
+                max_critical_pending=settings.interview_max_critical_pending,
+                dimensions=SKILL_DIMENSIONS,
+            ),
+        )
+        skill_model: PromptModel | None = None
+        skill_model_error: str | None = None
+        try:
+            skill_model = create_prompt_model(settings)
+        except PSEError as error:
+            skill_model_error = error.user_message
+            logger.warning("Skill provider is unavailable: %s", error)
+        skill_service = SkillArchitectService(
+            repositories=repositories,
+            interview_repositories=interview_repositories,
+            skill_repositories=skill_repositories,
+            transactions=database,
+            artifact_store=artifact_store,
+            model=skill_model,
+            templates=skill_templates,
+            config=SkillArchitectConfig(
+                language=settings.interview_language,
+                max_chars=settings.skill_max_chars,
+                max_section_chars=settings.skill_max_section_chars,
+                max_description_chars=settings.skill_max_description_chars,
+                max_repair_attempts=settings.skill_max_repair_attempts,
+                max_optimization_iterations=settings.skill_max_optimization_iterations,
+            ),
+        )
+        await skill_service.reconcile()
         interview_service = InterviewService(
             repositories=repositories,
             interview_repositories=interview_repositories,
@@ -161,6 +242,7 @@ async def startup(settings: Settings) -> ApplicationContext:
         repositories=repositories,
         interview_repositories=interview_repositories,
         prompt_repositories=prompt_repositories,
+        skill_repositories=skill_repositories,
         artifact_store=artifact_store,
         session_service=session_service,
         interview_service=interview_service,
@@ -169,6 +251,12 @@ async def startup(settings: Settings) -> ApplicationContext:
         prompt_service=prompt_service,
         prompt_model=prompt_model,
         prompt_model_error=prompt_model_error,
+        skill_interview_service=skill_interview_service,
+        skill_interview_model=skill_interview_model,
+        skill_interview_model_error=skill_interview_model_error,
+        skill_service=skill_service,
+        skill_model=skill_model,
+        skill_model_error=skill_model_error,
         schema_version=schema_version,
         log_path=log_path,
         reconcile_report=reconcile_report,

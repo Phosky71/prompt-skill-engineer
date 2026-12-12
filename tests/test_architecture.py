@@ -66,3 +66,25 @@ def test_domain_does_not_import_infrastructure_or_ui() -> None:
     for file in (package_root / "domain").rglob("*.py"):
         imported = _top_level_imports(file)
         assert not any(name.startswith("pse.") and name != "pse.domain" for name in imported)
+
+
+def test_skill_pipeline_never_executes_generated_content() -> None:
+    package_root = Path(pse.__file__).parent / "application" / "skill_architect"
+    dangerous_calls = {"exec", "eval", "compile", "__import__"}
+    dangerous_attrs = {"system", "popen", "Popen", "run", "call", "check_output"}
+    violations: list[str] = []
+    for file in package_root.rglob("*.py"):
+        tree = ast.parse(file.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import) and any(
+                alias.name == "subprocess" for alias in node.names
+            ):
+                violations.append(f"{file}: subprocess import")
+            if isinstance(node, ast.ImportFrom) and node.module == "subprocess":
+                violations.append(f"{file}: subprocess import")
+            if isinstance(node, ast.Call):
+                if isinstance(node.func, ast.Name) and node.func.id in dangerous_calls:
+                    violations.append(f"{file}: {node.func.id} call")
+                if isinstance(node.func, ast.Attribute) and node.func.attr in dangerous_attrs:
+                    violations.append(f"{file}: .{node.func.attr} call")
+    assert violations == []

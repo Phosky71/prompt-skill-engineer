@@ -90,6 +90,11 @@ class Settings(BaseSettings):
     prompt_max_section_chars: int = Field(default=8_000, ge=200, le=50_000)
     prompt_max_repair_attempts: int = Field(default=1, ge=0, le=3)
     prompt_max_optimization_iterations: int = Field(default=5, ge=1, le=20)
+    skill_max_chars: int = Field(default=80_000, ge=1_000, le=300_000)
+    skill_max_section_chars: int = Field(default=10_000, ge=200, le=60_000)
+    skill_max_description_chars: int = Field(default=1_024, ge=20, le=4_000)
+    skill_max_repair_attempts: int = Field(default=1, ge=0, le=3)
+    skill_max_optimization_iterations: int = Field(default=5, ge=1, le=20)
 
     @field_validator("data_dir", "database_path", "artifacts_dir", "logs_dir", mode="before")
     @classmethod
@@ -234,6 +239,11 @@ class Settings(BaseSettings):
             ("Máximo por sección", str(self.prompt_max_section_chars)),
             ("Reparaciones de prompt", str(self.prompt_max_repair_attempts)),
             ("Iteraciones de optimización", str(self.prompt_max_optimization_iterations)),
+            ("Máximo de skill (caracteres)", str(self.skill_max_chars)),
+            ("Máximo por sección de skill", str(self.skill_max_section_chars)),
+            ("Descripción máxima de skill", str(self.skill_max_description_chars)),
+            ("Reparaciones de skill", str(self.skill_max_repair_attempts)),
+            ("Iteraciones de skill", str(self.skill_max_optimization_iterations)),
             (
                 "Archivo de configuración",
                 str(config_file) if config_file is not None else "(no encontrado)",

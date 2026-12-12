@@ -18,7 +18,7 @@ from pse.interface.screens.settings import SettingsScreen
 
 EXPECTED_LABELS = [
     "Prompt Engineering · disponible",
-    "Skill Creation · pendiente",
+    "Skill Creation · disponible",
     "Skill Optimization · pendiente",
     "Skill Suite Management · pendiente",
     "Project Knowledge · pendiente",
@@ -94,7 +94,7 @@ async def test_settings_screen_masks_secrets(settings: Settings) -> None:
         body = app.screen.query_one("#settings-body", Static).renderable
         assert "Clave de API: ***" in body.plain
         assert secret not in body.plain
-        assert "Esquema SQLite: 4" in body.plain
+        assert "Esquema SQLite: 5" in body.plain
         await pilot.press("escape")
         await pilot.pause()
         assert isinstance(app.screen, MainMenuScreen)
@@ -219,4 +219,4 @@ def test_menu_items_are_unique_and_ordered() -> None:
         "History & Versions",
         "Settings",
     ]
-    assert [item.pending for item in MENU_ITEMS] == [False, True, True, True, True, False, False]
+    assert [item.pending for item in MENU_ITEMS] == [False, False, True, True, True, False, False]

@@ -16,8 +16,10 @@ from pse.interface.screens.prompt_engineering import (
     InterviewScreen,
     NewInterviewScreen,
     PromptEngineeringScreen,
+    SkillCreationScreen,
 )
 from pse.interface.screens.prompt_workspace import PromptWorkspaceScreen
+from pse.interface.screens.skill_workspace import SkillWorkspaceScreen
 
 
 async def _wait_until(pilot, predicate, timeout: float = 5.0) -> None:
@@ -116,7 +118,7 @@ async def test_prompt_engineering_full_ui_flow(
             ),
         )
         await pilot.press("ctrl+s")
-        for key in ("a", "m", "e"):
+        for key in ("a", "m", "e", "ctrl+a"):
             await pilot.press(key)
             await _wait_until(pilot, lambda: isinstance(app.screen, ErrorScreen))
             await pilot.press("escape")
@@ -559,4 +561,213 @@ async def test_interview_action_errors_are_reported(
             if isinstance(app.screen, PromptEngineeringScreen):
                 break
         assert isinstance(app.screen, PromptEngineeringScreen)
+        await pilot.press("q")
+
+
+@pytest.mark.asyncio
+async def test_skill_creation_full_ui_flow(
+    settings: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app = PSEApp(settings)
+    async with app.run_test(size=(120, 42)) as pilot:
+        await asyncio.wait_for(app.startup_done.wait(), timeout=10)
+        await pilot.pause()
+        assert isinstance(app.screen, MainMenuScreen)
+        await pilot.press("down")
+        await pilot.press("enter")
+        await pilot.pause()
+        assert isinstance(app.screen, SkillCreationScreen)
+        await asyncio.wait_for(app.screen.ready.wait(), timeout=5)
+        await pilot.press("n")
+        await pilot.pause()
+        assert isinstance(app.screen, NewInterviewScreen)
+        app.screen.query_one("#project-name", Input).value = "Skill UI"
+        app.screen.query_one(
+            "#initial-idea", TextArea
+        ).text = "Quiero una skill para revisar la seguridad de cambios."
+        await pilot.press("ctrl+s")
+        await _wait_until(pilot, lambda: isinstance(app.screen, InterviewScreen))
+        interview = app.screen
+        await asyncio.wait_for(interview.ready.wait(), timeout=5)
+        assert "Entrevista de skill" in str(interview.query_one("#pe-title").renderable)
+        interview.query_one(
+            "#answer", TextArea
+        ).text = "Revisar cambios y señalar riesgos concretos."
+        await pilot.press("ctrl+s")
+        await _wait_until(
+            pilot,
+            lambda: "Turno aplicado" in str(interview.query_one("#interview-status").renderable),
+        )
+        await pilot.press("ctrl+g")
+        await _wait_until(
+            pilot,
+            lambda: "Cerrada" in str(interview.query_one("#interview-status").renderable),
+        )
+        await pilot.press("f5")
+        await _wait_until(pilot, lambda: isinstance(app.screen, SkillWorkspaceScreen))
+        workspace = app.screen
+        await asyncio.wait_for(workspace.ready.wait(), timeout=5)
+        await pilot.press("v")
+        await _wait_until(
+            pilot,
+            lambda: (
+                "Genera la skill" in str(workspace.query_one("#prompt-workspace-status").renderable)
+            ),
+        )
+        await pilot.press("o")
+        await _wait_until(
+            pilot,
+            lambda: (
+                "Ejecuta la revisión"
+                in str(workspace.query_one("#prompt-workspace-status").renderable)
+            ),
+        )
+        await pilot.press("ctrl+s")
+        for key in ("a", "m", "e", "ctrl+a"):
+            await pilot.press(key)
+            await _wait_until(pilot, lambda: isinstance(app.screen, ErrorScreen))
+            await pilot.press("escape")
+            await pilot.pause()
+            assert isinstance(app.screen, SkillWorkspaceScreen)
+        await pilot.press("g")
+        await _wait_until(
+            pilot,
+            lambda: (
+                "Skill generada" in str(workspace.query_one("#prompt-workspace-status").renderable)
+            ),
+        )
+        assert "name:" in str(workspace.query_one("#prompt-view").renderable)
+        assert "SKILL.md" in str(workspace.query_one("#review-view").renderable)
+        await pilot.press("v")
+        await _wait_until(
+            pilot,
+            lambda: (
+                "Revisión determinista + IA"
+                in str(workspace.query_one("#prompt-workspace-status").renderable)
+            ),
+        )
+        await pilot.press("o")
+        await _wait_until(
+            pilot,
+            lambda: (
+                "propuesta(s) creadas"
+                in str(workspace.query_one("#prompt-workspace-status").renderable)
+            ),
+        )
+        await pilot.press("a")
+        await _wait_until(
+            pilot,
+            lambda: (
+                "Propuesta aceptada"
+                in str(workspace.query_one("#prompt-workspace-status").renderable)
+            ),
+        )
+        await pilot.press("ctrl+s")
+        await _wait_until(
+            pilot,
+            lambda: (
+                "Nueva versión" in str(workspace.query_one("#prompt-workspace-status").renderable)
+            ),
+        )
+        target = tmp_path / "skill-export"
+        workspace.query_one("#export-path", Input).value = str(target)
+        await pilot.press("e")
+        await _wait_until(
+            pilot,
+            lambda: "exportada" in str(workspace.query_one("#prompt-workspace-status").renderable),
+        )
+        assert (target / "SKILL.md").is_file()
+        await pilot.press("v")
+        await _wait_until(
+            pilot,
+            lambda: (
+                "Revisión determinista + IA"
+                in str(workspace.query_one("#prompt-workspace-status").renderable)
+            ),
+        )
+        await pilot.press("o")
+        await _wait_until(
+            pilot,
+            lambda: (
+                "propuesta(s) creadas"
+                in str(workspace.query_one("#prompt-workspace-status").renderable)
+            ),
+        )
+        assert workspace._workspace is not None
+        workspace.query_one("#proposal-list", ListView).index = (
+            len(workspace._workspace.proposals) - 1
+        )
+        await pilot.press("d")
+        await _wait_until(
+            pilot,
+            lambda: (
+                "Propuesta rechazada"
+                in str(workspace.query_one("#prompt-workspace-status").renderable)
+            ),
+        )
+        await pilot.press("ctrl+a")
+        await pilot.press("ctrl+d")
+        await pilot.pause()
+        assert app.context is not None
+
+        async def fail_review(*args: object, **kwargs: object) -> object:
+            del args, kwargs
+            raise RuntimeError("review failed")
+
+        monkeypatch.setattr(app.context.skill_service, "review", fail_review)
+        await pilot.press("v")
+        await _wait_until(pilot, lambda: isinstance(app.screen, ErrorScreen))
+        await pilot.press("escape")
+        await pilot.pause()
+        assert isinstance(app.screen, SkillWorkspaceScreen)
+
+        async def slow_generate(*args: object, **kwargs: object) -> object:
+            del args, kwargs
+            await asyncio.sleep(30)
+            raise AssertionError("cancelled")
+
+        monkeypatch.setattr(app.context.skill_service, "generate", slow_generate)
+        await pilot.press("g")
+        await _wait_until(
+            pilot,
+            lambda: "Trabajando" in str(workspace.query_one("#prompt-workspace-status").renderable),
+        )
+        await pilot.press("ctrl+x")
+        await _wait_until(
+            pilot,
+            lambda: "Cancelando" in str(workspace.query_one("#prompt-workspace-status").renderable),
+        )
+        await pilot.press("h")
+        await _wait_until(pilot, lambda: isinstance(app.screen, HistoryScreen))
+        await pilot.press("escape")
+        await pilot.pause()
+        assert isinstance(app.screen, SkillWorkspaceScreen)
+        await pilot.press("q")
+
+
+@pytest.mark.asyncio
+async def test_skill_list_load_error_is_reported(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app = PSEApp(settings)
+    async with app.run_test(size=(100, 34)) as pilot:
+        await asyncio.wait_for(app.startup_done.wait(), timeout=10)
+        await pilot.pause()
+        assert app.context is not None
+
+        async def fail_list(*args: object, **kwargs: object) -> object:
+            del args, kwargs
+            raise RuntimeError("list failed")
+
+        monkeypatch.setattr(app.context.skill_interview_service, "list_interviews", fail_list)
+        await pilot.press("down")
+        await pilot.press("enter")
+        await _wait_until(pilot, lambda: isinstance(app.screen, ErrorScreen))
+        monkeypatch.undo()
+        await pilot.press("escape")
+        await pilot.pause()
+        assert isinstance(app.screen, SkillCreationScreen)
+        await pilot.press("escape")
+        await pilot.pause()
+        assert isinstance(app.screen, MainMenuScreen)
         await pilot.press("q")

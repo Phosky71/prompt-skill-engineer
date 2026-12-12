@@ -261,6 +261,91 @@ MIGRATIONS: tuple[Migration, ...] = (
             "ON prompt_iterations(generation_id, number)",
         ),
     ),
+    Migration(
+        version=5,
+        description="skill architect sessions, generations, reviews and proposals",
+        statements=(
+            "ALTER TABLE sessions ADD COLUMN kind TEXT NOT NULL DEFAULT 'prompt' "
+            "CHECK (kind IN ('prompt', 'skill'))",
+            """
+            CREATE TABLE skill_generations (
+                id TEXT PRIMARY KEY,
+                session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+                project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+                artifact_id TEXT REFERENCES artifacts(id) ON DELETE SET NULL,
+                artifact_version INTEGER,
+                status TEXT NOT NULL CHECK (status IN ('pending', 'generated', 'failed')),
+                template_version TEXT NOT NULL,
+                skill_id TEXT NOT NULL,
+                name TEXT NOT NULL,
+                description TEXT NOT NULL,
+                sections_json TEXT NOT NULL DEFAULT '[]',
+                files_json TEXT NOT NULL DEFAULT '[]',
+                spec_snapshot_hash TEXT NOT NULL,
+                content_hash TEXT,
+                expected_content_hash TEXT,
+                provider TEXT,
+                model TEXT,
+                request_id TEXT,
+                prompt_tokens INTEGER,
+                completion_tokens INTEGER,
+                total_tokens INTEGER,
+                error_message TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX idx_skill_generations_session "
+            "ON skill_generations(session_id, created_at)",
+            """
+            CREATE TABLE skill_reviews (
+                id TEXT PRIMARY KEY,
+                generation_id TEXT NOT NULL
+                    REFERENCES skill_generations(id) ON DELETE CASCADE,
+                findings_json TEXT NOT NULL DEFAULT '[]',
+                created_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX idx_skill_reviews_generation ON skill_reviews(generation_id, created_at)",
+            """
+            CREATE TABLE skill_proposals (
+                id TEXT PRIMARY KEY,
+                generation_id TEXT NOT NULL
+                    REFERENCES skill_generations(id) ON DELETE CASCADE,
+                report_id TEXT NOT NULL REFERENCES skill_reviews(id) ON DELETE CASCADE,
+                finding_ids_json TEXT NOT NULL DEFAULT '[]',
+                section TEXT NOT NULL,
+                original_text TEXT NOT NULL,
+                proposed_text TEXT NOT NULL,
+                justification TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (
+                    status IN ('proposed', 'accepted', 'rejected', 'obsolete', 'applied')
+                ),
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX idx_skill_proposals_generation "
+            "ON skill_proposals(generation_id, created_at)",
+            """
+            CREATE TABLE skill_iterations (
+                id TEXT PRIMARY KEY,
+                generation_id TEXT NOT NULL
+                    REFERENCES skill_generations(id) ON DELETE CASCADE,
+                number INTEGER NOT NULL CHECK (number > 0),
+                status TEXT NOT NULL CHECK (status IN ('pending', 'applied', 'failed')),
+                proposal_ids_json TEXT NOT NULL DEFAULT '[]',
+                applied_version INTEGER,
+                expected_content_hash TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                UNIQUE (generation_id, number)
+            )
+            """,
+            "CREATE INDEX idx_skill_iterations_generation "
+            "ON skill_iterations(generation_id, number)",
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1].version

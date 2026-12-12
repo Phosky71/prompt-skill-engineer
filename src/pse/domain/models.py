@@ -73,6 +73,11 @@ class SessionStatus(StrEnum):
     ARCHIVED = "archived"
 
 
+class SessionKind(StrEnum):
+    PROMPT = "prompt"
+    SKILL = "skill"
+
+
 class ArtifactKind(StrEnum):
     PROMPT = "prompt"
     SKILL = "skill"
@@ -118,6 +123,7 @@ class Session(DomainModel):
     id: UUID = Field(default_factory=uuid4)
     project_id: UUID
     title: ShortText
+    kind: SessionKind = SessionKind.PROMPT
     status: SessionStatus = SessionStatus.ACTIVE
     created_at: UTCDateTime = Field(default_factory=utc_now)
     updated_at: UTCDateTime = Field(default_factory=utc_now)

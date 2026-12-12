@@ -35,6 +35,7 @@ from pse.domain.interview import (
 from pse.domain.models import (
     Provenance,
     Session,
+    SessionKind,
     SessionSpecification,
     SpecificationItem,
     SpecificationState,
@@ -49,7 +50,12 @@ class InterviewTurnOperations(InterviewServiceBase):
     """Start, answer and retry interview turns."""
 
     async def start_interview(
-        self, *, project_id: UUID, title: str, idea: str
+        self,
+        *,
+        project_id: UUID,
+        title: str,
+        idea: str,
+        kind: SessionKind = SessionKind.PROMPT,
     ) -> InterviewTurnResult:
         self._require_model()
         clean_title = title.strip()
@@ -63,7 +69,13 @@ class InterviewTurnOperations(InterviewServiceBase):
         if project is None:
             raise InterviewValidationError("El proyecto de la entrevista no existe")
         now = utc_now()
-        session = Session(project_id=project_id, title=clean_title, created_at=now, updated_at=now)
+        session = Session(
+            project_id=project_id,
+            title=clean_title,
+            kind=kind,
+            created_at=now,
+            updated_at=now,
+        )
         interview = InterviewSession(
             session_id=session.id,
             initial_idea=clean_idea,
@@ -79,7 +91,9 @@ class InterviewTurnOperations(InterviewServiceBase):
             content=clean_idea,
             created_at=now,
         )
-        initial_dimension = "objective" if "objective" in self._validator.dimensions else "general"
+        initial_dimension = (
+            "objective" if "objective" in self._validator.dimensions else self._default_dimension()
+        )
         initial_item = SpecificationItem(
             dimension=initial_dimension,
             statement=f"Idea inicial: {clean_idea}",

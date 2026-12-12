@@ -25,11 +25,12 @@ from textual.widgets import (
 )
 from textual.worker import Worker
 
+from pse.application.interview.engine import InterviewService
 from pse.application.interview.models import InterviewSnapshot
 from pse.application.pagination import Page
 from pse.bootstrap import ApplicationContext
 from pse.domain.interview import ContradictionStatus, QuestionStatus
-from pse.domain.models import Session, SpecificationStatus
+from pse.domain.models import Session, SessionKind, SpecificationStatus
 
 logger = logging.getLogger(__name__)
 
@@ -115,11 +116,24 @@ class PromptEngineeringScreen(Screen[None]):
         Binding("n", "new_interview", "Nueva entrevista"),
     ]
 
-    def __init__(self, context: ApplicationContext) -> None:
+    def __init__(
+        self, context: ApplicationContext, *, kind: SessionKind = SessionKind.PROMPT
+    ) -> None:
         super().__init__()
         self._app_context = context
+        self._kind = kind
         self._page: Page[Session] | None = None
         self.ready = asyncio.Event()
+
+    @property
+    def _service(self) -> InterviewService:
+        if self._kind is SessionKind.SKILL:
+            return self._app_context.skill_interview_service
+        return self._app_context.interview_service
+
+    @property
+    def _is_skill(self) -> bool:
+        return self._kind is SessionKind.SKILL
 
     def compose(self) -> ComposeResult:
         yield Header()
@@ -149,9 +163,7 @@ class PromptEngineeringScreen(Screen[None]):
 
     async def _load(self) -> None:
         try:
-            page = await self._app_context.interview_service.list_interviews(
-                limit=SESSION_PAGE_SIZE
-            )
+            page = await self._service.list_interviews(limit=SESSION_PAGE_SIZE, kind=self._kind)
         except Exception as error:
             self._report(error)
             self.ready.set()
@@ -187,10 +199,19 @@ class PromptEngineeringScreen(Screen[None]):
         if index is None or index < 0 or index >= len(self._page.items):
             return
         session = self._page.items[index]
-        self.app.push_screen(InterviewScreen(self._app_context, session.id))
+        self.app.push_screen(
+            InterviewScreen(
+                self._app_context,
+                session.id,
+                service=self._service,
+                kind=self._kind,
+            )
+        )
 
     def action_new_interview(self) -> None:
-        self.app.push_screen(NewInterviewScreen(self._app_context))
+        self.app.push_screen(
+            NewInterviewScreen(self._app_context, service=self._service, kind=self._kind)
+        )
 
     def _report(self, error: Exception) -> None:
         from pse.interface.app import PSEApp
@@ -204,15 +225,27 @@ class NewInterviewScreen(Screen[None]):
 
     BINDINGS = [Binding("ctrl+s", "start", "Iniciar", priority=True)]
 
-    def __init__(self, context: ApplicationContext) -> None:
+    def __init__(
+        self,
+        context: ApplicationContext,
+        *,
+        service: InterviewService | None = None,
+        kind: SessionKind = SessionKind.PROMPT,
+    ) -> None:
         super().__init__()
         self._app_context = context
+        self._service = service or context.interview_service
+        self._kind = kind
         self._working = False
 
     def compose(self) -> ComposeResult:
         yield Header()
         with Vertical(id="new-interview-panel"):
-            yield Static("Nueva entrevista", id="pe-title", markup=False)
+            yield Static(
+                "Nueva skill" if self._kind is SessionKind.SKILL else "Nueva entrevista",
+                id="pe-title",
+                markup=False,
+            )
             yield Static(
                 f"Proveedor activo: {_provider_label(self._app_context)}",
                 id="new-provider",
@@ -259,12 +292,15 @@ class NewInterviewScreen(Screen[None]):
         self.query_one("#new-activity", LoadingIndicator).display = True
         self.query_one("#new-status", Static).update("Creando sesión y consultando al proveedor…")
         try:
-            project = await self._app_context.interview_service.get_or_create_project(project_name)
-            title = idea.splitlines()[0].strip()[:100] or "Entrevista de prompt"
-            result = await self._app_context.interview_service.start_interview(
+            project = await self._service.get_or_create_project(project_name)
+            title = idea.splitlines()[0].strip()[:100] or (
+                "Entrevista de skill" if self._kind is SessionKind.SKILL else "Entrevista de prompt"
+            )
+            result = await self._service.start_interview(
                 project_id=project.id,
                 title=title,
                 idea=idea,
+                kind=self._kind,
             )
         except Exception as error:
             self._working = False
@@ -276,7 +312,14 @@ class NewInterviewScreen(Screen[None]):
             return
         self._working = False
         self.query_one("#new-activity", LoadingIndicator).display = False
-        self.app.switch_screen(InterviewScreen(self._app_context, result.snapshot.session.id))
+        self.app.switch_screen(
+            InterviewScreen(
+                self._app_context,
+                result.snapshot.session.id,
+                service=self._service,
+                kind=self._kind,
+            )
+        )
 
     def _report(self, error: Exception) -> None:
         from pse.interface.app import PSEApp
@@ -299,10 +342,19 @@ class InterviewScreen(Screen[None]):
         Binding("f5", "prompt_workspace", "Generar prompt", priority=True),
     ]
 
-    def __init__(self, context: ApplicationContext, session_id: UUID) -> None:
+    def __init__(
+        self,
+        context: ApplicationContext,
+        session_id: UUID,
+        *,
+        service: InterviewService | None = None,
+        kind: SessionKind = SessionKind.PROMPT,
+    ) -> None:
         super().__init__()
         self._app_context = context
         self._session_id = session_id
+        self._service = service or context.interview_service
+        self._kind = kind
         self._snapshot: InterviewSnapshot | None = None
         self._worker: Worker[None] | None = None
         self.ready = asyncio.Event()
@@ -310,7 +362,13 @@ class InterviewScreen(Screen[None]):
     def compose(self) -> ComposeResult:
         yield Header()
         with Vertical(id="interview-panel"):
-            yield Static("Entrevista de prompt", id="pe-title", markup=False)
+            yield Static(
+                "Entrevista de skill"
+                if self._kind is SessionKind.SKILL
+                else "Entrevista de prompt",
+                id="pe-title",
+                markup=False,
+            )
             yield Static(
                 f"Proveedor activo: {_provider_label(self._app_context)}",
                 id="interview-provider",
@@ -346,7 +404,7 @@ class InterviewScreen(Screen[None]):
 
     async def _load(self) -> None:
         try:
-            snapshot = await self._app_context.interview_service.resume(self._session_id)
+            snapshot = await self._service.resume(self._session_id)
         except Exception as error:
             self._report(error)
             self.ready.set()
@@ -396,9 +454,7 @@ class InterviewScreen(Screen[None]):
             return
         self._set_busy(True)
         try:
-            result = await self._app_context.interview_service.submit_answer(
-                self._snapshot.session.id, text
-            )
+            result = await self._service.submit_answer(self._snapshot.session.id, text)
         except asyncio.CancelledError:
             self.query_one("#interview-status", Static).update(
                 "Turno cancelado; el usuario puede reintentarlo con Ctrl+T."
@@ -425,13 +481,9 @@ class InterviewScreen(Screen[None]):
         self._set_busy(True)
         try:
             if confirm:
-                result = await self._app_context.interview_service.confirm_inferences(
-                    self._snapshot.session.id
-                )
+                result = await self._service.confirm_inferences(self._snapshot.session.id)
             else:
-                result = await self._app_context.interview_service.reject_inferences(
-                    self._snapshot.session.id
-                )
+                result = await self._service.reject_inferences(self._snapshot.session.id)
         except Exception as error:
             self._report(error)
         else:
@@ -444,7 +496,7 @@ class InterviewScreen(Screen[None]):
             return
         self._set_busy(True)
         try:
-            result = await self._app_context.interview_service.retry_last(self._snapshot.session.id)
+            result = await self._service.retry_last(self._snapshot.session.id)
         except Exception as error:
             self._report(error)
         else:
@@ -457,9 +509,7 @@ class InterviewScreen(Screen[None]):
             return
         self._set_busy(True)
         try:
-            artifact = await self._app_context.interview_service.save_specification(
-                self._snapshot.session.id
-            )
+            artifact = await self._service.save_specification(self._snapshot.session.id)
         except Exception as error:
             self._report(error)
         else:
@@ -476,7 +526,7 @@ class InterviewScreen(Screen[None]):
             return
         self._set_busy(True)
         try:
-            snapshot = await self._app_context.interview_service.force_close(
+            snapshot = await self._service.force_close(
                 self._snapshot.session.id,
                 reason="Cierre explícito del usuario; la especificación puede tener pendientes.",
             )
@@ -517,6 +567,16 @@ class InterviewScreen(Screen[None]):
             self._start_worker(self._close())
 
     def action_prompt_workspace(self) -> None:
+        if self._kind is SessionKind.SKILL:
+            from pse.interface.screens.skill_workspace import SkillWorkspaceScreen
+
+            if self._snapshot is None or self._snapshot.session.status.value != "completed":
+                self.query_one("#interview-status", Static).update(
+                    "Cierra la entrevista antes de generar la skill."
+                )
+                return
+            self.app.push_screen(SkillWorkspaceScreen(self._app_context, self._session_id))
+            return
         from pse.interface.screens.prompt_workspace import PromptWorkspaceScreen
 
         if self._snapshot is None or self._snapshot.session.status.value != "completed":
@@ -534,3 +594,10 @@ class InterviewScreen(Screen[None]):
 
         if isinstance(self.app, PSEApp):
             self.app.handle_exception(error, allow_back=True)
+
+
+class SkillCreationScreen(PromptEngineeringScreen):
+    """Skill Creation list and new-skill entry point."""
+
+    def __init__(self, context: ApplicationContext) -> None:
+        super().__init__(context, kind=SessionKind.SKILL)

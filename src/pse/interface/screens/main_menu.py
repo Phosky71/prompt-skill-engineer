@@ -12,7 +12,10 @@ from textual.widgets import Footer, Header, Label, ListItem, ListView, Static
 from pse.bootstrap import ApplicationContext
 from pse.interface.screens.history import HistoryScreen
 from pse.interface.screens.pending import PendingScreen
-from pse.interface.screens.prompt_engineering import PromptEngineeringScreen
+from pse.interface.screens.prompt_engineering import (
+    PromptEngineeringScreen,
+    SkillCreationScreen,
+)
 from pse.interface.screens.settings import SettingsScreen
 
 
@@ -31,8 +34,8 @@ MENU_ITEMS: tuple[MenuItem, ...] = (
     ),
     MenuItem(
         "Skill Creation",
-        "Diseñar una skill desde cero con propósito, ámbito y contratos.",
-        True,
+        "Diseñar una skill portable, validarla y exportarla.",
+        False,
     ),
     MenuItem(
         "Skill Optimization",
@@ -115,6 +118,8 @@ class MainMenuScreen(Screen[None]):
             self.app.push_screen(SettingsScreen(self._app_context))
         elif item.name == "Prompt Engineering":
             self.app.push_screen(PromptEngineeringScreen(self._app_context))
+        elif item.name == "Skill Creation":
+            self.app.push_screen(SkillCreationScreen(self._app_context))
         elif item.name == "History & Versions":
             self.app.push_screen(HistoryScreen(self._app_context))
         else:

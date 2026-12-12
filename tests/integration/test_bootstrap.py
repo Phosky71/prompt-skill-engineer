@@ -23,7 +23,7 @@ async def test_startup_initialises_logging_database_and_repositories(
 ) -> None:
     context = await startup(settings)
     try:
-        assert context.schema_version == 4
+        assert context.schema_version == 5
         assert context.log_path.exists()
         assert context.database.is_closed is False
         assert context.repositories.projects is not None
@@ -37,6 +37,13 @@ async def test_startup_initialises_logging_database_and_repositories(
         assert context.prompt_service is not None
         assert context.prompt_model is not None
         assert context.prompt_model_error is None
+        assert context.skill_repositories.generations is not None
+        assert context.skill_service is not None
+        assert context.skill_model is not None
+        assert context.skill_model_error is None
+        assert context.skill_interview_service is not None
+        assert context.skill_interview_model is not None
+        assert context.skill_interview_model_error is None
         assert context.reconcile_report.removed_pending == 0
         assert settings.data_dir.is_dir()
     finally:

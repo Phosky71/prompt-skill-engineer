@@ -13,7 +13,7 @@ from pse.domain.interview import (
     InterviewSession,
     InterviewTurn,
 )
-from pse.domain.models import Session
+from pse.domain.models import Session, SessionKind
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,7 +51,13 @@ class InterviewSessionRepository(Protocol):
 
     async def update(self, interview: InterviewSession) -> bool: ...
 
-    async def list_sessions(self, *, limit: int = 50, offset: int = 0) -> Page[Session]: ...
+    async def list_sessions(
+        self,
+        *,
+        limit: int = 50,
+        offset: int = 0,
+        kind: SessionKind | None = None,
+    ) -> Page[Session]: ...
 
 
 class InterviewTurnRepository(Protocol):

@@ -1,0 +1,1 @@
+"""Packaged Skill Architect templates."""

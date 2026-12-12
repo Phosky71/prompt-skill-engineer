@@ -11,17 +11,28 @@ import pytest_asyncio
 from pse.application.artifacts import ArtifactStore
 from pse.application.interview.engine import InterviewConfig, InterviewService
 from pse.application.interview.ports import InterviewRepositories
-from pse.application.interview.prompt_loader import load_interview_prompts
+from pse.application.interview.prompt_loader import (
+    InterviewPromptTemplates,
+    load_interview_prompts,
+)
 from pse.application.ports import Repositories
 from pse.application.prompt_generation.config import PromptGenerationConfig
 from pse.application.prompt_generation.ports import PromptRepositories
 from pse.application.prompt_generation.prompt_loader import load_prompt_templates
 from pse.application.prompt_generation.service import PromptService
 from pse.application.sessions import SessionRecoveryService
+from pse.application.skill_architect.config import (
+    SKILL_DIMENSIONS,
+    SkillArchitectConfig,
+)
+from pse.application.skill_architect.ports import SkillRepositories
+from pse.application.skill_architect.prompt_loader import load_skill_templates
+from pse.application.skill_architect.service import SkillArchitectService
 from pse.infrastructure.database import Database, apply_migrations
 from pse.infrastructure.logging import reset_logging
 from pse.infrastructure.repositories.interview_sqlite import build_interview_repositories
 from pse.infrastructure.repositories.prompt_sqlite import build_prompt_repositories
+from pse.infrastructure.repositories.skill_sqlite import build_skill_repositories
 from pse.infrastructure.repositories.sqlite import build_sqlite_repositories
 from pse.infrastructure.settings import Settings
 from pse.intelligence.interview_model import ProviderInterviewModel
@@ -170,6 +181,80 @@ async def prompt_service(
             max_section_chars=settings.prompt_max_section_chars,
             max_repair_attempts=settings.prompt_max_repair_attempts,
             max_optimization_iterations=settings.prompt_max_optimization_iterations,
+        ),
+    )
+    try:
+        yield service
+    finally:
+        await model.aclose()
+
+
+@pytest_asyncio.fixture
+async def skill_repositories(
+    database: Database,
+) -> AsyncIterator[SkillRepositories]:
+    yield build_skill_repositories(database)
+
+
+@pytest_asyncio.fixture
+async def skill_interview_service(
+    settings: Settings,
+    database: Database,
+    repositories: Repositories,
+    interview_repositories: InterviewRepositories,
+    artifact_store: ArtifactStore,
+) -> AsyncIterator[InterviewService]:
+    templates = load_skill_templates()
+    model = ProviderInterviewModel(FakeProvider(ProviderConfig(name="fake")))
+    service = InterviewService(
+        repositories=repositories,
+        interview_repositories=interview_repositories,
+        transactions=database,
+        artifact_store=artifact_store,
+        model=model,
+        prompts=InterviewPromptTemplates(
+            version=templates.version,
+            system=templates.interview_system,
+            turn=templates.interview_turn,
+        ),
+        config=InterviewConfig(
+            language=settings.interview_language,
+            history_limit=settings.interview_history_limit,
+            max_repair_attempts=settings.interview_max_repair_attempts,
+            dimensions=SKILL_DIMENSIONS,
+        ),
+    )
+    try:
+        yield service
+    finally:
+        await model.aclose()
+
+
+@pytest_asyncio.fixture
+async def skill_service(
+    settings: Settings,
+    database: Database,
+    repositories: Repositories,
+    interview_repositories: InterviewRepositories,
+    skill_repositories: SkillRepositories,
+    artifact_store: ArtifactStore,
+) -> AsyncIterator[SkillArchitectService]:
+    model = ProviderPromptModel(FakeProvider(ProviderConfig(name="fake")))
+    service = SkillArchitectService(
+        repositories=repositories,
+        interview_repositories=interview_repositories,
+        skill_repositories=skill_repositories,
+        transactions=database,
+        artifact_store=artifact_store,
+        model=model,
+        templates=load_skill_templates(),
+        config=SkillArchitectConfig(
+            language=settings.interview_language,
+            max_chars=settings.skill_max_chars,
+            max_section_chars=settings.skill_max_section_chars,
+            max_description_chars=settings.skill_max_description_chars,
+            max_repair_attempts=settings.skill_max_repair_attempts,
+            max_optimization_iterations=settings.skill_max_optimization_iterations,
         ),
     )
     try:

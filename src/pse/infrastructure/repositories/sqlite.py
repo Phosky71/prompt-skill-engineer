@@ -138,12 +138,13 @@ class SqliteSessionRepository:
         await _write(
             self._database,
             "INSERT INTO sessions "
-            "(id, project_id, title, status, created_at, updated_at) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
+            "(id, project_id, title, kind, status, created_at, updated_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
             (
                 str(session.id),
                 str(session.project_id),
                 session.title,
+                session.kind.value,
                 session.status.value,
                 session.created_at.isoformat(),
                 session.updated_at.isoformat(),
@@ -152,7 +153,7 @@ class SqliteSessionRepository:
 
     async def get(self, session_id: UUID) -> Session | None:
         row = await self._database.fetch_one(
-            "SELECT id, project_id, title, status, created_at, updated_at "
+            "SELECT id, project_id, title, kind, status, created_at, updated_at "
             "FROM sessions WHERE id = ?",
             (str(session_id),),
         )
@@ -161,11 +162,12 @@ class SqliteSessionRepository:
     async def update(self, session: Session) -> bool:
         changed = await _write(
             self._database,
-            "UPDATE sessions SET project_id = ?, title = ?, status = ?, updated_at = ? "
-            "WHERE id = ?",
+            "UPDATE sessions SET project_id = ?, title = ?, kind = ?, status = ?, "
+            "updated_at = ? WHERE id = ?",
             (
                 str(session.project_id),
                 session.title,
+                session.kind.value,
                 session.status.value,
                 session.updated_at.isoformat(),
                 str(session.id),
@@ -185,7 +187,7 @@ class SqliteSessionRepository:
         return await _paginate(
             self._database,
             Session,
-            "SELECT id, project_id, title, status, created_at, updated_at "
+            "SELECT id, project_id, title, kind, status, created_at, updated_at "
             "FROM sessions ORDER BY created_at, id",
             "SELECT COUNT(*) AS total FROM sessions",
             (),
@@ -199,7 +201,7 @@ class SqliteSessionRepository:
         return await _paginate(
             self._database,
             Session,
-            "SELECT id, project_id, title, status, created_at, updated_at "
+            "SELECT id, project_id, title, kind, status, created_at, updated_at "
             "FROM sessions WHERE project_id = ? ORDER BY created_at, id",
             "SELECT COUNT(*) AS total FROM sessions WHERE project_id = ?",
             (str(project_id),),

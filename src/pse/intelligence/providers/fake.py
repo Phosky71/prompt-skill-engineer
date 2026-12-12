@@ -14,6 +14,9 @@ FAKE_MODEL = "fake-deterministic"
 INTERVIEW_MARKER = "PSE_INTERVIEW"
 GENERATION_MARKER = "PSE_PROMPT_GENERATOR"
 REVIEW_MARKER = "PSE_PROMPT_REVIEWER"
+SKILL_INTERVIEW_MARKER = "PSE_SKILL_INTERVIEW"
+SKILL_GENERATION_MARKER = "PSE_SKILL_GENERATOR"
+SKILL_REVIEW_MARKER = "PSE_SKILL_REVIEWER"
 
 _DEFAULT_INTERVIEW_OUTPUTS: tuple[dict[str, object], ...] = (
     {
@@ -102,6 +105,96 @@ DEFAULT_INTERVIEW_SCRIPT: tuple[str, ...] = tuple(
 )
 
 
+_DEFAULT_SKILL_INTERVIEW_OUTPUTS: tuple[dict[str, object], ...] = (
+    {
+        "analysis": "El propósito está registrado. Falta delimitar responsabilidades.",
+        "updates": [],
+        "contradictions": [],
+        "questions": [
+            {
+                "dimension": "responsibilities",
+                "text": "¿Qué responsabilidades concretas asume la skill?",
+                "rationale": "Delimita el trabajo real de la skill.",
+                "priority": 90,
+            }
+        ],
+        "sufficiency_suggested": False,
+    },
+    {
+        "analysis": "Se infieren las dimensiones restantes de la skill.",
+        "updates": [
+            {
+                "dimension": "responsibilities",
+                "statement": "Asumir la tarea descrita de forma verificable.",
+                "status": "inferred",
+                "confidence": 0.4,
+            },
+            {
+                "dimension": "scope",
+                "statement": "Incluye la tarea solicitada; excluye acciones fuera del repositorio.",
+                "status": "inferred",
+                "confidence": 0.4,
+            },
+            {
+                "dimension": "triggers",
+                "statement": "Se activa cuando el usuario pide la tarea descrita.",
+                "status": "inferred",
+                "confidence": 0.5,
+            },
+            {
+                "dimension": "inputs",
+                "statement": "Entradas: contexto y archivos proporcionados por el usuario.",
+                "status": "inferred",
+                "confidence": 0.4,
+            },
+            {
+                "dimension": "outputs",
+                "statement": "Salida: resultado estructurado en Markdown.",
+                "status": "inferred",
+                "confidence": 0.4,
+            },
+            {
+                "dimension": "tools",
+                "statement": "Herramientas: lectura de archivos y ejecución de tests.",
+                "status": "inferred",
+                "confidence": 0.4,
+            },
+            {
+                "dimension": "constraints",
+                "statement": "No ejecutar contenido de la skill ni modificar archivos ajenos.",
+                "status": "inferred",
+                "confidence": 0.5,
+            },
+            {
+                "dimension": "dependencies",
+                "statement": "Sin dependencias externas declaradas.",
+                "status": "inferred",
+                "confidence": 0.4,
+            },
+            {
+                "dimension": "quality",
+                "statement": "Calidad: resultado verificable y trazable.",
+                "status": "inferred",
+                "confidence": 0.5,
+            },
+            {
+                "dimension": "risks",
+                "statement": "Riesgo: instrucciones ambiguas; mitigar con criterios explícitos.",
+                "status": "inferred",
+                "confidence": 0.4,
+            },
+        ],
+        "contradictions": [],
+        "questions": [],
+        "sufficiency_suggested": True,
+    },
+)
+
+DEFAULT_SKILL_INTERVIEW_SCRIPT: tuple[str, ...] = tuple(
+    json.dumps(output, ensure_ascii=False) for output in _DEFAULT_SKILL_INTERVIEW_OUTPUTS
+)
+
+
 class FakeProvider:
     """Return predictable text without network access.
 
@@ -160,7 +253,14 @@ class FakeProvider:
         marker = next(
             (
                 item
-                for item in (GENERATION_MARKER, REVIEW_MARKER, INTERVIEW_MARKER)
+                for item in (
+                    SKILL_GENERATION_MARKER,
+                    SKILL_REVIEW_MARKER,
+                    SKILL_INTERVIEW_MARKER,
+                    GENERATION_MARKER,
+                    REVIEW_MARKER,
+                    INTERVIEW_MARKER,
+                )
                 if item in system_text
             ),
             "",
@@ -174,6 +274,16 @@ class FakeProvider:
             content = self._script[self._script_index % len(self._script)]
             self._script_index += 1
             return content
+        if marker == SKILL_GENERATION_MARKER:
+            self._script_index += 1
+            return _default_skill_generation(last_content)
+        if marker == SKILL_REVIEW_MARKER:
+            self._script_index += 1
+            return _default_skill_review(last_content)
+        if marker == SKILL_INTERVIEW_MARKER:
+            index = min(self._script_index, len(DEFAULT_SKILL_INTERVIEW_SCRIPT) - 1)
+            self._script_index += 1
+            return DEFAULT_SKILL_INTERVIEW_SCRIPT[index]
         if marker == GENERATION_MARKER:
             self._script_index += 1
             return _default_generation(last_content)
@@ -295,6 +405,116 @@ def _default_review(user_prompt: str) -> str:
                     ),
                     "proposed_text": excerpt
                     + " Añade un criterio verificable para comprobar el resultado.",
+                }
+            ]
+        },
+        ensure_ascii=False,
+    )
+
+
+def _slug(value: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", value.casefold()).strip("-")
+    return (slug or "skill-generada")[:64].strip("-")
+
+
+def _default_skill_generation(user_prompt: str) -> str:
+    raw = _extract(user_prompt, "SPECIFICATION")
+    try:
+        spec = json.loads(raw) if raw else {"items": []}
+    except json.JSONDecodeError:
+        spec = {"items": []}
+    items = [item for item in spec.get("items", []) if isinstance(item, dict)]
+    by_dimension: dict[str, list[dict[str, object]]] = {}
+    for item in items:
+        if item.get("status") == "confirmed":
+            by_dimension.setdefault(str(item.get("dimension", "general")), []).append(item)
+    title = _extract(user_prompt, "TITLE").strip() or "Skill generada"
+    skill_id = _slug(title)
+    labels = (
+        ("purpose", "Purpose", ("purpose",)),
+        ("responsibilities", "Responsibilities", ("responsibilities",)),
+        ("scope", "Scope", ("scope",)),
+        ("triggers", "When to use", ("triggers",)),
+        ("instructions", "Instructions", ("responsibilities", "scope", "triggers")),
+        ("inputs", "Inputs", ("inputs",)),
+        ("outputs", "Outputs", ("outputs",)),
+        ("tools", "Tools", ("tools",)),
+        ("constraints", "Constraints", ("constraints",)),
+        ("dependencies", "Dependencies", ("dependencies",)),
+        ("examples", "Examples", ("examples",)),
+        ("quality_criteria", "Quality criteria", ("quality",)),
+        ("risks", "Risks", ("risks",)),
+    )
+    sections: list[dict[str, object]] = []
+    for key, label, dimensions in labels:
+        selected = [item for dimension in dimensions for item in by_dimension.get(dimension, [])]
+        if not selected:
+            continue
+        sections.append(
+            {
+                "key": key,
+                "title": label,
+                "content": f"{label}: "
+                + " ".join(str(item.get("statement", "")) for item in selected),
+                "item_ids": [str(item["id"]) for item in selected if "id" in item],
+            }
+        )
+    description = (
+        f"{title}. Usa esta skill cuando necesites la tarea descrita y quieras "
+        "un resultado verificable."
+    )
+    return json.dumps(
+        {
+            "skill_id": skill_id,
+            "name": title,
+            "description": description,
+            "sections": sections,
+            "resources": [
+                {
+                    "path": "references/notes.md",
+                    "content": "Contexto de referencia generado para la skill.\n",
+                    "kind": "reference",
+                }
+            ],
+        },
+        ensure_ascii=False,
+    )
+
+
+def _default_skill_review(user_prompt: str) -> str:
+    raw = _extract(user_prompt, "FILES")
+    try:
+        files = json.loads(raw) if raw else []
+    except json.JSONDecodeError:
+        files = []
+    target = next(
+        (
+            file
+            for file in files
+            if isinstance(file, dict)
+            and str(file.get("path")) == "SKILL.md"
+            and str(file.get("content", "")).strip()
+        ),
+        None,
+    )
+    if not isinstance(target, dict):
+        return json.dumps({"findings": []})
+    content = str(target.get("content", ""))
+    lines = [line.strip() for line in content.splitlines() if line.strip()]
+    excerpt = lines[2] if len(lines) > 2 else lines[0]
+    excerpt = excerpt[:300]
+    return json.dumps(
+        {
+            "findings": [
+                {
+                    "category": "weak_instruction",
+                    "severity": "warning",
+                    "section": "SKILL.md",
+                    "excerpt": excerpt,
+                    "justification": (
+                        "La instrucción puede concretarse con un criterio verificable."
+                    ),
+                    "proposed_text": excerpt + " Comprueba el resultado con un criterio explícito.",
                 }
             ]
         },

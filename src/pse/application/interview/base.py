@@ -44,6 +44,7 @@ from pse.domain.interview import (
 from pse.domain.models import (
     Project,
     Session,
+    SessionKind,
     SessionStatus,
     SpecificationState,
     utc_now,
@@ -128,8 +129,14 @@ class InterviewServiceBase:
         await self._projects.add(project)
         return project
 
-    async def list_interviews(self, *, limit: int = 50, offset: int = 0) -> Page[Session]:
-        return await self._interviews.sessions.list_sessions(limit=limit, offset=offset)
+    async def list_interviews(
+        self,
+        *,
+        limit: int = 50,
+        offset: int = 0,
+        kind: SessionKind | None = None,
+    ) -> Page[Session]:
+        return await self._interviews.sessions.list_sessions(limit=limit, offset=offset, kind=kind)
 
     async def _load_open(
         self, session_id: UUID

@@ -41,7 +41,7 @@ async def test_migrations_from_empty_are_idempotent(tmp_path: Path) -> None:
             "interview_contradictions",
         } <= names
         versions = await db.fetch_all("SELECT version FROM schema_migrations")
-        assert [int(row["version"]) for row in versions] == [1, 2, 3, 4]
+        assert [int(row["version"]) for row in versions] == [1, 2, 3, 4, 5]
     finally:
         await db.close()
 
@@ -237,7 +237,7 @@ async def test_migration_from_phase_two_preserves_specification_and_adds_intervi
 
         monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations)
         monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", original_latest)
-        assert await migrations_module.apply_migrations(db) == 4
+        assert await migrations_module.apply_migrations(db) == 5
         spec = await db.fetch_one(
             "SELECT state_json FROM session_specifications WHERE session_id = 's1'"
         )
@@ -291,7 +291,7 @@ async def test_migration_from_phase_three_preserves_interview_and_adds_prompts(
 
         monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations)
         monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", original_latest)
-        assert await migrations_module.apply_migrations(db) == 4
+        assert await migrations_module.apply_migrations(db) == 5
         interview = await db.fetch_one(
             "SELECT initial_idea, closure_reason FROM interview_sessions WHERE session_id = 's3'"
         )
@@ -303,6 +303,65 @@ async def test_migration_from_phase_three_preserves_interview_and_adds_prompts(
             "prompt_reviews",
             "prompt_proposals",
             "prompt_iterations",
+        ):
+            row = await db.fetch_one(
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+                (table,),
+            )
+            assert row is not None
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_migration_from_phase_four_preserves_prompt_data_and_adds_skills(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    settings = _settings(tmp_path)
+    settings.ensure_directories()
+    assert settings.database_path is not None
+    db = await Database.connect(settings.database_path)
+    original_migrations = migrations_module.MIGRATIONS
+    original_latest = migrations_module.LATEST_SCHEMA_VERSION
+    try:
+        monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations[:4])
+        monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", 4)
+        assert await migrations_module.apply_migrations(db) == 4
+        await db.execute(
+            "INSERT INTO projects (id, name, description, created_at, updated_at) "
+            "VALUES ('p4', 'Phase four', '', '2024-01-01T00:00:00+00:00', "
+            "'2024-01-01T00:00:00+00:00')"
+        )
+        await db.execute(
+            "INSERT INTO sessions (id, project_id, title, status, created_at, updated_at) "
+            "VALUES ('s4', 'p4', 'Prompt session', 'completed', "
+            "'2024-01-01T00:00:00+00:00', '2024-01-01T00:00:00+00:00')"
+        )
+        await db.execute(
+            "INSERT INTO session_specifications (session_id, state_json, updated_at) "
+            "VALUES ('s4', '{\"items\":[]}', '2024-01-01T00:00:00+00:00')"
+        )
+        await db.execute(
+            "INSERT INTO prompt_generations "
+            "(id, session_id, project_id, status, template_version, spec_snapshot_hash, "
+            "created_at, updated_at) "
+            "VALUES ('g4', 's4', 'p4', 'generated', '1', ?, "
+            "'2024-01-01T00:00:00+00:00', '2024-01-01T00:00:00+00:00')",
+            ("a" * 64,),
+        )
+
+        monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations)
+        monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", original_latest)
+        assert await migrations_module.apply_migrations(db) == 5
+        session = await db.fetch_one("SELECT kind FROM sessions WHERE id = 's4'")
+        assert session is not None and session["kind"] == "prompt"
+        generation = await db.fetch_one("SELECT status FROM prompt_generations WHERE id = 'g4'")
+        assert generation is not None and generation["status"] == "generated"
+        for table in (
+            "skill_generations",
+            "skill_reviews",
+            "skill_proposals",
+            "skill_iterations",
         ):
             row = await db.fetch_one(
                 "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",

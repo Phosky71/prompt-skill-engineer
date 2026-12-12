@@ -20,7 +20,7 @@ from pse.domain.interview import (
     InterviewTurn,
     SpecificationChange,
 )
-from pse.domain.models import Session
+from pse.domain.models import Session, SessionKind
 from pse.infrastructure.database.connection import Database
 from pse.infrastructure.repositories.sqlite import _from_row, _write
 
@@ -108,16 +108,24 @@ class SqliteInterviewSessionRepository:
         )
         return changed > 0
 
-    async def list_sessions(self, *, limit: int = 50, offset: int = 0) -> Page[Session]:
+    async def list_sessions(
+        self,
+        *,
+        limit: int = 50,
+        offset: int = 0,
+        kind: SessionKind | None = None,
+    ) -> Page[Session]:
+        where = "WHERE s.kind = ?" if kind is not None else ""
+        parameters: tuple[object, ...] = (kind.value,) if kind is not None else ()
         return await _page(
             self._database,
             Session,
-            "SELECT s.id, s.project_id, s.title, s.status, s.created_at, s.updated_at "
+            "SELECT s.id, s.project_id, s.title, s.kind, s.status, s.created_at, s.updated_at "
             "FROM sessions s INNER JOIN interview_sessions i ON i.session_id = s.id "
-            "ORDER BY s.created_at, s.id",
+            f"{where} ORDER BY s.created_at, s.id",
             "SELECT COUNT(*) AS total FROM sessions s "
-            "INNER JOIN interview_sessions i ON i.session_id = s.id",
-            (),
+            f"INNER JOIN interview_sessions i ON i.session_id = s.id {where}",
+            parameters,
             limit=limit,
             offset=offset,
         )
