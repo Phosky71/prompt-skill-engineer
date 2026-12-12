@@ -4,6 +4,42 @@ Todos los cambios relevantes del proyecto se documentan aquí. El formato sigue 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-12
+
+### Añadido
+
+- Skill Architect: entrevista propia con dimensiones y secciones de skill, suficiencia determinista y persistencia por turno.
+- Generación estructurada de skills con validación de secciones, cobertura, rutas, recursos y scripts inertes.
+- Artefacto compuesto versionado atómicamente en `skills/<session_id>/manifest.json`, con hash por archivo.
+- Linter determinista de estructura, cobertura, trazabilidad, duplicación, placeholders, secretos y riesgos en scripts.
+- Revisión combinada (linter + IA), propuestas con diff, detección de obsolescencia/solapamiento y revalidación.
+- Exportación a archivos editables `SKILL.md` + `references/`, `templates/` y `scripts/`, con confirmación de sobrescritura.
+- Migración 5: `sessions.kind` y tablas `skill_generations`, `skill_reviews`, `skill_proposals` y `skill_iterations`.
+- Recuperación de generaciones e iteraciones de skill interrumpidas.
+- `SkillCreationScreen` y `SkillWorkspaceScreen` en la TUI, con generación, revisión, propuestas, aplicación, exportación e historial.
+- Proveedor `fake` determinista para entrevista, generación y revisión de skills.
+
+### Cambiado
+
+- Versión del proyecto a 0.5.0.
+- `SessionKind` distingue sesiones de prompt y de skill; las sesiones antiguas siguen siendo `prompt`.
+- El menú principal habilita **Skill Creation** y conserva el flujo de Prompt Engineering.
+
+### Seguridad
+
+- Los scripts de skill se tratan como datos y nunca se ejecutan.
+- Las rutas de recursos se validan contra traversal y nombres reservados.
+- La exportación rechaza archivos, symlinks y sobrescritura sin confirmación explícita.
+- La edición manual del manifiesto se adopta como versión nueva; no se sobrescribe silenciosamente.
+
+### Pruebas
+
+- 305 tests pasados en Python 3.11, 3.12, 3.13 y 3.14.
+- Cobertura del 95 %.
+- `ruff`, `ruff format` y `mypy --strict` en verde.
+- Migración 5 desde el esquema 4, escenarios de referencia, pruebas adversarias y smoke de la TUI de skill.
+- Reflection Beam real: no verificado por ausencia de clave.
+
 ## [0.4.0] - 2026-12-12
 
 ### Añadido

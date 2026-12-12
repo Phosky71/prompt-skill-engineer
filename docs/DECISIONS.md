@@ -172,6 +172,14 @@ El linter cubre estructura, longitudes, marcadores, variables, duplicación, con
 
 Cada propuesta conserva texto original, propuesto, justificación y hallazgos. Solo se aplican propuestas aceptadas; se exige que el original aparezca una vez y no haya solapamientos. Antes de publicar la versión se registra una iteración `pending` con el hash esperado; tras el commit de `ArtifactStore` se marca aplicada. Al arrancar, una iteración pendiente se completa si el hash coincide o se marca fallida. La edición manual se adopta como nueva versión, nunca se sobrescribe.
 
+## ADR-026: Modelo interno de skill y exportador OpenCode como adaptador
+
+**Estado:** Aceptada.
+
+La skill se representa como manifiesto JSON canónico propio (`pse-skill-manifest`) con archivos, hashes y tipos; el `ArtifactStore` versiona el conjunto de forma atómica. La exportación traduce ese modelo a la estructura documentada de OpenCode (`<skill-id>/SKILL.md` con frontmatter y recursos relativos). No se añade PyYAML: el frontmatter se serializa con strings JSON válidos y el linter valida solo las estructuras que PSE controla. Así, un cambio de formato de destino se resuelve en el exportador sin tocar entrevista, generación, revisión o persistencia.
+
+**Alternativa descartada:** guardar directamente el Markdown de OpenCode como fuente de verdad. Habría acoplado el dominio al formato externo y dificultado el versionado, la validación por archivo y la detección de ediciones externas.
+
 ## Decisiones abiertas
 
 - Verificación real de Reflection con una cuenta: modelo disponible, cuotas, retención y comportamiento multi-turno.

@@ -32,14 +32,14 @@ Reglas verificadas en `tests/test_architecture.py`:
    - crea directorios;
    - configura logging;
    - abre SQLite con `foreign_keys=ON`, WAL, `synchronous=FULL`, `busy_timeout=5000`;
-   - aplica migraciones hasta el esquema 4;
+   - aplica migraciones hasta el esquema 5;
    - construye repositorios;
    - crea `ArtifactStore` y ejecuta `reconcile()`;
    - crea `SessionRecoveryService`;
    - construye los modelos de entrevista y prompt sobre el proveedor configurado (sin hacer peticiones);
-   - crea `InterviewService` y `PromptService`, y ejecuta la reconciliación de prompts;
+   - crea `InterviewService`, `PromptService` y `SkillArchitectService`, y ejecuta la reconciliación de prompts y skills;
    - devuelve `ApplicationContext`.
-4. La pantalla `MainMenuScreen` muestra las siete secciones; Prompt Engineering, History & Versions y Settings son funcionales.
+4. La pantalla `MainMenuScreen` muestra las siete secciones; Prompt Engineering, Skill Creation, History & Versions y Settings son funcionales.
 5. `PSEApp.on_unmount` cierra la conexión SQLite y ambos modelos de proveedor.
 
 Si la inicialización falla, la TUI muestra `ErrorScreen` con un mensaje seguro y la ruta del log. Nunca se muestra un traceback en pantalla. El hook privado de Textual está encapsulado y tiene un test de contrato que falla explícitamente si cambia la API; si desaparece en runtime, se registra el problema y se usa el cierre por defecto de Textual como degradación.
@@ -96,9 +96,9 @@ Tests cubren base vacía, repetición idempotente, rollback, huecos, esquema fut
 
 ## Modelo de dominio
 
-Modelos Pydantic inmutables, `extra="forbid"`, timestamps UTC y UUID4. Están en [`DOMAIN_MODEL.md`](DOMAIN_MODEL.md). En Fase 2 se añaden `ArtifactVersion.size_bytes/author/origin` y `SessionSpecification`; en Fase 3 las entidades de entrevista; en Fase 4 las entidades de generación, informe, propuesta e iteración (`domain/prompt.py`).
+Modelos Pydantic inmutables, `extra="forbid"`, timestamps UTC y UUID4. Están en [`DOMAIN_MODEL.md`](DOMAIN_MODEL.md). En Fase 2 se añaden `ArtifactVersion.size_bytes/author/origin` y `SessionSpecification`; en Fase 3 las entidades de entrevista; en Fase 4 las entidades de generación, informe, propuesta e iteración (`domain/prompt.py`); en Fase 5 `SessionKind` y las entidades de skill (`domain/skill.py`).
 
-El motor de entrevista se documenta en [`INTERVIEW_ENGINE.md`](INTERVIEW_ENGINE.md) y el flujo de prompt en [`PROMPT_GENERATION.md`](PROMPT_GENERATION.md). La generación de skills, las suites y los análisis de impacto siguen sin modelarse.
+El motor de entrevista se documenta en [`INTERVIEW_ENGINE.md`](INTERVIEW_ENGINE.md), el flujo de prompt en [`PROMPT_GENERATION.md`](PROMPT_GENERATION.md) y el flujo de skill en [`SKILL_ARCHITECT.md`](SKILL_ARCHITECT.md). Las suites y los análisis de impacto siguen sin modelarse.
 
 ## Abstracción de proveedores
 

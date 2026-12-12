@@ -91,14 +91,21 @@ Tupla inmutable de ítems con identificadores únicos y propiedades `confirmed`,
 - `PromptProposal`: generación, informe, hallazgos motivadores, sección, texto original/propuesto, justificación y estado (`proposed`, `accepted`, `rejected`, `obsolete`, `applied`).
 - `PromptIteration`: número, estado, propuestas aplicadas, versión resultante y hash esperado para reconciliación.
 
+### Entidades de skill
+
+- `SkillFile`: ruta relativa validada, contenido, SHA-256 y tipo (`document`, `reference`, `template`, `script`).
+- `SkillSection`: clave, título, contenido y UUID de especificación que la sustentan.
+- `SkillGeneration`: sesión, proyecto, artefacto/versión, estado, plantilla, `skill_id`, nombre, descripción, secciones, archivos, hashes de especificación/contenido y trazabilidad del proveedor.
+- `SkillExportResult`: skill, destino, número de archivos y hash del manifiesto.
+- Reutiliza `PromptReview`, `PromptFinding`, `PromptProposal` y `PromptIteration` para informes, propuestas e iteraciones de skill.
+
 ## Almacén de artefactos
 
-El contenido canónico y los snapshots son archivos UTF-8 normales. SQLite solo guarda rutas, hashes, tamaños, autor/origen, motivo y fechas. La estrategia de escritura, journal, reconciliación, integridad, diff y reversión está en [`ARTIFACT_STORE.md`](ARTIFACT_STORE.md).
+El contenido canónico y los snapshots son archivos UTF-8 normales. SQLite solo guarda rutas, hashes, tamaños, autor/origen, motivo y fechas. La estrategia de escritura, journal, reconciliación, integridad, diff y reversión está en [`ARTIFACT_STORE.md`](ARTIFACT_STORE.md). Las skills se guardan como manifiesto compuesto en `skills/<session_id>/manifest.json`; el detalle está en [`SKILL_FORMAT.md`](SKILL_FORMAT.md).
 
 ## Lo que no se modela todavía
 
-- Generación/revisión de skills con IA.
+- Optimización e importación de skills existentes.
 - Suites, dependencias y análisis de impacto.
 - ChangeSets de skills, aprobación y rollback de propuestas.
-- Importación/exportación funcional de skills.
-- Edición libre del prompt desde la TUI (solo se adopta una edición externa).
+- Edición libre del prompt o de la skill desde la TUI (solo se adopta una edición externa).

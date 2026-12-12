@@ -2,13 +2,21 @@
 
 ## Fases funcionales futuras
 
-Todo lo que sigue está fuera de la Fase 4 y no debe implementarse de forma anticipada. Ver `ROADMAP.md`.
+Todo lo que sigue está fuera de la Fase 5 y no debe implementarse de forma anticipada. Ver `ROADMAP.md`.
 
-- Skill Architect: perfiles de formato, creación y validación.
 - Skill Optimizer: importación, análisis estático, hallazgos y propuestas con diff.
 - Skill Suite Architect: manifiesto, dependencias, contratos, impacto y validación conjunta.
 - Project Knowledge e History avanzado: conocimiento por proyecto, comparación y trazabilidad.
 - Secciones de la TUI correspondientes a esos módulos: siguen mostrando `PendingScreen`.
+
+## Fase 5: pendientes de producto/UI
+
+- Verificación real con Reflection Beam: no hay clave en el entorno, por lo que la entrevista, generación y revisión de skills quedan **no verificadas en vivo**.
+- Edición libre de una skill desde la TUI; solo se adopta una edición externa del manifiesto como versión nueva.
+- Importación de skills existentes y validación de formatos de terceros; la fase solo exporta.
+- Confirmación visual de diff de archivos completos antes de exportar; la UI muestra propuestas de secciones.
+- Gestión de recursos desde la UI (añadir/editar/borrar); se generan desde el modelo o se editan fuera.
+- Diálogo modal de sobrescritura; actualmente se confirma con `Ctrl+E` y un mensaje de estado.
 
 ## Fase 4: pendientes de producto/UI
 

@@ -4,13 +4,13 @@ Aplicación **local de terminal (TUI)** para ingeniería de prompts, creación d
 
 ## Estado actual
 
-La **Fase 4 — generación, revisión y optimización de prompts** está implementada sobre las fases anteriores:
+La **Fase 5 — Skill Architect** está implementada sobre las fases anteriores:
 
 | Área | Estado |
 |---|---|
 | Arquitectura por capas (`domain`, `application`, `infrastructure`, `intelligence`, `interface`) | Implementada |
 | Configuración Pydantic, logging y enmascarado de secretos | Implementados |
-| SQLite con migraciones versionadas (esquema 4), claves foráneas y WAL | Implementado |
+| SQLite con migraciones versionadas (esquema 5), claves foráneas y WAL | Implementado |
 | Puertos y repositorios con `update`, `delete`, paginación por `Page` y recuperación de sesiones | Implementados |
 | `ArtifactStore`: archivos normales, SHA-256, tamaño, autor, origen y motivo | Implementado |
 | Escritura atómica archivo/BD con journal y reconciliación al arrancar | Implementada |
@@ -22,10 +22,12 @@ La **Fase 4 — generación, revisión y optimización de prompts** está implem
 | **Linter determinista** y revisión IA combinada con origen por hallazgo | Implementados |
 | **Optimización revisable**: propuestas con diff, aceptación/rechazo, aplicación atómica y nueva versión | Implementada |
 | **Prompt Engineering** en la TUI: entrevista, generación, revisión, propuestas, exportación e historial | Implementado |
+| **Skill Architect**: entrevista propia, generación validada, linter, revisión, propuestas, versionado y exportación OpenCode | Implementado |
+| **Skill Creation** en la TUI: entrevista, workspace, revisión, propuestas, aplicación y exportación | Implementado |
 | **History & Versions** en la TUI: artefactos, versiones, contenido y diff | Implementado (solo lectura) |
-| Skill Architect, Skill Optimizer, Skill Suite y Project Knowledge | **Pendientes** (fases posteriores) |
+| Skill Optimizer, Skill Suite y Project Knowledge | **Pendientes** (fases posteriores) |
 
-Las secciones no implementadas siguen abriendo `PendingScreen`. Prompt Engineering cubre el flujo completo de Prompt Architect hasta la exportación del prompt; no genera skills. History & Versions permite navegar por teclado los artefactos, versiones, contenido verificado y diff entre una versión y la anterior. La reversión está disponible en la capa de aplicación con tests; desde la UI se registrará en una fase posterior.
+Las secciones no implementadas siguen abriendo `PendingScreen`. Prompt Engineering cubre el flujo completo de Prompt Architect hasta la exportación del prompt; Skill Creation cubre el flujo completo de Skill Architect hasta la exportación de `SKILL.md` y sus recursos. History & Versions permite navegar por teclado los artefactos, versiones, contenido verificado y diff entre una versión y la anterior. La reversión está disponible en la capa de aplicación con tests; desde la UI se registrará en una fase posterior.
 
 Consulta `docs/ROADMAP.md` para la equivalencia entre la numeración del contrato y las fases del roadmap histórico.
 
@@ -105,6 +107,21 @@ En el **workspace de prompt**:
 | `H` | Historial de versiones |
 | `Ctrl+X` | Cancelar la actividad en curso |
 
+En **Skill Creation** y su workspace:
+
+| Tecla | Acción |
+|---|---|
+| `N` | Nueva entrevista de skill |
+| `F5` | Generar la skill y abrir el workspace |
+| `G` | Generar o regenerar la skill |
+| `V` / `O` | Revisar / crear propuestas |
+| `A` / `D` | Aceptar / rechazar propuesta seleccionada |
+| `Ctrl+A` / `Ctrl+D` | Aceptar / rechazar todas |
+| `Ctrl+S` | Aplicar propuestas aceptadas |
+| `E` / `Ctrl+E` | Exportar / confirmar sobrescritura |
+| `M` | Adoptar una edición manual del manifiesto |
+| `H` / `Ctrl+X` | Historial / cancelar la actividad en curso |
+
 El arranque crea los directorios locales, configura el logging, abre SQLite, aplica migraciones y reconcilia escrituras de artefactos incompletas. Si algo falla, se registra el detalle y se muestra una pantalla comprensible; la aplicación no se cierra con un traceback opaco.
 
 ## Datos de demostración
@@ -167,6 +184,8 @@ Los tests no usan red, credenciales ni servicios reales. SQLite y los archivos s
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): capas, arranque, persistencia, migraciones y proveedores.
 - [`docs/INTERVIEW_ENGINE.md`](docs/INTERVIEW_ENGINE.md): motor de entrevista, contrato JSON, suficiencia y UI.
 - [`docs/PROMPT_GENERATION.md`](docs/PROMPT_GENERATION.md): plantilla, trazabilidad, linter, revisión, propuestas y exportación.
+- [`docs/SKILL_ARCHITECT.md`](docs/SKILL_ARCHITECT.md): entrevista de skill, dimensiones, generación, linter, propuestas, versionado y TUI.
+- [`docs/SKILL_FORMAT.md`](docs/SKILL_FORMAT.md): formato OpenCode, `SKILL.md`, manifiesto compuesto y límites.
 - [`docs/ARTIFACT_STORE.md`](docs/ARTIFACT_STORE.md): almacén, atomicidad, reconciliación, integridad, diff y reversión.
 - [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md): opciones, precedencia, rutas y secretos.
 - [`docs/REFLECTION_BEAM.md`](docs/REFLECTION_BEAM.md): integración verificada y pendientes.

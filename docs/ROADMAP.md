@@ -8,7 +8,8 @@ El contrato de ejecución denomina **Fase 1 — cimentación técnica** a la bas
 - **Fase 2 del contrato** = "Phase 0.5 — Artifact store and consolidation". **Completada.**
 - **Fase 3 del contrato** = "Phase 1 - Persistent interview engine". **Completada.**
 - **Fase 4 del contrato** = generación, revisión y optimización de prompts. **Completada.**
-- **Phase 2** y siguientes = fases funcionales posteriores. **Parcialmente pendientes.**
+- **Fase 5 del contrato** = "Phase 3 — Skill Architect". **Completada.**
+- **Phase 4** y siguientes = fases funcionales posteriores. **Pendientes.**
 
 ## Phase 0 — Repository foundation — COMPLETADA
 
@@ -82,11 +83,24 @@ Criterios de aceptación verificados en `docs/QUALITY_GATES.md` y en el informe 
 - [x] Optimización revisable con diff y versionado.
 - [x] Exportación Markdown e historial de versiones.
 
+## Fase 5 del contrato - Skill Architect - COMPLETADA
+
+- [x] Entrevista de skill con dimensiones y secciones propias, suficiencia determinista y cierre con pendientes.
+- [x] Generación estructurada validada, reparación acotada y trazabilidad a la especificación.
+- [x] Artefacto compuesto versionado atómicamente en un manifiesto JSON canónico con hash por archivo.
+- [x] Linter determinista de estructura, cobertura, trazabilidad, duplicación, placeholders y riesgos en scripts.
+- [x] Revisión combinada, propuestas con diff, obsolescencia/solapamiento, aplicación atómica y revalidación.
+- [x] Exportación a `SKILL.md` y recursos relativos, con rutas seguras y confirmación de sobrescritura.
+- [x] Migración 5 desde el esquema 4 con datos y recuperación de generaciones/iteraciones interrumpidas.
+- [x] `SkillCreationScreen` y `SkillWorkspaceScreen` en la TUI, con generar, revisar, proponer, aplicar, exportar e historial.
+- [x] `fake` determinista para entrevista/generación/revisión de skills y escenarios de referencia.
+- [x] Documentación de formato, arquitectura de skill, configuración, decisiones, pendientes y calidad.
+
 ## Phase 3 — Skill Architect
 
-- [ ] Perfil de formato de skill y salida portable.
-- [ ] Metadatos, instrucciones, ejemplos y validación.
-- [ ] Entrevista de creación y revisión.
+- [x] Perfil de formato de skill y salida portable.
+- [x] Metadatos, instrucciones, ejemplos y validación.
+- [x] Entrevista de creación y revisión.
 
 ## Phase 4 — Import and Skill Optimizer
 
