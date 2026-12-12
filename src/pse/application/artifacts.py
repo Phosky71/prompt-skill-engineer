@@ -250,6 +250,71 @@ class ArtifactStore:
                 note=reason,
             )
 
+    async def adopt_external_changes(
+        self,
+        artifact_id: UUID,
+        *,
+        author: str = "user",
+        note: str = "Adopted external edit",
+    ) -> StoredVersion:
+        """Record an explicit external edit as a new immutable version.
+
+        The caller decides to adopt the edit. This method proves the file exists
+        and differs from the current version, then publishes it through the same
+        journaled path as any other version. Previous versions remain intact.
+        """
+        async with self._write_lock:
+            artifact = await self._repos.artifacts.get(artifact_id)
+            if artifact is None:
+                raise ArtifactNotFoundError(f"Artifact does not exist: {artifact_id}")
+            if artifact.current_version < 1:
+                raise ArtifactNotFoundError(f"Artifact has no versions: {artifact_id}")
+            current = await self._repos.artifact_versions.get_by_number(
+                artifact_id, artifact.current_version
+            )
+            if current is None:
+                raise ArtifactIntegrityError(
+                    f"Artifact {artifact_id} points to missing version {artifact.current_version}"
+                )
+            path = self._paths.resolve_user_path(artifact.relative_path)
+            try:
+                data = path.read_bytes()
+            except OSError as exc:
+                raise ArtifactNotFoundError(
+                    f"Artifact file is not readable: {artifact.relative_path}"
+                ) from exc
+            try:
+                content = data.decode("utf-8")
+            except UnicodeDecodeError as exc:
+                raise ArtifactIntegrityError("External artifact file is not UTF-8 text") from exc
+            digest = _content_hash(content)
+            if digest == current.content_hash and len(data) == current.size_bytes:
+                raise ArtifactConflictError("The artifact has no external changes")
+            now = utc_now()
+            version = self._build_version(
+                artifact=artifact,
+                version_number=artifact.current_version + 1,
+                content=content,
+                author=author,
+                origin=Provenance.USER,
+                note=note,
+                created_at=now,
+            )
+            updated_artifact = artifact.model_copy(
+                update={"current_version": version.version_number, "updated_at": now}
+            )
+            await self._write_and_commit(
+                artifact=updated_artifact,
+                version=version,
+                content=content,
+                create=False,
+            )
+            return StoredVersion(
+                artifact=updated_artifact,
+                version=version,
+                content=content,
+            )
+
     async def read_version(self, artifact_id: UUID, version_number: int) -> StoredVersion:
         artifact = await self._repos.artifacts.get(artifact_id)
         if artifact is None:

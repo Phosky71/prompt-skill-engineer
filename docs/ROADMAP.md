@@ -6,7 +6,8 @@ El contrato de ejecución denomina **Fase 1 — cimentación técnica** a la bas
 
 - **Phase 0** = Fase 1 del contrato = cimentación técnica. **Completada.**
 - **Fase 2 del contrato** = "Phase 0.5 — Artifact store and consolidation". **Completada.**
-- **Fase 3 del contrato** = "Phase 1 — Persistent interview engine". **Completada.**
+- **Fase 3 del contrato** = "Phase 1 - Persistent interview engine". **Completada.**
+- **Fase 4 del contrato** = generación, revisión y optimización de prompts. **Completada.**
 - **Phase 2** y siguientes = fases funcionales posteriores. **Parcialmente pendientes.**
 
 ## Phase 0 — Repository foundation — COMPLETADA
@@ -59,13 +60,27 @@ Criterios de aceptación verificados en `docs/QUALITY_GATES.md` y en el informe 
 - [x] Tests de dominio, repositorios, motor, adversarios, cancelación, reanudación y smoke de TUI.
 - [x] Documentación del motor, arquitectura, dominio, configuración, decisiones y calidad.
 
-## Phase 2 — Prompt Architect
+## Fase 4 del contrato — Generación, revisión y optimización de prompts — COMPLETADA
 
-- [x] Motor de entrevista y especificación viva (adelantado como Fase 3 del contrato).
-- [ ] Esquema de brief de prompt.
-- [ ] Análisis de huecos y ambigüedades sobre el brief.
-- [ ] Generación y revisión del prompt final.
-- [ ] Exportación Markdown del prompt e historial de versiones.
+- [x] Refactor del motor de entrevista en módulos cohesivos (<400 líneas por módulo) sin cambiar la API pública.
+- [x] Generación desde especificación cerrada con plantilla versionada, validación Pydantic y reparación acotada.
+- [x] Trazabilidad sección → elementos de especificación; advertencias por inferidos y pendientes.
+- [x] Linter determinista de estructura, longitud, marcadores, variables, duplicación, contradicciones y seguridad.
+- [x] Revisión IA con ubicaciones validadas y combinación en un informe con origen por hallazgo.
+- [x] Propuestas revisables con diff, detección de propuestas obsoletas/ambiguas y solapamientos.
+- [x] Aplicación atómica como nueva versión, revalidación determinista y límite de iteraciones.
+- [x] Edición manual detectada y adoptada como versión nueva; exportación explícita sin sobrescritura silenciosa.
+- [x] Migración 4 desde el esquema 3 con datos y reconciliación de generaciones/iteraciones interrumpidas.
+- [x] Workspace de prompt en la TUI: generar, revisar, proponer, aceptar/rechazar, aplicar, exportar, historial y cancelar.
+- [x] `fake` determinista para generación/revisión y guiones por escenario; tests adversarios y escenarios de referencia.
+- [x] Documentación de generación, arquitectura, dominio, configuración, decisiones, pendientes y calidad.
+
+## Phase 2 — Prompt Architect — COMPLETADA
+
+- [x] Motor de entrevista y especificación viva (Fase 3 del contrato).
+- [x] Generación y revisión del prompt final a partir de la especificación.
+- [x] Optimización revisable con diff y versionado.
+- [x] Exportación Markdown e historial de versiones.
 
 ## Phase 3 — Skill Architect
 

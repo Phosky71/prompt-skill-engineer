@@ -9,8 +9,8 @@ Monolito modular local-first con arquitectura de puertos y adaptadores. UI, caso
 | Capa | Responsabilidad | Dependencias permitidas |
 |---|---|---|
 | `domain/` | Entidades, invariantes, enums, errores, rutas puras, redacción, dimensiones y reglas de suficiencia | Biblioteca estándar y Pydantic |
-| `application/` | Puertos, paginación, `ArtifactStore`, recuperación de sesiones y motor de entrevista | `domain` |
-| `intelligence/` | Contratos neutrales de IA, registro, adaptadores y puente `InterviewModel` | `domain`, Pydantic, httpx en el adaptador |
+| `application/` | Puertos, paginación, `ArtifactStore`, recuperación de sesiones, motor de entrevista y generación/revisión/optimización de prompts | `domain` |
+| `intelligence/` | Contratos neutrales de IA, registro, adaptadores y puentes `InterviewModel`/`PromptModel` | `domain`, Pydantic, httpx en el adaptador |
 | `infrastructure/` | Configuración, logging, SQLite, migraciones y repositorios | `domain`, `application`, `intelligence` cuando corresponda |
 | `interface/` | Textual, pantallas, CLI y contenedor del hook de errores | Textual, `bootstrap`, dominio |
 | `bootstrap.py` | Raíz de composición: configuración, logging, BD, store, sesiones y UI | Todas las capas |
@@ -32,14 +32,15 @@ Reglas verificadas en `tests/test_architecture.py`:
    - crea directorios;
    - configura logging;
    - abre SQLite con `foreign_keys=ON`, WAL, `synchronous=FULL`, `busy_timeout=5000`;
-   - aplica migraciones hasta el esquema 3;
+   - aplica migraciones hasta el esquema 4;
    - construye repositorios;
    - crea `ArtifactStore` y ejecuta `reconcile()`;
    - crea `SessionRecoveryService`;
-   - construye el modelo de entrevista sobre el proveedor configurado (sin hacer peticiones) y crea `InterviewService`;
+   - construye los modelos de entrevista y prompt sobre el proveedor configurado (sin hacer peticiones);
+   - crea `InterviewService` y `PromptService`, y ejecuta la reconciliación de prompts;
    - devuelve `ApplicationContext`.
 4. La pantalla `MainMenuScreen` muestra las siete secciones; Prompt Engineering, History & Versions y Settings son funcionales.
-5. `PSEApp.on_unmount` cierra la conexión SQLite y el modelo de entrevista.
+5. `PSEApp.on_unmount` cierra la conexión SQLite y ambos modelos de proveedor.
 
 Si la inicialización falla, la TUI muestra `ErrorScreen` con un mensaje seguro y la ruta del log. Nunca se muestra un traceback en pantalla. El hook privado de Textual está encapsulado y tiene un test de contrato que falla explícitamente si cambia la API; si desaparece en runtime, se registra el problema y se usa el cierre por defecto de Textual como degradación.
 
@@ -53,7 +54,7 @@ El logger `pse` escribe en `logs_dir/pse.log` con rotación de 1 MB y 5 copias. 
 
 SQLite guarda metadatos y referencias. Los artefactos son archivos normales bajo `artifacts_dir`, con snapshots internos inmutables. Detalle en [`ARTIFACT_STORE.md`](ARTIFACT_STORE.md).
 
-Esquema vigente (migración 3):
+Esquema vigente (migración 4):
 
 | Tabla | Contenido |
 |---|---|
@@ -67,11 +68,15 @@ Esquema vigente (migración 3):
 | `interview_turns` | Turnos user/assistant, acción, estado, cambios y trazabilidad |
 | `interview_questions` | Preguntas por dimensión, prioridad y estado |
 | `interview_contradictions` | Ítems implicados, descripción, estado y resolución |
+| `prompt_generations` | Sesión, artefacto/versión, plantilla, proveedor, secciones, trazas y hashes |
+| `prompt_reviews` | Informe combinado determinista/IA en JSON |
+| `prompt_proposals` | Cambio propuesto, justificación, hallazgos y estado |
+| `prompt_iterations` | Iteración de optimización, propuestas aplicadas y hash esperado |
 
 Reglas:
 
 - UUID en texto; timestamps ISO 8601 UTC.
-- Claves foráneas activas; cascadas de proyecto a sesiones/artefactos/versiones y de sesión a entrevista, turnos, preguntas y contradicciones.
+- Claves foráneas activas; cascadas de proyecto a sesiones/artefactos/versiones y de sesión a entrevista, turnos, preguntas y contradicciones; de generación a informes, propuestas e iteraciones.
 - `UNIQUE(project_id, relative_path)`, `UNIQUE(artifact_id, version_number)`, PK de especificación por sesión y `UNIQUE(session_id, sequence)` en turnos.
 - Repositorios con `add`, `get`, `update`, `delete/upsert` y listados paginados.
 - Las versiones son **append-only**: no se actualizan ni se borran desde los puertos. Esto protege el historial; el almacén no expone borrado de versiones.
@@ -79,7 +84,7 @@ Reglas:
 
 ### Migraciones
 
-`infrastructure/database/migrations.py` contiene una tupla ordenada. La migración 1 de Fase 1 y la migración 2 de Fase 2 **no se modifican**. La migración 3 añade las tablas de entrevista. `apply_migrations`:
+`infrastructure/database/migrations.py` contiene una tupla ordenada. Las migraciones 1, 2 y 3 **no se modifican**. La migración 4 añade las tablas de generación, informes, propuestas e iteraciones. `apply_migrations`:
 
 1. Abre `BEGIN IMMEDIATE`.
 2. Crea/lee `schema_migrations`.
@@ -87,30 +92,30 @@ Reglas:
 4. Ejecuta cada migración y registra su fila en la misma transacción.
 5. Hace commit; cualquier fallo revierte todo.
 
-Tests cubren base vacía, repetición idempotente, rollback, huecos, esquema futuro y migración desde una base con datos de Fase 1 y de Fase 2.
+Tests cubren base vacía, repetición idempotente, rollback, huecos, esquema futuro y migración desde bases con datos de Fase 1, Fase 2 y Fase 3.
 
 ## Modelo de dominio
 
-Modelos Pydantic inmutables, `extra="forbid"`, timestamps UTC y UUID4. Están en [`DOMAIN_MODEL.md`](DOMAIN_MODEL.md). En Fase 2 se añaden `ArtifactVersion.size_bytes/author/origin` y `SessionSpecification`; en Fase 3 se añaden las entidades de entrevista, `SpecificationItem.dimension/confidence/source_turn_id` y las dimensiones/reglas de `domain/specification.py`.
+Modelos Pydantic inmutables, `extra="forbid"`, timestamps UTC y UUID4. Están en [`DOMAIN_MODEL.md`](DOMAIN_MODEL.md). En Fase 2 se añaden `ArtifactVersion.size_bytes/author/origin` y `SessionSpecification`; en Fase 3 las entidades de entrevista; en Fase 4 las entidades de generación, informe, propuesta e iteración (`domain/prompt.py`).
 
-El motor de entrevista se documenta en [`INTERVIEW_ENGINE.md`](INTERVIEW_ENGINE.md). El prompt final, la generación de skills, las suites y los análisis de impacto siguen sin modelarse.
+El motor de entrevista se documenta en [`INTERVIEW_ENGINE.md`](INTERVIEW_ENGINE.md) y el flujo de prompt en [`PROMPT_GENERATION.md`](PROMPT_GENERATION.md). La generación de skills, las suites y los análisis de impacto siguen sin modelarse.
 
 ## Abstracción de proveedores
 
-`intelligence/types.py` define `ChatMessage`, `ChatRequest`, `ChatResponse`, `TokenUsage`; `AIProvider` es un `Protocol`. El registro incluye `fake` (determinista, offline) y `reflection` (HTTP, sin streaming). `ProviderInterviewModel` adapta un `AIProvider` al puerto `InterviewModel` de aplicación y normaliza contenido, proveedor, modelo, `request_id` y tokens.
+`intelligence/types.py` define `ChatMessage`, `ChatRequest`, `ChatResponse`, `TokenUsage`; `AIProvider` es un `Protocol`. El registro incluye `fake` (determinista, offline) y `reflection` (HTTP, sin streaming). `ProviderInterviewModel` y `ProviderPromptModel` adaptan un `AIProvider` a los puertos de aplicación y normalizan contenido, proveedor, modelo, `request_id` y tokens.
 
-El modelo se construye al arrancar, pero **no se realiza ninguna petición** hasta que el usuario inicia o responde una entrevista. Si falta la clave de Reflection, el arranque sigue funcionando y la pantalla muestra que el proveedor no está disponible. Errores y timeouts se normalizan; `CancelledError` se propaga. Detalle en [`REFLECTION_BEAM.md`](REFLECTION_BEAM.md).
+Los modelos se construyen al arrancar, pero **no se realiza ninguna petición** hasta que el usuario inicia una entrevista o el flujo de prompt. Si falta la clave de Reflection, el arranque sigue funcionando y la UI indica que el proveedor no está disponible. Errores y timeouts se normalizan; `CancelledError` se propaga. Detalle en [`REFLECTION_BEAM.md`](REFLECTION_BEAM.md).
 
 ## Interfaz
 
-`PSEApp` es una `App[None]` de Textual. El menú usa `ListView`; Prompt Engineering encadena lista de entrevistas, creación, conversación y panel de especificación con actividad, cancelación y cierre. History & Versions encadena listas paginadas de artefactos y versiones, visor de contenido y diff. Las secciones pendientes abren `PendingScreen`. `ErrorScreen` admite volver cuando el error se produce dentro de un flujo con estado.
+`PSEApp` es una `App[None]` de Textual. El menú usa `ListView`; Prompt Engineering encadena lista de entrevistas, creación, conversación, panel de especificación y workspace de prompt (generación, revisión, propuestas, diff, exportación e historial). History & Versions encadena listas paginadas de artefactos y versiones, visor de contenido y diff. Las secciones pendientes abren `PendingScreen`. `ErrorScreen` admite volver cuando el error se produce dentro de un flujo con estado.
 
 No hay frontend web ni servidor HTTP.
 
 ## Seguridad y privacidad
 
 - El contenido importado se trata como datos y nunca se ejecuta.
-- No se envía el proyecto completo a proveedores. La entrevista limita el contexto a idea, especificación, preguntas/contradicciones abiertas e historial acotado.
+- No se envía el proyecto completo a proveedores. La entrevista limita el contexto a idea, especificación, preguntas/contradicciones abiertas e historial acotado; la generación envía especificación y plantilla; la revisión envía especificación y prompt.
 - Credenciales solo en entorno/`.env`; nunca en SQLite, logs o pantallas.
 - Las rutas de artefactos se resuelven dentro de la raíz y se rechazan symlinks que escapan.
 - Los archivos alterados externamente no se sobrescriben: se reportan como error de integridad.

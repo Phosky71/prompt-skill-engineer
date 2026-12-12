@@ -1,20 +1,23 @@
 from __future__ import annotations
 
 import asyncio
+from pathlib import Path
 
 import pytest
-from textual.widgets import Input, TextArea
+from textual.widgets import Input, ListView, TextArea
 
 from pse.domain.models import SpecificationStatus
 from pse.infrastructure.settings import Settings
 from pse.interface.app import PSEApp
 from pse.interface.screens.error import ErrorScreen
+from pse.interface.screens.history import HistoryScreen
 from pse.interface.screens.main_menu import MainMenuScreen
 from pse.interface.screens.prompt_engineering import (
     InterviewScreen,
     NewInterviewScreen,
     PromptEngineeringScreen,
 )
+from pse.interface.screens.prompt_workspace import PromptWorkspaceScreen
 
 
 async def _wait_until(pilot, predicate, timeout: float = 5.0) -> None:
@@ -38,7 +41,9 @@ async def _open_prompt(app: PSEApp, pilot) -> PromptEngineeringScreen:
 
 
 @pytest.mark.asyncio
-async def test_prompt_engineering_full_ui_flow(settings: Settings) -> None:
+async def test_prompt_engineering_full_ui_flow(
+    settings: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     app = PSEApp(settings)
     async with app.run_test(size=(120, 42)) as pilot:
         prompt = await _open_prompt(app, pilot)
@@ -87,6 +92,232 @@ async def test_prompt_engineering_full_ui_flow(settings: Settings) -> None:
                 in str(interview.query_one("#interview-status").renderable)
             ),
         )
+        await pilot.press("f5")
+        await _wait_until(pilot, lambda: isinstance(app.screen, PromptWorkspaceScreen))
+        workspace = app.screen
+        await asyncio.wait_for(workspace.ready.wait(), timeout=5)
+        assert "Aún no hay prompt generado" in str(
+            workspace.query_one("#prompt-workspace-status").renderable
+        )
+        await pilot.press("v")
+        await _wait_until(
+            pilot,
+            lambda: (
+                "Genera el prompt"
+                in str(workspace.query_one("#prompt-workspace-status").renderable)
+            ),
+        )
+        await pilot.press("o")
+        await _wait_until(
+            pilot,
+            lambda: (
+                "Ejecuta la revisión"
+                in str(workspace.query_one("#prompt-workspace-status").renderable)
+            ),
+        )
+        await pilot.press("ctrl+s")
+        for key in ("a", "m", "e"):
+            await pilot.press(key)
+            await _wait_until(pilot, lambda: isinstance(app.screen, ErrorScreen))
+            await pilot.press("escape")
+            await pilot.pause()
+            assert isinstance(app.screen, PromptWorkspaceScreen)
+        await pilot.press("g")
+        await _wait_until(
+            pilot,
+            lambda: (
+                "Prompt generado" in str(workspace.query_one("#prompt-workspace-status").renderable)
+            ),
+        )
+        await pilot.press("v")
+        await _wait_until(
+            pilot,
+            lambda: (
+                "Revisión determinista + IA"
+                in str(workspace.query_one("#prompt-workspace-status").renderable)
+            ),
+        )
+        await pilot.press("o")
+        await _wait_until(
+            pilot,
+            lambda: (
+                "propuesta(s) creadas"
+                in str(workspace.query_one("#prompt-workspace-status").renderable)
+            ),
+        )
+        await pilot.press("a")
+        await _wait_until(
+            pilot,
+            lambda: (
+                "Propuesta aceptada"
+                in str(workspace.query_one("#prompt-workspace-status").renderable)
+            ),
+        )
+        await pilot.press("ctrl+s")
+        await _wait_until(
+            pilot,
+            lambda: (
+                "Nueva versión" in str(workspace.query_one("#prompt-workspace-status").renderable)
+            ),
+        )
+        export_path = tmp_path / "exported-prompt.md"
+        workspace.query_one("#export-path", Input).value = str(export_path)
+        await pilot.press("e")
+        await _wait_until(
+            pilot,
+            lambda: "exportado" in str(workspace.query_one("#prompt-workspace-status").renderable),
+        )
+        assert export_path.exists()
+        await pilot.press("v")
+        await _wait_until(
+            pilot,
+            lambda: (
+                "Revisión determinista + IA"
+                in str(workspace.query_one("#prompt-workspace-status").renderable)
+            ),
+        )
+        await pilot.press("o")
+        await _wait_until(
+            pilot,
+            lambda: (
+                "propuesta(s) creadas"
+                in str(workspace.query_one("#prompt-workspace-status").renderable)
+            ),
+        )
+        assert workspace._workspace is not None
+        workspace.query_one("#proposal-list", ListView).index = (
+            len(workspace._workspace.proposals) - 1
+        )
+        await pilot.press("d")
+        await _wait_until(
+            pilot,
+            lambda: (
+                "Propuesta rechazada"
+                in str(workspace.query_one("#prompt-workspace-status").renderable)
+            ),
+        )
+        await pilot.press("v")
+        await _wait_until(
+            pilot,
+            lambda: (
+                "Revisión determinista + IA"
+                in str(workspace.query_one("#prompt-workspace-status").renderable)
+            ),
+        )
+        await pilot.press("o")
+        await _wait_until(
+            pilot,
+            lambda: (
+                "propuesta(s) creadas"
+                in str(workspace.query_one("#prompt-workspace-status").renderable)
+            ),
+        )
+        await pilot.press("ctrl+a")
+        await _wait_until(
+            pilot,
+            lambda: (
+                "Propuesta aceptada"
+                in str(workspace.query_one("#prompt-workspace-status").renderable)
+            ),
+        )
+        await pilot.press("ctrl+d")
+        await pilot.pause()
+        await pilot.press("ctrl+s")
+        await _wait_until(
+            pilot,
+            lambda: (
+                "Nueva versión" in str(workspace.query_one("#prompt-workspace-status").renderable)
+            ),
+        )
+        assert workspace._workspace is not None
+        assert workspace._workspace.artifact is not None
+        assert app.context is not None
+        manual = app.context.artifact_store.root / workspace._workspace.artifact.relative_path
+        manual.write_text("# Manual\n", encoding="utf-8")
+        await pilot.press("m")
+        await pilot.pause()
+        assert not isinstance(app.screen, ErrorScreen), (
+            app.screen.query_one("#error-message").renderable
+            if isinstance(app.screen, ErrorScreen)
+            else ""
+        )
+        await _wait_until(
+            pilot,
+            lambda: "adoptada" in str(workspace.query_one("#prompt-workspace-status").renderable),
+        )
+        workspace.query_one("#export-path", Input).value = ""
+        await pilot.press("e")
+        await _wait_until(
+            pilot,
+            lambda: "exportado" in str(workspace.query_one("#prompt-workspace-status").renderable),
+        )
+        await pilot.press("e")
+        await _wait_until(pilot, lambda: isinstance(app.screen, ErrorScreen))
+        await pilot.press("escape")
+        await pilot.pause()
+        assert isinstance(app.screen, PromptWorkspaceScreen)
+        await pilot.press("a")
+        await _wait_until(pilot, lambda: isinstance(app.screen, ErrorScreen))
+        await pilot.press("escape")
+        await pilot.pause()
+        assert isinstance(app.screen, PromptWorkspaceScreen)
+        assert app.context is not None
+
+        async def fail_proposals(*args: object, **kwargs: object) -> object:
+            del args, kwargs
+            raise RuntimeError("proposals failed")
+
+        monkeypatch.setattr(app.context.prompt_service, "create_proposals", fail_proposals)
+        await pilot.press("o")
+        await _wait_until(pilot, lambda: isinstance(app.screen, ErrorScreen))
+        await pilot.press("escape")
+        await pilot.pause()
+
+        async def fail_apply(*args: object, **kwargs: object) -> object:
+            del args, kwargs
+            raise RuntimeError("apply failed")
+
+        monkeypatch.setattr(app.context.prompt_service, "apply_accepted", fail_apply)
+        await pilot.press("ctrl+s")
+        await _wait_until(pilot, lambda: isinstance(app.screen, ErrorScreen))
+        await pilot.press("escape")
+        await pilot.pause()
+
+        async def fail_generate(*args: object, **kwargs: object) -> object:
+            del args, kwargs
+            raise RuntimeError("generate failed")
+
+        monkeypatch.setattr(app.context.prompt_service, "generate", fail_generate)
+        await pilot.press("g")
+        await _wait_until(pilot, lambda: isinstance(app.screen, ErrorScreen))
+        await pilot.press("escape")
+        await pilot.pause()
+        assert isinstance(app.screen, PromptWorkspaceScreen)
+
+        async def slow_generate(*args: object, **kwargs: object) -> object:
+            del args, kwargs
+            await asyncio.sleep(30)
+            raise AssertionError("cancelled")
+
+        monkeypatch.setattr(app.context.prompt_service, "generate", slow_generate)
+        await pilot.press("g")
+        await _wait_until(
+            pilot,
+            lambda: "Trabajando" in str(workspace.query_one("#prompt-workspace-status").renderable),
+        )
+        await pilot.press("ctrl+x")
+        await _wait_until(
+            pilot,
+            lambda: "Cancelando" in str(workspace.query_one("#prompt-workspace-status").renderable),
+        )
+        await pilot.press("h")
+        await _wait_until(pilot, lambda: isinstance(app.screen, HistoryScreen))
+        await pilot.press("escape")
+        await pilot.pause()
+        assert isinstance(app.screen, PromptWorkspaceScreen)
+        await pilot.press("escape")
+        await pilot.pause()
+        assert isinstance(app.screen, InterviewScreen)
         await pilot.press("escape")
         await pilot.pause()
         assert isinstance(app.screen, PromptEngineeringScreen)
@@ -261,4 +492,71 @@ async def test_interview_guards_empty_answer_and_surfaces_action_errors(
             pilot,
             lambda: "Cerrada" in str(app.screen.query_one("#interview-status").renderable),
         )
+        await pilot.press("q")
+
+
+@pytest.mark.asyncio
+async def test_interview_action_errors_are_reported(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app = PSEApp(settings)
+    async with app.run_test(size=(110, 38)) as pilot:
+        await _open_prompt(app, pilot)
+        await pilot.press("n")
+        await pilot.pause()
+        app.screen.query_one("#initial-idea", TextArea).text = "Idea"
+        await pilot.press("ctrl+s")
+        await _wait_until(pilot, lambda: isinstance(app.screen, InterviewScreen))
+        interview = app.screen
+        await asyncio.wait_for(interview.ready.wait(), timeout=5)
+
+        await pilot.press("ctrl+g")
+        await _wait_until(pilot, lambda: isinstance(app.screen, ErrorScreen))
+        await pilot.press("escape")
+        await pilot.pause()
+
+        await pilot.press("ctrl+t")
+        await _wait_until(pilot, lambda: isinstance(app.screen, ErrorScreen))
+        await pilot.press("escape")
+        await pilot.pause()
+
+        assert app.context is not None
+
+        async def fail_save(*args: object, **kwargs: object) -> object:
+            del args, kwargs
+            raise RuntimeError("save failed")
+
+        monkeypatch.setattr(app.context.interview_service, "save_specification", fail_save)
+        await pilot.press("f2")
+        await _wait_until(pilot, lambda: isinstance(app.screen, ErrorScreen))
+        await pilot.press("escape")
+        await pilot.pause()
+
+        async def fail_close(*args: object, **kwargs: object) -> object:
+            del args, kwargs
+            raise RuntimeError("close failed")
+
+        monkeypatch.setattr(app.context.interview_service, "force_close", fail_close)
+        await pilot.press("f3")
+        await _wait_until(pilot, lambda: isinstance(app.screen, ErrorScreen))
+        await pilot.press("escape")
+        await pilot.pause()
+
+        async def fail_resume(*args: object, **kwargs: object) -> object:
+            del args, kwargs
+            raise RuntimeError("load failed")
+
+        monkeypatch.setattr(app.context.interview_service, "resume", fail_resume)
+        await pilot.press("escape")
+        await pilot.pause()
+        assert isinstance(app.screen, PromptEngineeringScreen)
+        await pilot.press("enter")
+        await _wait_until(pilot, lambda: isinstance(app.screen, ErrorScreen))
+        monkeypatch.undo()
+        for _ in range(3):
+            await pilot.press("escape")
+            await pilot.pause()
+            if isinstance(app.screen, PromptEngineeringScreen):
+                break
+        assert isinstance(app.screen, PromptEngineeringScreen)
         await pilot.press("q")

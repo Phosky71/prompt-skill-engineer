@@ -296,6 +296,7 @@ class InterviewScreen(Screen[None]):
         Binding("ctrl+t", "retry", "Reintentar", priority=True),
         Binding("f2", "save_specification", "Guardar especificación", priority=True),
         Binding("f3", "force_close", "Cerrar con pendientes", priority=True),
+        Binding("f5", "prompt_workspace", "Generar prompt", priority=True),
     ]
 
     def __init__(self, context: ApplicationContext, session_id: UUID) -> None:
@@ -330,7 +331,7 @@ class InterviewScreen(Screen[None]):
             yield Static("", id="interview-status", markup=False)
             yield Static(
                 "Ctrl+S Enviar · Ctrl+G Confirmar · Ctrl+R Rechazar · Ctrl+T Reintentar · "
-                "F2 Guardar · F3 Cerrar · Ctrl+X Cancelar · Esc Volver · Q Salir",
+                "F2 Guardar · F3 Cerrar · F5 Prompt · Ctrl+X Cancelar · Esc Volver · Q Salir",
                 id="key-hints",
                 markup=False,
             )
@@ -514,6 +515,16 @@ class InterviewScreen(Screen[None]):
     def action_force_close(self) -> None:
         if not self._worker_is_running():
             self._start_worker(self._close())
+
+    def action_prompt_workspace(self) -> None:
+        from pse.interface.screens.prompt_workspace import PromptWorkspaceScreen
+
+        if self._snapshot is None or self._snapshot.session.status.value != "completed":
+            self.query_one("#interview-status", Static).update(
+                "Cierra la entrevista antes de generar el prompt."
+            )
+            return
+        self.app.push_screen(PromptWorkspaceScreen(self._app_context, self._session_id))
 
     def _worker_is_running(self) -> bool:
         return bool(self._worker is not None and self._worker.is_running)

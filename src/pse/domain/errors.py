@@ -116,6 +116,42 @@ class InterviewStateError(InterviewError):
     default_user_message = "La sesión de entrevista no está disponible o ya está cerrada."
 
 
+class PromptError(PSEError):
+    """Base class for prompt generation and optimization failures."""
+
+    default_user_message = "La operación sobre el prompt no pudo completarse."
+
+
+class PromptStateError(PromptError):
+    """The prompt workflow is missing or in an invalid state."""
+
+    default_user_message = "La generación de prompt no está disponible o está cerrada."
+
+
+class PromptValidationError(PromptError):
+    """A prompt proposal violates deterministic rules."""
+
+    default_user_message = "La propuesta de prompt no respeta las reglas establecidas."
+
+
+class PromptModelError(PromptError):
+    """The provider returned unusable structured output for a prompt task."""
+
+    default_user_message = (
+        "El proveedor no devolvió una respuesta válida para el prompt. "
+        "Puedes reintentar sin perder el trabajo."
+    )
+
+
+class PromptArtifactEditedError(PromptError):
+    """The canonical prompt file was edited outside the application."""
+
+    default_user_message = (
+        "El prompt fue editado fuera de la aplicación. Adopta la edición como "
+        "nueva versión o resuelve el conflicto antes de continuar."
+    )
+
+
 class ProviderError(PSEError):
     """Base class for AI provider failures."""
 

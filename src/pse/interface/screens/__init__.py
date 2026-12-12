@@ -14,6 +14,7 @@ from pse.interface.screens.prompt_engineering import (
     NewInterviewScreen,
     PromptEngineeringScreen,
 )
+from pse.interface.screens.prompt_workspace import PromptWorkspaceScreen
 from pse.interface.screens.settings import SettingsScreen
 
 __all__ = [
@@ -25,6 +26,7 @@ __all__ = [
     "NewInterviewScreen",
     "PendingScreen",
     "PromptEngineeringScreen",
+    "PromptWorkspaceScreen",
     "SettingsScreen",
     "VersionContentScreen",
     "VersionDiffScreen",

@@ -86,6 +86,10 @@ class Settings(BaseSettings):
     interview_history_limit: int = Field(default=8, ge=2, le=50)
     interview_max_repair_attempts: int = Field(default=1, ge=0, le=3)
     interview_max_critical_pending: int = Field(default=0, ge=0, le=20)
+    prompt_max_chars: int = Field(default=60_000, ge=1_000, le=200_000)
+    prompt_max_section_chars: int = Field(default=8_000, ge=200, le=50_000)
+    prompt_max_repair_attempts: int = Field(default=1, ge=0, le=3)
+    prompt_max_optimization_iterations: int = Field(default=5, ge=1, le=20)
 
     @field_validator("data_dir", "database_path", "artifacts_dir", "logs_dir", mode="before")
     @classmethod
@@ -225,7 +229,11 @@ class Settings(BaseSettings):
             ("Clave de API", mask_secret(self.ai_api_key_value)),
             ("Idioma de entrevista", self.interview_language),
             ("Historial de entrevista", str(self.interview_history_limit)),
-            ("Reparaciones de salida", str(self.interview_max_repair_attempts)),
+            ("Reparaciones de entrevista", str(self.interview_max_repair_attempts)),
+            ("Máximo de prompt (caracteres)", str(self.prompt_max_chars)),
+            ("Máximo por sección", str(self.prompt_max_section_chars)),
+            ("Reparaciones de prompt", str(self.prompt_max_repair_attempts)),
+            ("Iteraciones de optimización", str(self.prompt_max_optimization_iterations)),
             (
                 "Archivo de configuración",
                 str(config_file) if config_file is not None else "(no encontrado)",

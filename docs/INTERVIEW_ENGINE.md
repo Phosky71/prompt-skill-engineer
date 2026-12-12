@@ -2,7 +2,7 @@
 
 ## Alcance
 
-La Fase 3 implementa el **motor de entrevista del Prompt Architect** y su pantalla **Prompt Engineering**. El flujo construye una especificación viva y trazable a partir de una idea inicial, pero **no genera el prompt final**: esa generación pertenece a una fase posterior.
+La Fase 3 implementa el **motor de entrevista del Prompt Architect**; la Fase 4 añade el flujo posterior de generación, revisión y optimización. La entrevista termina en una especificación viva y trazable; el prompt final se genera en el workspace de prompt.
 
 El motor es determinista en sus decisiones de negocio. El modelo de lenguaje **solo propone JSON**; la aplicación valida, normaliza y aplica cada propuesta. Una respuesta inválida nunca modifica la especificación.
 
@@ -12,7 +12,13 @@ El motor es determinista en sus decisiones de negocio. El modelo de lenguaje **s
 |---|---|
 | `domain/specification.py` | Dimensiones como datos, reglas de transición y cálculo de suficiencia |
 | `domain/interview.py` | Sesión de entrevista, turnos, preguntas, contradicciones y cambios |
-| `application/interview/engine.py` | Orquestación de turnos, validación, reparación, cierre y artefacto Markdown |
+| `application/interview/engine.py` | Fachada de `InterviewService` |
+| `application/interview/base.py` | Construcción, proyectos, carga y helpers compartidos |
+| `application/interview/validation.py` | Validación determinista de propuestas, preguntas y suficiencia |
+| `application/interview/prompting.py` | Renderizado de prompts con contexto acotado y escape de delimitadores |
+| `application/interview/turn_operations.py` | Inicio, respuesta y reintento de turnos |
+| `application/interview/state_operations.py` | Confirmaciones, cierre, resolución, reanudación y artefacto Markdown |
+| `application/interview/markdown.py` | Renderizado de la especificación |
 | `application/interview/schemas.py` | Contrato Pydantic `InterviewModelOutput` |
 | `application/interview/ports.py` | `InterviewModel`, `InterviewRepositories` y DTOs de petición/respuesta |
 | `application/interview/prompts/` | Plantillas versionadas `system_v1.md` y `turn_v1.md` incluidas como recursos del paquete |
@@ -87,7 +93,8 @@ Con `ai_provider=fake`, la entrevista es completamente local y determinista. El 
 - progreso de suficiencia, pendientes y contradicciones;
 - confirmación/rechazo de inferencias, reintento, cancelación del turno en curso y cierre forzado;
 - indicador de actividad, proveedor activo visible y guardado manual de la especificación;
-- reanudación de sesiones cerradas en modo lectura.
+- reanudación de sesiones cerradas en modo lectura;
+- `F5` abre el workspace de prompt para generar, revisar, optimizar, exportar y consultar el historial.
 
 Las demás secciones del menú siguen mostrando `PendingScreen`.
 

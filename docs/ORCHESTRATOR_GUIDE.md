@@ -26,6 +26,7 @@ Keep durable project knowledge in the repository itself:
 - `docs/PRODUCT_BRIEF.md`: product vision and scope.
 - `docs/ARCHITECTURE.md`: current architecture.
 - `docs/INTERVIEW_ENGINE.md`: adaptive interview engine, contract and UI.
+- `docs/PROMPT_GENERATION.md`: prompt generation, review, optimization and export.
 - `docs/DECISIONS.md`: accepted decisions and open decisions.
 - `docs/ROADMAP.md`: phases, status and acceptance criteria.
 - `docs/DOMAIN_MODEL.md`: domain concepts and relationships.

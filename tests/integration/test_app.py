@@ -94,7 +94,7 @@ async def test_settings_screen_masks_secrets(settings: Settings) -> None:
         body = app.screen.query_one("#settings-body", Static).renderable
         assert "Clave de API: ***" in body.plain
         assert secret not in body.plain
-        assert "Esquema SQLite: 3" in body.plain
+        assert "Esquema SQLite: 4" in body.plain
         await pilot.press("escape")
         await pilot.pause()
         assert isinstance(app.screen, MainMenuScreen)

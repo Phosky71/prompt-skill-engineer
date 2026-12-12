@@ -78,7 +78,8 @@ class MainMenuScreen(Screen[None]):
                 markup=False,
             )
             yield Static(
-                "Fase 3 · entrevista adaptativa. Selecciona una sección con ↑/↓ y Enter.",
+                "Fase 4 · generación y optimización de prompts. "
+                "Selecciona una sección con ↑/↓ y Enter.",
                 id="menu-subtitle",
                 markup=False,
             )

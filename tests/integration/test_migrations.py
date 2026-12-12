@@ -41,7 +41,7 @@ async def test_migrations_from_empty_are_idempotent(tmp_path: Path) -> None:
             "interview_contradictions",
         } <= names
         versions = await db.fetch_all("SELECT version FROM schema_migrations")
-        assert [int(row["version"]) for row in versions] == [1, 2, 3]
+        assert [int(row["version"]) for row in versions] == [1, 2, 3, 4]
     finally:
         await db.close()
 
@@ -237,7 +237,7 @@ async def test_migration_from_phase_two_preserves_specification_and_adds_intervi
 
         monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations)
         monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", original_latest)
-        assert await migrations_module.apply_migrations(db) == 3
+        assert await migrations_module.apply_migrations(db) == 4
         spec = await db.fetch_one(
             "SELECT state_json FROM session_specifications WHERE session_id = 's1'"
         )
@@ -247,6 +247,62 @@ async def test_migration_from_phase_two_preserves_specification_and_adds_intervi
             "interview_turns",
             "interview_questions",
             "interview_contradictions",
+        ):
+            row = await db.fetch_one(
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+                (table,),
+            )
+            assert row is not None
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_migration_from_phase_three_preserves_interview_and_adds_prompts(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    settings = _settings(tmp_path)
+    settings.ensure_directories()
+    assert settings.database_path is not None
+    db = await Database.connect(settings.database_path)
+    original_migrations = migrations_module.MIGRATIONS
+    original_latest = migrations_module.LATEST_SCHEMA_VERSION
+    try:
+        monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations[:3])
+        monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", 3)
+        assert await migrations_module.apply_migrations(db) == 3
+        await db.execute(
+            "INSERT INTO projects (id, name, description, created_at, updated_at) "
+            "VALUES ('p3', 'Phase three', '', '2024-01-01T00:00:00+00:00', "
+            "'2024-01-01T00:00:00+00:00')"
+        )
+        await db.execute(
+            "INSERT INTO sessions (id, project_id, title, status, created_at, updated_at) "
+            "VALUES ('s3', 'p3', 'Interview', 'completed', '2024-01-01T00:00:00+00:00', "
+            "'2024-01-01T00:00:00+00:00')"
+        )
+        await db.execute(
+            "INSERT INTO interview_sessions "
+            "(session_id, initial_idea, closure_reason, last_turn_sequence, "
+            "created_at, updated_at) "
+            "VALUES ('s3', 'Idea', 'sufficient', 2, '2024-01-01T00:00:00+00:00', "
+            "'2024-01-01T00:00:00+00:00')"
+        )
+
+        monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations)
+        monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", original_latest)
+        assert await migrations_module.apply_migrations(db) == 4
+        interview = await db.fetch_one(
+            "SELECT initial_idea, closure_reason FROM interview_sessions WHERE session_id = 's3'"
+        )
+        assert interview is not None
+        assert interview["initial_idea"] == "Idea"
+        assert interview["closure_reason"] == "sufficient"
+        for table in (
+            "prompt_generations",
+            "prompt_reviews",
+            "prompt_proposals",
+            "prompt_iterations",
         ):
             row = await db.fetch_one(
                 "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",

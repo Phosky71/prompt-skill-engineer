@@ -4,6 +4,47 @@ Todos los cambios relevantes del proyecto se documentan aquí. El formato sigue 
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-12
+
+### Añadido
+
+- Generación de prompts desde una especificación cerrada, con salida JSON validada, reparación acotada y error normalizado.
+- Plantilla de secciones versionada como recurso y trazabilidad sección → elementos de especificación.
+- Advertencias por elementos inferidos o pendientes y bloqueo de pendientes como hechos.
+- Linter determinista de estructura, longitudes, marcadores, variables, duplicación, contradicciones y seguridad.
+- Revisión IA con validación de ubicaciones, descarte de hallazgos inválidos e informe combinado con origen.
+- Propuestas de optimización con diff, aceptación/rechazo, detección de propuestas obsoletas o ambiguas y solapamientos.
+- Aplicación atómica como nueva versión, revalidación determinista y límite configurable de iteraciones.
+- Detección de edición externa y adopción explícita como versión nueva.
+- Exportación a ruta elegida, con validación de directorio/symlink y sin sobrescritura silenciosa.
+- Migración 4 para generaciones, informes, propuestas e iteraciones, probada desde el esquema 3 con datos.
+- Reconciliación al arrancar para generaciones e iteraciones interrumpidas.
+- Workspace de prompt en la TUI: generar, revisar, proponer, aceptar/rechazar, aplicar, exportar, historial y cancelación.
+- `fake` determinista para generación y revisión, con guiones por escenario.
+- Refactor del motor de entrevista en módulos cohesivos (`base`, `validation`, `prompting`, `turn_operations`, `state_operations`, `markdown`).
+
+### Cambiado
+
+- Versión del proyecto a 0.4.0.
+- Prompt Engineering incluye el flujo completo de Prompt Architect (F5 desde una entrevista cerrada).
+- El proveedor de prompt se construye al arrancar sin hacer peticiones; la UI muestra el proveedor activo.
+
+### Seguridad
+
+- El modelo solo propone JSON; la aplicación valida referencias, secciones, cobertura y transiciones.
+- Los datos de especificación y prompt se escapan antes de entrar en las plantillas.
+- El linter marca secretos, comandos y exfiltración como advertencias; el contenido nunca se ejecuta.
+- La exportación rechaza directorios, symlinks y sobrescritura sin confirmación explícita.
+- La edición manual no destruye historial: se adopta como versión nueva.
+
+### Pruebas
+
+- 278 tests pasados en Python 3.11, 3.12, 3.13 y 3.14.
+- Cobertura del 95 %.
+- `ruff`, `ruff format` y `mypy --strict` en verde.
+- Migración 4 desde el esquema 3, escenarios de referencia, pruebas adversarias y smoke completo de la TUI.
+- Reflection Beam real: no verificado por ausencia de clave.
+
 ## [0.3.0] - 2026-12-11
 
 ### Añadido

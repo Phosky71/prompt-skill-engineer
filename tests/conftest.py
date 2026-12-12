@@ -13,13 +13,19 @@ from pse.application.interview.engine import InterviewConfig, InterviewService
 from pse.application.interview.ports import InterviewRepositories
 from pse.application.interview.prompt_loader import load_interview_prompts
 from pse.application.ports import Repositories
+from pse.application.prompt_generation.config import PromptGenerationConfig
+from pse.application.prompt_generation.ports import PromptRepositories
+from pse.application.prompt_generation.prompt_loader import load_prompt_templates
+from pse.application.prompt_generation.service import PromptService
 from pse.application.sessions import SessionRecoveryService
 from pse.infrastructure.database import Database, apply_migrations
 from pse.infrastructure.logging import reset_logging
 from pse.infrastructure.repositories.interview_sqlite import build_interview_repositories
+from pse.infrastructure.repositories.prompt_sqlite import build_prompt_repositories
 from pse.infrastructure.repositories.sqlite import build_sqlite_repositories
 from pse.infrastructure.settings import Settings
 from pse.intelligence.interview_model import ProviderInterviewModel
+from pse.intelligence.prompt_model import ProviderPromptModel
 from pse.intelligence.providers.base import ProviderConfig
 from pse.intelligence.providers.fake import FakeProvider
 
@@ -125,6 +131,45 @@ async def interview_service(
             language=settings.interview_language,
             history_limit=settings.interview_history_limit,
             max_repair_attempts=settings.interview_max_repair_attempts,
+        ),
+    )
+    try:
+        yield service
+    finally:
+        await model.aclose()
+
+
+@pytest_asyncio.fixture
+async def prompt_repositories(
+    database: Database,
+) -> AsyncIterator[PromptRepositories]:
+    yield build_prompt_repositories(database)
+
+
+@pytest_asyncio.fixture
+async def prompt_service(
+    settings: Settings,
+    database: Database,
+    repositories: Repositories,
+    interview_repositories: InterviewRepositories,
+    prompt_repositories: PromptRepositories,
+    artifact_store: ArtifactStore,
+) -> AsyncIterator[PromptService]:
+    model = ProviderPromptModel(FakeProvider(ProviderConfig(name="fake")))
+    service = PromptService(
+        repositories=repositories,
+        interview_repositories=interview_repositories,
+        prompt_repositories=prompt_repositories,
+        transactions=database,
+        artifact_store=artifact_store,
+        model=model,
+        templates=load_prompt_templates(),
+        config=PromptGenerationConfig(
+            language=settings.interview_language,
+            max_chars=settings.prompt_max_chars,
+            max_section_chars=settings.prompt_max_section_chars,
+            max_repair_attempts=settings.prompt_max_repair_attempts,
+            max_optimization_iterations=settings.prompt_max_optimization_iterations,
         ),
     )
     try:

@@ -81,14 +81,24 @@ Tupla inmutable de ítems con identificadores únicos y propiedades `confirmed`,
 - `Contradiction`: `dimension`, `item_ids`, `description`, `status`, `resolution`, `source_turn_id` y timestamps.
 - `SpecificationChange`: `item_id`, `kind`, `dimension`, `from_status` y `to_status`.
 
+### Entidades de prompt
+
+- `PromptSection`: clave, título, contenido y UUID de especificación que sustentan la sección.
+- `PromptVariable`: nombre y descripción de una variable `{{nombre}}`.
+- `PromptGeneration`: sesión, proyecto, artefacto/versión, estado, plantilla, proveedor/modelo/request id/tokens, hash de especificación, secciones, variables y hashes de contenido/esperado.
+- `PromptFinding`: informe, origen (`deterministic`/`ai`), categoría, severidad, sección, fragmento, justificación y cambio propuesto opcional.
+- `PromptReview`: generación y tupla de hallazgos.
+- `PromptProposal`: generación, informe, hallazgos motivadores, sección, texto original/propuesto, justificación y estado (`proposed`, `accepted`, `rejected`, `obsolete`, `applied`).
+- `PromptIteration`: número, estado, propuestas aplicadas, versión resultante y hash esperado para reconciliación.
+
 ## Almacén de artefactos
 
 El contenido canónico y los snapshots son archivos UTF-8 normales. SQLite solo guarda rutas, hashes, tamaños, autor/origen, motivo y fechas. La estrategia de escritura, journal, reconciliación, integridad, diff y reversión está en [`ARTIFACT_STORE.md`](ARTIFACT_STORE.md).
 
 ## Lo que no se modela todavía
 
-- Generación/revisión del prompt final o de skills con IA.
+- Generación/revisión de skills con IA.
 - Suites, dependencias y análisis de impacto.
 - ChangeSets de skills, aprobación y rollback de propuestas.
 - Importación/exportación funcional de skills.
-- Recuperación visual de sesiones fuera de Prompt Engineering.
+- Edición libre del prompt desde la TUI (solo se adopta una edición externa).

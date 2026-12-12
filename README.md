@@ -4,13 +4,13 @@ Aplicación **local de terminal (TUI)** para ingeniería de prompts, creación d
 
 ## Estado actual
 
-La **Fase 3 — motor de entrevista adaptativa del Prompt Architect** está implementada sobre las fases anteriores:
+La **Fase 4 — generación, revisión y optimización de prompts** está implementada sobre las fases anteriores:
 
 | Área | Estado |
 |---|---|
 | Arquitectura por capas (`domain`, `application`, `infrastructure`, `intelligence`, `interface`) | Implementada |
 | Configuración Pydantic, logging y enmascarado de secretos | Implementados |
-| SQLite con migraciones versionadas (esquema 3), claves foráneas y WAL | Implementado |
+| SQLite con migraciones versionadas (esquema 4), claves foráneas y WAL | Implementado |
 | Puertos y repositorios con `update`, `delete`, paginación por `Page` y recuperación de sesiones | Implementados |
 | `ArtifactStore`: archivos normales, SHA-256, tamaño, autor, origen y motivo | Implementado |
 | Escritura atómica archivo/BD con journal y reconciliación al arrancar | Implementada |
@@ -18,11 +18,14 @@ La **Fase 3 — motor de entrevista adaptativa del Prompt Architect** está impl
 | Diff textual y reversión como nueva versión | Implementados |
 | `SpecificationState` persistido y sesiones recuperables, sin IA | Implementado |
 | **Entrevista adaptativa**: turnos, preguntas, contradicciones, suficiencia determinista y reanudación | Implementada |
-| **Prompt Engineering** en la TUI: sesiones, nueva entrevista, panel de especificación y cierre | Implementado |
+| **Generación de prompts** con salida JSON validada, reparación acotada y trazabilidad a la especificación | Implementada |
+| **Linter determinista** y revisión IA combinada con origen por hallazgo | Implementados |
+| **Optimización revisable**: propuestas con diff, aceptación/rechazo, aplicación atómica y nueva versión | Implementada |
+| **Prompt Engineering** en la TUI: entrevista, generación, revisión, propuestas, exportación e historial | Implementado |
 | **History & Versions** en la TUI: artefactos, versiones, contenido y diff | Implementado (solo lectura) |
-| Generación del prompt final, Skill Architect, Skill Optimizer, Skill Suite y Project Knowledge | **Pendientes** (fases posteriores) |
+| Skill Architect, Skill Optimizer, Skill Suite y Project Knowledge | **Pendientes** (fases posteriores) |
 
-Las secciones no implementadas siguen abriendo `PendingScreen`. Prompt Engineering construye una especificación viva y la guarda como Markdown, pero **no genera el prompt final**. History & Versions permite navegar por teclado los artefactos, versiones, contenido verificado y diff entre una versión y la anterior. La reversión está disponible en la capa de aplicación con tests; desde la UI se registrará en una fase posterior.
+Las secciones no implementadas siguen abriendo `PendingScreen`. Prompt Engineering cubre el flujo completo de Prompt Architect hasta la exportación del prompt; no genera skills. History & Versions permite navegar por teclado los artefactos, versiones, contenido verificado y diff entre una versión y la anterior. La reversión está disponible en la capa de aplicación con tests; desde la UI se registrará en una fase posterior.
 
 Consulta `docs/ROADMAP.md` para la equivalencia entre la numeración del contrato y las fases del roadmap histórico.
 
@@ -85,6 +88,22 @@ En **Prompt Engineering**:
 | `Ctrl+X` | Cancelar el turno en curso |
 | `F2` | Guardar/versionar la especificación |
 | `F3` | Cerrar la entrevista con pendientes |
+| `F5` | Abrir el workspace de prompt |
+
+En el **workspace de prompt**:
+
+| Tecla | Acción |
+|---|---|
+| `G` | Generar prompt |
+| `V` | Revisión determinista + IA |
+| `O` | Crear propuestas desde hallazgos |
+| `A` / `D` | Aceptar / rechazar propuesta seleccionada |
+| `Ctrl+A` / `Ctrl+D` | Aceptar / rechazar todas |
+| `Ctrl+S` | Aplicar propuestas aceptadas |
+| `E` | Exportar a la ruta indicada (vacío = `exports/`) |
+| `M` | Adoptar edición manual como nueva versión |
+| `H` | Historial de versiones |
+| `Ctrl+X` | Cancelar la actividad en curso |
 
 El arranque crea los directorios locales, configura el logging, abre SQLite, aplica migraciones y reconcilia escrituras de artefactos incompletas. Si algo falla, se registra el detalle y se muestra una pantalla comprensible; la aplicación no se cierra con un traceback opaco.
 
@@ -147,6 +166,7 @@ Los tests no usan red, credenciales ni servicios reales. SQLite y los archivos s
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): capas, arranque, persistencia, migraciones y proveedores.
 - [`docs/INTERVIEW_ENGINE.md`](docs/INTERVIEW_ENGINE.md): motor de entrevista, contrato JSON, suficiencia y UI.
+- [`docs/PROMPT_GENERATION.md`](docs/PROMPT_GENERATION.md): plantilla, trazabilidad, linter, revisión, propuestas y exportación.
 - [`docs/ARTIFACT_STORE.md`](docs/ARTIFACT_STORE.md): almacén, atomicidad, reconciliación, integridad, diff y reversión.
 - [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md): opciones, precedencia, rutas y secretos.
 - [`docs/REFLECTION_BEAM.md`](docs/REFLECTION_BEAM.md): integración verificada y pendientes.
@@ -160,7 +180,7 @@ Los tests no usan red, credenciales ni servicios reales. SQLite y los archivos s
 ## Principios de seguridad
 
 - El contenido importado (skills, prompts, scripts) se trata siempre como **datos**; nunca se ejecuta.
-- No se envía el proyecto completo a un proveedor externo. La entrevista envía solo idea, especificación, preguntas/contradicciones abiertas e historial acotado; con el proveedor `fake` no hay red.
+- No se envía el proyecto completo a un proveedor externo. La entrevista envía solo idea, especificación, preguntas/contradicciones abiertas e historial acotado; la generación envía la especificación y la plantilla; la revisión envía la especificación y el prompt. Con el proveedor `fake` no hay red.
 - Las credenciales se leen de variables de entorno (o `.env` local ignorado) y se enmascaran en logs y pantallas.
 - Los artefactos son archivos legibles; SQLite guarda solo metadatos y referencias.
 - Las rutas de artefactos se resuelven dentro de `artifacts_dir`, rechazando `..`, rutas absolutas, nombres reservados y enlaces que escapan.

@@ -647,3 +647,44 @@ async def test_concurrent_versions_are_serialised(
     assert [item.version_number for item in versions.items] == [1, 2, 3]
     latest = await artifact_store.read_version(created.artifact.id, 3)
     assert current.content == latest.content
+
+
+@pytest.mark.asyncio
+async def test_adopt_external_changes_creates_new_version(
+    artifact_store: ArtifactStore,
+    repositories: Repositories,
+) -> None:
+    project, session = await _project_and_session(repositories)
+    stored = await artifact_store.create_artifact(
+        project_id=project.id,
+        session_id=session.id,
+        kind=ArtifactKind.PROMPT,
+        title="Adopt",
+        relative_path="prompts/adopt.md",
+        content="Original\n",
+    )
+    with pytest.raises(ArtifactNotFoundError):
+        await artifact_store.adopt_external_changes(uuid4())
+    with pytest.raises(ArtifactConflictError):
+        await artifact_store.adopt_external_changes(stored.artifact.id)
+
+    path = artifact_store.root / "prompts/adopt.md"
+    path.write_bytes(b"\xff\xfe")
+    with pytest.raises(ArtifactIntegrityError):
+        await artifact_store.adopt_external_changes(stored.artifact.id)
+    path.unlink()
+    with pytest.raises(ArtifactNotFoundError):
+        await artifact_store.adopt_external_changes(stored.artifact.id)
+
+    path.write_text("Editado fuera\r\n", encoding="utf-8", newline="")
+    adopted = await artifact_store.adopt_external_changes(
+        stored.artifact.id, author="user", note="manual"
+    )
+    assert adopted.version.version_number == 2
+    assert adopted.content == "Editado fuera\r\n"
+    assert adopted.artifact.current_version == 2
+    versions = await artifact_store.list_versions(stored.artifact.id)
+    assert versions.total == 2
+    assert versions.items[0].version_number == 1
+    assert versions.items[1].note == "manual"
+    assert await artifact_store.get_current(stored.artifact.id) == adopted

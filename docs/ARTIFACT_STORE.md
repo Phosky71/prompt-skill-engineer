@@ -32,6 +32,7 @@ artifacts_dir/
 | `list_versions(...)` | Página de versiones, sin mutaciones |
 | `diff_versions(...)` | `difflib.unified_diff`, solo lectura |
 | `revert_version(...)` | Lee la versión origen y **crea una nueva** con el mismo contenido; la nota indica la versión origen |
+| `adopt_external_changes(...)` | Registra una edición externa explícita como nueva versión, conservando el historial |
 | `verify_artifact(...)` | Verifica todos los snapshots y el archivo actual |
 | `reconcile()` | Repara o deshace journals y limpia temporales; se ejecuta al arrancar |
 
@@ -85,7 +86,7 @@ Los tests cubren ruta relativa maliciosa, nombres reservados y escape mediante s
 
 `HistoryScreen` lista artefactos paginados (`N`/`P`); `ArtifactVersionsScreen` lista versiones; `VersionContentScreen` muestra el contenido verificado; `VersionDiffScreen` muestra el diff con la versión anterior. Es solo lectura y usa `Esc` para volver. Los errores de integridad abren `ErrorScreen` con opción de volver.
 
-La reversión desde la UI no se implementó en esta fase; la operación existe y está testeada en `ArtifactStore.revert_version`, y queda registrada como pendiente de UI.
+La reversión desde la UI no se implementó en esta fase; la operación existe y está testeada en `ArtifactStore.revert_version`, y queda registrada como pendiente de UI. La adopción de una edición manual del prompt usa `adopt_external_changes`, que exige que el contenido difiera de la versión actual y crea una nueva versión de usuario.
 
 ## Limitaciones conocidas
 

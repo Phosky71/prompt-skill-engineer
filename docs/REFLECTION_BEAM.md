@@ -4,7 +4,7 @@
 
 Fase 1 implementa un **adaptador de solo Chat Completions, sin streaming**, sobre la API oficial de Reflection. No se ha realizado ninguna llamada real: en el entorno de desarrollo no hay credenciales configuradas (`PSE_AI_API_KEY` y `REFLECTION_API_KEY` ausentes). La implementación se basa exclusivamente en la documentación oficial consultada el **11 de diciembre de 2026**.
 
-La Fase 3 usa ese adaptador a través de `ProviderInterviewModel` para la entrevista adaptativa. Sigue sin haber una verificación en vivo: el proveedor por defecto es `fake` y los tests no usan red.
+La Fase 3 usa ese adaptador a través de `ProviderInterviewModel` para la entrevista adaptativa. La Fase 4 añade `ProviderPromptModel` para generación y revisión de prompts. Sigue sin haber una verificación en vivo: el proveedor por defecto es `fake` y los tests no usan red.
 
 ## Verificado en documentación oficial
 
@@ -69,12 +69,17 @@ Configuración: `PSE_AI_PROVIDER=reflection`, `PSE_AI_API_KEY=<clave>`; `PSE_AI_
 
 No se envía el proyecto completo: solo idea inicial, especificación, dimensiones, preguntas/contradicciones abiertas e historial limitado. La sugerencia de suficiencia del modelo no decide el cierre.
 
+## Uso en generación y revisión de prompts
+
+`intelligence/prompt_model.py` envía la plantilla de generación con la especificación (o la plantilla de revisión con la especificación y el prompt) y normaliza la respuesta a `PromptModelResponse`. La aplicación valida el JSON con Pydantic, repara como máximo `PSE_PROMPT_MAX_REPAIR_ATTEMPTS` veces y normaliza errores. No se usa `response_format` ni structured outputs nativos del proveedor. Los tests usan `fake` con respuestas derivadas de la especificación y guiones por escenario; no se ha probado con Beam real.
+
 ## Qué no está implementado / pendiente de verificar
 
 | Pendiente | Motivo |
 |---|---|
 | Llamada real a la API | No hay credenciales en el entorno de desarrollo; no se inventan resultados |
 | Verificación de la entrevista multi-turno con Beam | Depende de la llamada real y de reintentos/razonamiento del proveedor |
+| Verificación de generación/revisión con Beam | No hay clave; el flujo completo solo se probó con `fake` |
 | Structured outputs nativos | La entrevista usa JSON en el prompt + validación Pydantic; no se usa `response_format` del proveedor |
 | Streaming SSE | Documentado por Reflection (`stream: true`, `data: [DONE]`), fuera del alcance de Fase 1 |
 | Tool calling | Documentado; se implementará cuando un caso de uso lo requiera |
@@ -91,7 +96,7 @@ No se envía el proyecto completo: solo idea inicial, especificación, dimension
 ## Criterio de seguridad
 
 - No se envía contexto de proyecto de forma automática.
-- El proveedor se construye al arrancar, pero no se hace ninguna petición hasta que el usuario inicia o responde una entrevista.
+- El proveedor se construye al arrancar, pero no se hace ninguna petición hasta que el usuario inicia o responde una entrevista, o genera/revisa un prompt.
 - El contexto enviado está acotado y visible en la documentación del motor.
-- Cualquier envío debe ser explícito, acotado y trazable por turno.
+- Cualquier envío debe ser explícito, acotado y trazable por turno/generación.
 - Los errores muestran mensajes seguros; el detalle técnico queda en el log redactado.

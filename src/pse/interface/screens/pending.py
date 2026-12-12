@@ -28,8 +28,8 @@ class PendingScreen(Screen[None]):
             )
             yield Static(self._description, id="pending-description", markup=False)
             yield Static(
-                "La Fase 3 añade la entrevista adaptativa de Prompt Engineering. "
-                "Generación del prompt, skills, suites y conocimiento siguen pendientes.",
+                "La Fase 4 añade generación, revisión y optimización de prompts. "
+                "Skills, suites y conocimiento siguen pendientes.",
                 id="pending-note",
                 markup=False,
             )

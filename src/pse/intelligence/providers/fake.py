@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Sequence
+import re
+from collections.abc import Mapping, Sequence
 
 from pse.intelligence.providers.base import ProviderConfig
 from pse.intelligence.types import ChatRequest, ChatResponse, TokenUsage
 
 FAKE_MODEL = "fake-deterministic"
 INTERVIEW_MARKER = "PSE_INTERVIEW"
+GENERATION_MARKER = "PSE_PROMPT_GENERATOR"
+REVIEW_MARKER = "PSE_PROMPT_REVIEWER"
 
 _DEFAULT_INTERVIEW_OUTPUTS: tuple[dict[str, object], ...] = (
     {
@@ -111,9 +114,11 @@ class FakeProvider:
         config: ProviderConfig,
         *,
         script: Sequence[str] | None = None,
+        scripts: Mapping[str, Sequence[str]] | None = None,
     ) -> None:
         self._model = config.model or FAKE_MODEL
         self._script = tuple(script) if script is not None else None
+        self._scripts = {marker: tuple(values) for marker, values in (scripts or {}).items()}
         self._script_index = 0
 
     @property
@@ -152,11 +157,30 @@ class FakeProvider:
         )
 
     def _next_content(self, system_text: str, last_content: str) -> str:
+        marker = next(
+            (
+                item
+                for item in (GENERATION_MARKER, REVIEW_MARKER, INTERVIEW_MARKER)
+                if item in system_text
+            ),
+            "",
+        )
+        scenario = self._scripts.get(marker)
+        if scenario:
+            content = scenario[self._script_index % len(scenario)]
+            self._script_index += 1
+            return content
         if self._script is not None and self._script:
             content = self._script[self._script_index % len(self._script)]
             self._script_index += 1
             return content
-        if INTERVIEW_MARKER in system_text:
+        if marker == GENERATION_MARKER:
+            self._script_index += 1
+            return _default_generation(last_content)
+        if marker == REVIEW_MARKER:
+            self._script_index += 1
+            return _default_review(last_content)
+        if marker == INTERVIEW_MARKER:
             index = min(self._script_index, len(DEFAULT_INTERVIEW_SCRIPT) - 1)
             self._script_index += 1
             return DEFAULT_INTERVIEW_SCRIPT[index]
@@ -168,3 +192,111 @@ class FakeProvider:
 
 def create_fake_provider(config: ProviderConfig) -> FakeProvider:
     return FakeProvider(config)
+
+
+def _extract(user_prompt: str, marker: str) -> str:
+    pattern = rf"<<<{marker}\n(.*?)\n{marker}>>>"
+    match = re.search(pattern, user_prompt, re.DOTALL)
+    return match.group(1) if match else ""
+
+
+def _default_generation(user_prompt: str) -> str:
+    raw = _extract(user_prompt, "SPECIFICATION")
+    try:
+        spec = json.loads(raw) if raw else {"items": []}
+    except json.JSONDecodeError:
+        spec = {"items": []}
+    items = [item for item in spec.get("items", []) if isinstance(item, dict)]
+    by_dimension: dict[str, list[dict[str, object]]] = {}
+    for item in items:
+        if item.get("status") != "confirmed":
+            continue
+        by_dimension.setdefault(str(item.get("dimension", "general")), []).append(item)
+    sections: list[dict[str, object]] = []
+
+    def add(key: str, title: str, dimensions: tuple[str, ...], text: str) -> None:
+        selected = [item for dimension in dimensions for item in by_dimension.get(dimension, [])]
+        if not selected:
+            return
+        sections.append(
+            {
+                "key": key,
+                "title": title,
+                "content": text + " ".join(str(item.get("statement", "")) for item in selected),
+                "item_ids": [str(item["id"]) for item in selected],
+            }
+        )
+
+    all_ids = [str(item["id"]) for item in items if "id" in item]
+    add(
+        "role",
+        "Rol",
+        ("objective",),
+        "Actúa como un asistente experto orientado al siguiente objetivo: ",
+    )
+    add("context", "Contexto", ("audience",), "Trabaja para este contexto: ")
+    add("objective", "Objetivo", ("objective",), "Objetivo: ")
+    add("inputs", "Entradas", ("inputs",), "Entradas disponibles: ")
+    add(
+        "instructions",
+        "Instrucciones",
+        ("objective", "constraints"),
+        "Sigue estas instrucciones: ",
+    )
+    add("output_format", "Formato de salida", ("outputs",), "Devuelve: ")
+    add("constraints", "Restricciones", ("constraints",), "Respeta: ")
+    add("quality_criteria", "Criterios de calidad", ("quality",), "Comprueba: ")
+    add("examples", "Ejemplos", ("examples",), "Ejemplos de referencia: ")
+    if not sections:
+        sections.append(
+            {
+                "key": "role",
+                "title": "Rol",
+                "content": "Actúa como un asistente útil.",
+                "item_ids": all_ids[:1],
+            }
+        )
+    return json.dumps(
+        {
+            "title": "Prompt generado",
+            "sections": sections,
+            "variables": [],
+        },
+        ensure_ascii=False,
+    )
+
+
+def _default_review(user_prompt: str) -> str:
+    raw = _extract(user_prompt, "PROMPT_SECTIONS")
+    try:
+        sections = json.loads(raw) if raw else []
+    except json.JSONDecodeError:
+        sections = []
+    target = next(
+        (section for section in sections if section.get("key") == "instructions"),
+        sections[0] if sections else None,
+    )
+    if not isinstance(target, dict):
+        return json.dumps({"findings": []})
+    content = str(target.get("content", "")).strip()
+    if not content:
+        return json.dumps({"findings": []})
+    excerpt = content.splitlines()[0][:300]
+    return json.dumps(
+        {
+            "findings": [
+                {
+                    "category": "weak_instruction",
+                    "severity": "warning",
+                    "section": str(target.get("key", "instructions")),
+                    "excerpt": excerpt,
+                    "justification": (
+                        "La instrucción puede concretarse con un criterio verificable."
+                    ),
+                    "proposed_text": excerpt
+                    + " Añade un criterio verificable para comprobar el resultado.",
+                }
+            ]
+        },
+        ensure_ascii=False,
+    )

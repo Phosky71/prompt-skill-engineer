@@ -35,7 +35,11 @@ El archivo `.env` está en `.gitignore`. No guardes secretos reales en `pse.toml
 | `PSE_INTERVIEW_LANGUAGE` | `interview_language` | `es` | Idioma de las plantillas (`es`, `en`, etc.) |
 | `PSE_INTERVIEW_HISTORY_LIMIT` | `interview_history_limit` | `8` | Turnos previos incluidos en el contexto (2–50) |
 | `PSE_INTERVIEW_MAX_REPAIR_ATTEMPTS` | `interview_max_repair_attempts` | `1` | Reintentos de reparación por turno (0–3) |
-| `PSE_INTERVIEW_MAX_CRITICAL_PENDING` | `interview_max_critical_pending` | `0` | Pendientes críticos tolerados para cerrar (0–20) |
+| `PSE_INTERVIEW_MAX_CRITICAL_PENDING` | `interview_max_critical_pending` | `0` | Pendientes críticos tolerados para cerrar (0-20) |
+| `PSE_PROMPT_MAX_CHARS` | `prompt_max_chars` | `60000` | Longitud máxima del prompt (1.000-200.000) |
+| `PSE_PROMPT_MAX_SECTION_CHARS` | `prompt_max_section_chars` | `8000` | Longitud máxima por sección (200-50.000) |
+| `PSE_PROMPT_MAX_REPAIR_ATTEMPTS` | `prompt_max_repair_attempts` | `1` | Reparaciones de salida del prompt (0-3) |
+| `PSE_PROMPT_MAX_OPTIMIZATION_ITERATIONS` | `prompt_max_optimization_iterations` | `5` | Iteraciones de optimización por generación (1-20) |
 | `PSE_CONFIG_FILE` | — | `./pse.toml` si existe | Selecciona el TOML de configuración |
 
 Las rutas relativas se resuelven contra el directorio de trabajo. `~` se expande. El directorio de datos por defecto depende del sistema (`platformdirs`), por ejemplo `%LOCALAPPDATA%\Operia\pse` en Windows o `~/.local/share/pse` en Linux; no se asume una ruta absoluta concreta en el código.
@@ -56,6 +60,10 @@ interview_language = "es"
 interview_history_limit = 8
 interview_max_repair_attempts = 1
 interview_max_critical_pending = 0
+prompt_max_chars = 60000
+prompt_max_section_chars = 8000
+prompt_max_repair_attempts = 1
+prompt_max_optimization_iterations = 5
 # No pongas ai_api_key aquí. Usa PSE_AI_API_KEY en el entorno o .env.
 ```
 
@@ -82,11 +90,15 @@ $env:PSE_AI_API_KEY = "<clave>"
 pse
 ```
 
-El proveedor se construye al arrancar para la entrevista, pero **no se envía ninguna petición** hasta que el usuario inicia o responde una entrevista. `fake` es el valor por defecto para que el flujo completo sea local y determinista. Si `PSE_AI_PROVIDER=reflection` y falta la clave, el arranque de la TUI sigue funcionando y Prompt Engineering muestra que el proveedor no está disponible. Consulta [`REFLECTION_BEAM.md`](REFLECTION_BEAM.md).
+El proveedor se construye al arrancar para la entrevista y el prompt, pero **no se envía ninguna petición** hasta que el usuario inicia una entrevista o genera/revisa un prompt. `fake` es el valor por defecto para que el flujo completo sea local y determinista. Si `PSE_AI_PROVIDER=reflection` y falta la clave, el arranque de la TUI sigue funcionando y las pantallas de entrevista/prompt muestran que el proveedor no está disponible. Consulta [`REFLECTION_BEAM.md`](REFLECTION_BEAM.md).
 
 ## Entrevista
 
 `PSE_INTERVIEW_LANGUAGE` se sustituye en las plantillas versionadas de `application/interview/prompts/`. `PSE_INTERVIEW_HISTORY_LIMIT` acota los turnos previos enviados al proveedor; la especificación completa siempre se incluye para que el contexto sea coherente. Los reintentos de reparación solo cubren JSON inválido o propuestas rechazadas por las reglas de la aplicación, nunca reintentos de red.
+
+## Generación y optimización de prompts
+
+`PSE_PROMPT_MAX_CHARS` y `PSE_PROMPT_MAX_SECTION_CHARS` alimentan el linter determinista. `PSE_PROMPT_MAX_REPAIR_ATTEMPTS` limita los reintentos ante JSON inválido o propuestas que incumplen las reglas. `PSE_PROMPT_MAX_OPTIMIZATION_ITERATIONS` impide bucles de optimización por generación. Los valores se validan al arrancar. Detalle en [`PROMPT_GENERATION.md`](PROMPT_GENERATION.md).
 
 El cierre por suficiencia lo decide la aplicación con cobertura de dimensiones obligatorias, contradicciones abiertas y pendientes críticos; la sugerencia del modelo no lo fuerza. Detalle en [`INTERVIEW_ENGINE.md`](INTERVIEW_ENGINE.md).
 
@@ -104,6 +116,7 @@ El cierre por suficiencia lo decide la aplicación con cobertura de dimensiones 
 | SQLite | `database_path` (por defecto `<data_dir>/pse.sqlite3`) |
 | Artefactos | `artifacts_dir` (archivos normales) |
 | Logs | `logs_dir/pse.log` y rotaciones |
+| Exportaciones por defecto | `<data_dir>/exports/prompt-<session_id>.md` si no se indica ruta |
 | Credenciales | Solo entorno/.env, nunca SQLite |
 
 Los archivos `.sqlite3`, `.db`, `.env`, `workspace/`, `pse.toml` y los entornos `.venv*` están excluidos por `.gitignore`.

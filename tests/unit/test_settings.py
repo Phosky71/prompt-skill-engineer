@@ -182,3 +182,25 @@ def test_invalid_interview_settings_fail_closed() -> None:
         Settings(_env_file=None, interview_history_limit=1)
     with pytest.raises(ValidationError):
         Settings(_env_file=None, interview_max_repair_attempts=4)
+
+
+def test_prompt_settings_environment_and_validation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("PSE_PROMPT_MAX_CHARS", "12000")
+    monkeypatch.setenv("PSE_PROMPT_MAX_SECTION_CHARS", "3000")
+    monkeypatch.setenv("PSE_PROMPT_MAX_REPAIR_ATTEMPTS", "2")
+    monkeypatch.setenv("PSE_PROMPT_MAX_OPTIMIZATION_ITERATIONS", "7")
+    settings = Settings(_env_file=None)
+    assert settings.prompt_max_chars == 12000
+    assert settings.prompt_max_section_chars == 3000
+    assert settings.prompt_max_repair_attempts == 2
+    assert settings.prompt_max_optimization_iterations == 7
+    summary = dict(settings.public_summary())
+    assert summary["Máximo de prompt (caracteres)"] == "12000"
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, prompt_max_chars=999)
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, prompt_max_section_chars=100)
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, prompt_max_optimization_iterations=0)

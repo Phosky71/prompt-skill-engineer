@@ -2,23 +2,27 @@
 
 ## Fases funcionales futuras
 
-Todo lo que sigue está fuera de la Fase 3 y no debe implementarse de forma anticipada. Ver `ROADMAP.md`.
+Todo lo que sigue está fuera de la Fase 4 y no debe implementarse de forma anticipada. Ver `ROADMAP.md`.
 
-- Prompt Architect final: brief, análisis de ambigüedades, generación, revisión y exportación del prompt.
 - Skill Architect: perfiles de formato, creación y validación.
 - Skill Optimizer: importación, análisis estático, hallazgos y propuestas con diff.
 - Skill Suite Architect: manifiesto, dependencias, contratos, impacto y validación conjunta.
 - Project Knowledge e History avanzado: conocimiento por proyecto, comparación y trazabilidad.
 - Secciones de la TUI correspondientes a esos módulos: siguen mostrando `PendingScreen`.
 
+## Fase 4: pendientes de producto/UI
+
+- Edición libre del prompt desde la TUI; solo se adopta una edición externa como versión nueva.
+- Diálogo interactivo de confirmación de sobrescritura en exportación; la API exige `overwrite=True` y la UI reporta el conflicto.
+- Revisión semántica más profunda que las reglas deterministas y los hallazgos del proveedor.
+- Gestión de propuestas por lotes selectivos; actualmente se aceptan/rechazan todas o una seleccionada.
+- Verificación real con Reflection Beam: no hay clave en el entorno, por lo que generación y revisión quedan **no verificadas en vivo**.
+
 ## Fase 3: pendientes de producto/UI
 
-- Generación y revisión del prompt final a partir de la especificación; la Fase 3 termina deliberadamente en la especificación.
 - Edición manual de ítems y confirmación/rechazo individual desde la UI; la capa de aplicación ya acepta `item_ids` en confirm/reject.
 - Gestión y archivado de entrevistas desde la UI (renombrar, borrar, duplicar).
-- Verificación real con Reflection Beam: no hay clave en el entorno, por lo que la integración queda **no verificada en vivo**.
-- El guion por defecto del proveedor `fake` tiene tres respuestas y repite la última al agotarse; es una ayuda de test/demostración, no un entrevistador real.
-- `list_interviews` filtra sesiones de entrevista después de paginar `sessions`; con sesiones no-entrevista el total mostrado podría incluir sesiones ajenas. La UI actual solo crea sesiones de entrevista.
+- El guion por defecto del proveedor `fake` para entrevista sigue siendo fijo; es una ayuda de test/demostración, no un entrevistador real.
 
 ## Fase 2: pendientes de producto/UI
 
@@ -58,8 +62,7 @@ Detalle y fuentes en `REFLECTION_BEAM.md`.
 | Sin empaquetado/distribución | Solo instalación editable/uv | Decidir pipx/uv/ejecutable. |
 | Sin tests de terminal físico | El pilot headless no cubre ANSI/terminfo real | Smoke manual en terminales objetivo. |
 | Sin consentimiento de envío de contexto | La entrevista envía un contexto acotado al proveedor configurado | Añadir visualización del contexto exacto y confirmación explícita antes de conectar proveedores reales. |
-| Proveedor fake con guion fijo | La demo se estanca si se alarga | Mantenerlo como herramienta de tests; usar un proveedor real para entrevistas largas. |
-| `application/interview/engine.py` concentra orquestación, validación y Markdown (~1.100 líneas) | Coste de mantenimiento en la siguiente fase | Extraer validación/prompt/markdown a módulos cuando se añada la generación final del prompt. |
+| Proveedor fake con guion fijo para entrevista | La demo se estanca si se alarga | Mantenerlo como herramienta de tests; la generación/revisión usan respuestas derivadas de la especificación y guiones por escenario. |
 | `uv.lock` generado con uv 0.13.14 | Versiones futuras de uv podrían requerir regenerarlo | Mantener `uv lock --check` en CI. |
 
 ## Criterio

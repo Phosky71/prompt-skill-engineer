@@ -74,7 +74,7 @@ Textual 1.x enruta las excepciones no controladas a `App._handle_exception`, que
 
 **Estado:** Aceptada.
 
-No se implementan la generación del prompt final, optimización, suites ni migración/importación. Se conserva el nombre `interface/` del scaffold en lugar de introducir `ui/`. La "Fase 1: cimentación técnica" del contrato corresponde a "Phase 0 — Repository foundation"; la Fase 2 del contrato añade consolidación y almacén versionado; la Fase 3 añade el motor de entrevista y Prompt Engineering. La generación final y el resto de módulos siguen pendientes.
+No se implementan skills, optimización de skills, suites ni migración/importación. Se conserva el nombre `interface/` del scaffold en lugar de introducir `ui/`. La "Fase 1: cimentación técnica" del contrato corresponde a "Phase 0 — Repository foundation"; la Fase 2 añade almacén versionado; la Fase 3 el motor de entrevista; la Fase 4 la generación, revisión y optimización de prompts. Skill Architect y siguientes siguen pendientes.
 
 ## ADR-013: Actualización, borrado y paginación
 
@@ -142,13 +142,42 @@ Los prompts del sistema y de turno viven como recursos del paquete (`prompts/sys
 
 El proveedor fake incluye un guion determinista de tres respuestas para tests y demostración; no pretende simular un modelo real.
 
+## ADR-022: División del motor de entrevista en módulos cohesivos
+
+**Estado:** Aceptada.
+
+`application/interview/engine.py` queda como fachada de `InterviewService`; la construcción y helpers están en `base.py`, la validación semántica en `validation.py`, el renderizado en `prompting.py`, el Markdown en `markdown.py`, los turnos en `turn_operations.py` y las transiciones en `state_operations.py`. Ningún módulo supera ~310 líneas. La API pública y el comportamiento se conservan; los tests existentes pasan sin cambios de contrato.
+
+**Alternativa descartada:** dejar el archivo monolítico y añadir la generación de prompts en el mismo módulo. Habría superado las 1.500 líneas y mezclado dos flujos.
+
+## ADR-023: Generación desde una especificación cerrada con contrato estructurado
+
+**Estado:** Aceptada.
+
+La generación exige una sesión completada y, si la suficiencia es falsa, un cierre explícito con pendientes. El modelo devuelve secciones con `item_ids`; la aplicación valida claves, obligatoriedad según dimensiones confirmadas, referencias, pendientes y cobertura. La plantilla y sus secciones son datos versionados. La traza se guarda en SQLite, no se incrusta en el Markdown.
+
+**Alternativa descartada:** generar un prompt libre en Markdown sin contrato. No permitiría validar cobertura, reparar errores ni auditar la trazabilidad.
+
+## ADR-024: Linter determinista conservador y revisión IA separada
+
+**Estado:** Aceptada.
+
+El linter cubre estructura, longitudes, marcadores, variables, duplicación, contradicciones simples, seguridad y cobertura. No pretende sustituir la revisión semántica. La revisión IA devuelve hallazgos con ubicación exacta; los que referencian secciones o fragmentos inexistentes se descartan y se informa del descarte. Ambos se combinan con `source` por hallazgo.
+
+**Alternativa descartada:** usar solo el modelo para decidir si el prompt es válido. Habría hecho el resultado no reproducible y difícil de auditar.
+
+## ADR-025: Optimización como propuestas con aplicación atómica y reconciliación
+
+**Estado:** Aceptada.
+
+Cada propuesta conserva texto original, propuesto, justificación y hallazgos. Solo se aplican propuestas aceptadas; se exige que el original aparezca una vez y no haya solapamientos. Antes de publicar la versión se registra una iteración `pending` con el hash esperado; tras el commit de `ArtifactStore` se marca aplicada. Al arrancar, una iteración pendiente se completa si el hash coincide o se marca fallida. La edición manual se adopta como nueva versión, nunca se sobrescribe.
+
 ## Decisiones abiertas
 
 - Verificación real de Reflection con una cuenta: modelo disponible, cuotas, retención y comportamiento multi-turno.
 - Estrategia de streaming, tools, structured outputs nativos y reintentos de red.
 - Perfiles de formato de skills y compatibilidad de importación.
-- Generación y revisión del prompt final a partir de la especificación.
-- Edición manual de la especificación desde la UI y confirmación ítem a ítem.
+- Edición manual de la especificación/prompt desde la UI y confirmación ítem a ítem.
 - Contratos y validación de suites.
 - Integración Git, snapshots y comparación de versiones.
 - Empaquetado/distribución (pipx, uv tool, ejecutable).

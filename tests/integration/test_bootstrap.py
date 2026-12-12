@@ -23,7 +23,7 @@ async def test_startup_initialises_logging_database_and_repositories(
 ) -> None:
     context = await startup(settings)
     try:
-        assert context.schema_version == 3
+        assert context.schema_version == 4
         assert context.log_path.exists()
         assert context.database.is_closed is False
         assert context.repositories.projects is not None
@@ -33,6 +33,10 @@ async def test_startup_initialises_logging_database_and_repositories(
         assert context.interview_service is not None
         assert context.interview_model is not None
         assert context.interview_model_error is None
+        assert context.prompt_repositories.generations is not None
+        assert context.prompt_service is not None
+        assert context.prompt_model is not None
+        assert context.prompt_model_error is None
         assert context.reconcile_report.removed_pending == 0
         assert settings.data_dir.is_dir()
     finally:
@@ -94,3 +98,19 @@ def test_create_reflection_provider_requires_key(settings_factory: SettingsFacto
     settings = settings_factory(ai_provider="reflection")
     with pytest.raises(ProviderConfigurationError, match="PSE_AI_API_KEY"):
         create_provider(settings)
+
+
+def test_create_prompt_model_returns_fake_adapter(settings_factory: SettingsFactory) -> None:
+    from pse.bootstrap import create_prompt_model
+
+    model = create_prompt_model(settings_factory())
+    assert model.provider_id == "fake"
+
+
+def test_create_prompt_model_rejects_missing_reflection_key(
+    settings_factory: SettingsFactory,
+) -> None:
+    from pse.bootstrap import create_prompt_model
+
+    with pytest.raises(ProviderConfigurationError, match="PSE_AI_API_KEY"):
+        create_prompt_model(settings_factory(ai_provider="reflection"))
