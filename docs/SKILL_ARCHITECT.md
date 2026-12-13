@@ -156,9 +156,11 @@ Las migraciones 1–4 no se modifican. El manifiesto canónico se guarda en
 
 ## Estado de la fase
 
-Implementado y probado con proveedor fake determinista, sin red por defecto.
+Skill Architect está implementado y probado con proveedor fake determinista,
+sin red por defecto. Skill Optimization se implementó en la Fase 6 sobre una
+copia importada; consulta [`SKILL_OPTIMIZER.md`](SKILL_OPTIMIZER.md).
+
 La verificación con Reflection Beam real queda pendiente de una clave
 `PSE_AI_API_KEY`/`REFLECTION_API_KEY`; no bloquea el flujo local.
 
-Pendientes de fases posteriores: Skill Optimization, Skill Suite y Project
-Knowledge.
+Pendientes de fases posteriores: Skill Suite y Project Knowledge.

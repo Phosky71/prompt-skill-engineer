@@ -8,8 +8,9 @@ El contrato de ejecución denomina **Fase 1 — cimentación técnica** a la bas
 - **Fase 2 del contrato** = "Phase 0.5 — Artifact store and consolidation". **Completada.**
 - **Fase 3 del contrato** = "Phase 1 - Persistent interview engine". **Completada.**
 - **Fase 4 del contrato** = generación, revisión y optimización de prompts. **Completada.**
-- **Fase 5 del contrato** = "Phase 3 — Skill Architect". **Completada.**
-- **Phase 4** y siguientes = fases funcionales posteriores. **Pendientes.**
+- **Fase 5 del contrato** = "Phase 3 - Skill Architect". **Completada.**
+- **Fase 6 del contrato** = "Phase 4 - Import and Skill Optimizer". **Completada.**
+- **Phase 5** y siguientes = fases funcionales posteriores. **Pendientes.**
 
 ## Phase 0 — Repository foundation — COMPLETADA
 
@@ -96,6 +97,20 @@ Criterios de aceptación verificados en `docs/QUALITY_GATES.md` y en el informe 
 - [x] `fake` determinista para entrevista/generación/revisión de skills y escenarios de referencia.
 - [x] Documentación de formato, arquitectura de skill, configuración, decisiones, pendientes y calidad.
 
+## Fase 6 del contrato - Skill Optimizer - COMPLETADA
+
+- [x] Importación segura de directorios y `SKILL.md` suelto, con informe, límites, hashes y sin seguir symlinks.
+- [x] Copia compuesta versionada, inmutable en v1, con detección de duplicados y reimportación sin sobrescritura.
+- [x] Sesiones `role=skill_optimization` y migración 6 desde el esquema 5 con datos.
+- [x] Análisis determinista ampliado: estructura, ambigüedad, contradicción, redundancia, responsabilidades, dependencias y seguridad.
+- [x] Análisis IA validado, reparación acotada, descarte de ubicaciones falsas, deduplicación y defensa contra inyección.
+- [x] Propuestas con diff, categoría, impacto, riesgo, obsolescencia, solapamiento y garantías de preservación.
+- [x] Aplicación atómica como versión nueva, revalidación con confirmación de regresión y comparación con el original.
+- [x] Exportación segura con confirmación reforzada para el directorio original y verificación de ida y vuelta.
+- [x] Recuperación de importaciones, análisis e iteraciones interrumpidas.
+- [x] TUI completa de Skill Optimization, filtros y smoke headless; Suite y Project Knowledge siguen pendientes.
+- [x] Corpus de cinco skills defectuosas, pruebas adversarias y documentación.
+
 ## Phase 3 — Skill Architect
 
 - [x] Perfil de formato de skill y salida portable.
@@ -104,10 +119,11 @@ Criterios de aceptación verificados en `docs/QUALITY_GATES.md` y en el informe 
 
 ## Phase 4 — Import and Skill Optimizer
 
-- [ ] Importación individual y de directorios/ZIP.
-- [ ] Análisis estructural estático.
-- [ ] Hallazgos con evidencia y severidad.
-- [ ] Propuesta de parche/diff, aprobación y rollback.
+- [x] Importación individual de directorio y de `SKILL.md` suelto.
+- [x] Análisis estructural estático y asistido por IA.
+- [x] Hallazgos con evidencia, severidad y ubicación.
+- [x] Propuesta de parche/diff, aprobación, aplicación atómica y comparación.
+- [ ] Importación de ZIP/URL (fuera de alcance de la Fase 6).
 
 ## Phase 5 — Skill Suite Architect
 

@@ -4,6 +4,44 @@ Todos los cambios relevantes del proyecto se documentan aquí. El formato sigue 
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-12
+
+### Añadido
+
+- Skill Optimizer: importación segura de directorios y `SKILL.md` suelto, con informe, límites, hashes y sin seguir symlinks.
+- Copia compuesta versionada e inmutable en v1, detección de duplicados/cambios y reimportación sin sobrescritura.
+- Migración 6: `sessions.role`, `skill_imports`, `skill_analyses` y metadatos de preservación en propuestas.
+- Análisis determinista ampliado: estructura, ambigüedad, contradicciones, redundancia, responsabilidades, dependencias y seguridad.
+- Análisis IA validado con descarte de ubicaciones falsas, reparación acotada, deduplicación y defensa contra inyección.
+- Propuestas con categoría, impacto, riesgo, obsolescencia, solapamiento y confirmación explícita de alto impacto.
+- Aplicación atómica como versión nueva, revalidación con confirmación de regresión y comparación con el original.
+- Exportación con confirmación reforzada del directorio de origen y verificación de ida y vuelta.
+- Recuperación de importaciones y análisis interrumpidos.
+- TUI de Skill Optimization: lista, importador con vista previa, workspace, filtros, propuestas, comparación y exportación.
+- Corpus de cinco skills defectuosas, pruebas adversarias y escenarios de importación.
+
+### Cambiado
+
+- Versión del proyecto a 0.6.0.
+- Skill Optimization deja de ser una sección pendiente.
+- El frontmatter de skills se documenta según la verificación de OpenCode: opcional, con ID derivado de la ruta.
+- El workspace de Prompt y Skill Creation reutiliza componentes de presentación compartidos.
+
+### Seguridad
+
+- El contenido importado se trata como datos y nunca se ejecuta; test de arquitectura ampliado.
+- Los secretos se enmascaran en UI, logs, hallazgos y contexto enviado al proveedor.
+- Exportar al directorio original exige confirmación explícita.
+- Las propuestas que debilitan seguridad o cambian metadatos protegidos requieren confirmación.
+
+### Pruebas
+
+- 355 tests pasados en Python 3.11, 3.12, 3.13 y 3.14.
+- Cobertura del 95 %.
+- `ruff`, `ruff format` y `mypy --strict` en verde.
+- Migración 6 desde el esquema 5 con datos, corpus de skills, adversariales y smoke headless de Skill Optimization.
+- Reflection Beam real: no verificado por ausencia de clave.
+
 ## [0.5.0] - 2026-12-12
 
 ### Añadido

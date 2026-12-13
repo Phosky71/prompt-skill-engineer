@@ -9,7 +9,7 @@ Monolito modular local-first con arquitectura de puertos y adaptadores. UI, caso
 | Capa | Responsabilidad | Dependencias permitidas |
 |---|---|---|
 | `domain/` | Entidades, invariantes, enums, errores, rutas puras, redacción, dimensiones y reglas de suficiencia | Biblioteca estándar y Pydantic |
-| `application/` | Puertos, paginación, `ArtifactStore`, recuperación de sesiones, motor de entrevista y generación/revisión/optimización de prompts | `domain` |
+| `application/` | Puertos, paginación, `ArtifactStore`, recuperación de sesiones, entrevista, prompts, skills y optimización de skills importadas | `domain` |
 | `intelligence/` | Contratos neutrales de IA, registro, adaptadores y puentes `InterviewModel`/`PromptModel` | `domain`, Pydantic, httpx en el adaptador |
 | `infrastructure/` | Configuración, logging, SQLite, migraciones y repositorios | `domain`, `application`, `intelligence` cuando corresponda |
 | `interface/` | Textual, pantallas, CLI y contenedor del hook de errores | Textual, `bootstrap`, dominio |
@@ -32,14 +32,14 @@ Reglas verificadas en `tests/test_architecture.py`:
    - crea directorios;
    - configura logging;
    - abre SQLite con `foreign_keys=ON`, WAL, `synchronous=FULL`, `busy_timeout=5000`;
-   - aplica migraciones hasta el esquema 5;
+   - aplica migraciones hasta el esquema 6;
    - construye repositorios;
    - crea `ArtifactStore` y ejecuta `reconcile()`;
    - crea `SessionRecoveryService`;
    - construye los modelos de entrevista y prompt sobre el proveedor configurado (sin hacer peticiones);
-   - crea `InterviewService`, `PromptService` y `SkillArchitectService`, y ejecuta la reconciliación de prompts y skills;
+   - crea `InterviewService`, `PromptService`, `SkillArchitectService` y `SkillOptimizerService`, y ejecuta la reconciliación de prompts, skills e importaciones;
    - devuelve `ApplicationContext`.
-4. La pantalla `MainMenuScreen` muestra las siete secciones; Prompt Engineering, Skill Creation, History & Versions y Settings son funcionales.
+4. La pantalla `MainMenuScreen` muestra las siete secciones; Prompt Engineering, Skill Creation, Skill Optimization, History & Versions y Settings son funcionales.
 5. `PSEApp.on_unmount` cierra la conexión SQLite y ambos modelos de proveedor.
 
 Si la inicialización falla, la TUI muestra `ErrorScreen` con un mensaje seguro y la ruta del log. Nunca se muestra un traceback en pantalla. El hook privado de Textual está encapsulado y tiene un test de contrato que falla explícitamente si cambia la API; si desaparece en runtime, se registra el problema y se usa el cierre por defecto de Textual como degradación.
@@ -54,13 +54,13 @@ El logger `pse` escribe en `logs_dir/pse.log` con rotación de 1 MB y 5 copias. 
 
 SQLite guarda metadatos y referencias. Los artefactos son archivos normales bajo `artifacts_dir`, con snapshots internos inmutables. Detalle en [`ARTIFACT_STORE.md`](ARTIFACT_STORE.md).
 
-Esquema vigente (migración 4):
+Esquema vigente (migración 6):
 
 | Tabla | Contenido |
 |---|---|
 | `schema_migrations` | Control de versiones del esquema |
 | `projects` | Proyecto: id, nombre, descripción, timestamps |
-| `sessions` | Sesión: proyecto, título, estado, timestamps |
+| `sessions` | Sesión: proyecto, título, `kind`, `role`, estado, timestamps |
 | `artifacts` | Proyecto, sesión opcional, tipo, título, ruta canónica, `current_version` |
 | `artifact_versions` | Número, ruta de snapshot, SHA-256, tamaño, autor, origen, motivo, fecha |
 | `session_specifications` | Sesión, `SpecificationState` en JSON, actualización |
@@ -72,6 +72,8 @@ Esquema vigente (migración 4):
 | `prompt_reviews` | Informe combinado determinista/IA en JSON |
 | `prompt_proposals` | Cambio propuesto, justificación, hallazgos y estado |
 | `prompt_iterations` | Iteración de optimización, propuestas aplicadas y hash esperado |
+| `skill_imports` | Importación: sesión, generación, artefacto, origen, hash e informe |
+| `skill_analyses` | Ejecución de análisis, proveedor/modelo, tokens e informe |
 
 Reglas:
 
@@ -84,7 +86,7 @@ Reglas:
 
 ### Migraciones
 
-`infrastructure/database/migrations.py` contiene una tupla ordenada. Las migraciones 1, 2 y 3 **no se modifican**. La migración 4 añade las tablas de generación, informes, propuestas e iteraciones. `apply_migrations`:
+`infrastructure/database/migrations.py` contiene una tupla ordenada. Las migraciones 1, 2 y 3 **no se modifican**. La migración 4 añade las tablas de generación, informes, propuestas e iteraciones; la 5 las de Skill Architect y `sessions.kind`; la 6 `sessions.role`, importaciones, análisis y columnas de preservación en propuestas. `apply_migrations`:
 
 1. Abre `BEGIN IMMEDIATE`.
 2. Crea/lee `schema_migrations`.
@@ -92,13 +94,13 @@ Reglas:
 4. Ejecuta cada migración y registra su fila en la misma transacción.
 5. Hace commit; cualquier fallo revierte todo.
 
-Tests cubren base vacía, repetición idempotente, rollback, huecos, esquema futuro y migración desde bases con datos de Fase 1, Fase 2 y Fase 3.
+Tests cubren base vacía, repetición idempotente, rollback, huecos, esquema futuro y migración desde bases con datos de Fase 1 a Fase 5.
 
 ## Modelo de dominio
 
-Modelos Pydantic inmutables, `extra="forbid"`, timestamps UTC y UUID4. Están en [`DOMAIN_MODEL.md`](DOMAIN_MODEL.md). En Fase 2 se añaden `ArtifactVersion.size_bytes/author/origin` y `SessionSpecification`; en Fase 3 las entidades de entrevista; en Fase 4 las entidades de generación, informe, propuesta e iteración (`domain/prompt.py`); en Fase 5 `SessionKind` y las entidades de skill (`domain/skill.py`).
+Modelos Pydantic inmutables, `extra="forbid"`, timestamps UTC y UUID4. Están en [`DOMAIN_MODEL.md`](DOMAIN_MODEL.md). En Fase 2 se añaden `ArtifactVersion.size_bytes/author/origin` y `SessionSpecification`; en Fase 3 las entidades de entrevista; en Fase 4 las entidades de generación, informe, propuesta e iteración (`domain/prompt.py`); en Fase 5 `SessionKind` y las entidades de skill (`domain/skill.py`); en Fase 6 `SessionRole`, importaciones, análisis y comparación (`domain/skill_optimizer.py`).
 
-El motor de entrevista se documenta en [`INTERVIEW_ENGINE.md`](INTERVIEW_ENGINE.md), el flujo de prompt en [`PROMPT_GENERATION.md`](PROMPT_GENERATION.md) y el flujo de skill en [`SKILL_ARCHITECT.md`](SKILL_ARCHITECT.md). Las suites y los análisis de impacto siguen sin modelarse.
+El motor de entrevista se documenta en [`INTERVIEW_ENGINE.md`](INTERVIEW_ENGINE.md), el flujo de prompt en [`PROMPT_GENERATION.md`](PROMPT_GENERATION.md), el flujo de skill en [`SKILL_ARCHITECT.md`](SKILL_ARCHITECT.md) y la optimización de skills importadas en [`SKILL_OPTIMIZER.md`](SKILL_OPTIMIZER.md). Las suites y los análisis de impacto siguen sin modelarse.
 
 ## Abstracción de proveedores
 
@@ -115,7 +117,8 @@ No hay frontend web ni servidor HTTP.
 ## Seguridad y privacidad
 
 - El contenido importado se trata como datos y nunca se ejecuta.
-- No se envía el proyecto completo a proveedores. La entrevista limita el contexto a idea, especificación, preguntas/contradicciones abiertas e historial acotado; la generación envía especificación y plantilla; la revisión envía especificación y prompt.
+- No se envía el proyecto completo a proveedores. La entrevista limita el contexto a idea, especificación, preguntas/contradicciones abiertas e historial acotado; la generación envía especificación y plantilla; la revisión envía especificación y prompt; el optimizador envía solo la skill importada, recortada y con secretos enmascarados.
 - Credenciales solo en entorno/`.env`; nunca en SQLite, logs o pantallas.
+- Los secretos se enmascaran en logs, UI y contexto enviado al proveedor; la copia importada local conserva el original para no perder identidad.
 - Las rutas de artefactos se resuelven dentro de la raíz y se rechazan symlinks que escapan.
 - Los archivos alterados externamente no se sobrescriben: se reportan como error de integridad.

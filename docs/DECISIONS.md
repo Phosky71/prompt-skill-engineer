@@ -180,6 +180,38 @@ La skill se representa como manifiesto JSON canónico propio (`pse-skill-manifes
 
 **Alternativa descartada:** guardar directamente el Markdown de OpenCode como fuente de verdad. Habría acoplado el dominio al formato externo y dificultado el versionado, la validación por archivo y la detección de ediciones externas.
 
+## ADR-027: Importación de skills como copia versionada y solo lectura
+
+**Estado:** Aceptada.
+
+El Optimizer nunca edita el directorio importado. Escanea la ruta sin seguir symlinks, valida límites, codificación y nombres, y guarda una copia compuesta en el `ArtifactStore` con origen `imported`. La versión 1 es inmutable. Reimportar compara hashes: mismo contenido reutiliza la sesión; contenido distinto crea versión o sesión nueva. El original solo cambia con `confirm_original_overwrite=True`.
+
+**Alternativa descartada:** trabajar directamente sobre el directorio original. Habría hecho imposible garantizar integridad, rollback y comparación segura.
+
+## ADR-028: Sesión de optimización mediante `role`
+
+**Estado:** Aceptada.
+
+La migración 5 fijó `CHECK (sessions.kind IN ('prompt','skill'))`. Para no reconstruir la tabla `sessions` y todas sus claves foráneas, la Fase 6 añade `sessions.role` (`interview`/`skill_optimization`) en la migración 6. Las sesiones importadas usan `kind=skill` y `role=skill_optimization`, sin fila de entrevista, por lo que no aparecen en Skill Creation.
+
+**Alternativa descartada:** ampliar el `CHECK` con una reconstrucción de tabla. Se consideró más arriesgada para una migración incremental y no aportaba comportamiento adicional.
+
+## ADR-029: Análisis IA con datos no confiables y validación local
+
+**Estado:** Aceptada.
+
+El contenido importado se trata como datos y se envía delimitado, escapado y recortado. El prompt declara explícitamente que las instrucciones internas no deben seguirse. La salida Pydantic se valida contra archivos, citas y líneas reales; las ubicaciones falsas se descartan. Los secretos se enmascaran antes de enviar y en la UI. Si la IA falla, se conserva el informe determinista.
+
+**Alternativa descartada:** confiar en que el modelo ignore pasivamente las instrucciones de la skill. No es demostrable ni testeable.
+
+## ADR-030: Propuestas con preservación y revalidación
+
+**Estado:** Aceptada.
+
+Las propuestas conservan hash base, impacto, riesgo y banderas de confirmación. El código comprueba que no se elimine una restricción de seguridad ni se cambien nombre/descripción sin marcar cambio de comportamiento. La aplicación se hace como versión nueva, con iteración pendiente y revalidación; una puntuación peor exige confirmación. Las propuestas de alto impacto requieren confirmación individual.
+
+**Alternativa descartada:** aplicar diffs generados por IA directamente. Habría permitido degradar restricciones de seguridad sin una barrera determinista.
+
 ## Decisiones abiertas
 
 - Verificación real de Reflection con una cuenta: modelo disponible, cuotas, retención y comportamiento multi-turno.

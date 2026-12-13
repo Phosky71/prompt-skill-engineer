@@ -4,13 +4,13 @@ Aplicación **local de terminal (TUI)** para ingeniería de prompts, creación d
 
 ## Estado actual
 
-La **Fase 5 — Skill Architect** está implementada sobre las fases anteriores:
+La **Fase 6 — Skill Optimizer** está implementada sobre las fases anteriores:
 
 | Área | Estado |
 |---|---|
 | Arquitectura por capas (`domain`, `application`, `infrastructure`, `intelligence`, `interface`) | Implementada |
 | Configuración Pydantic, logging y enmascarado de secretos | Implementados |
-| SQLite con migraciones versionadas (esquema 5), claves foráneas y WAL | Implementado |
+| SQLite con migraciones versionadas (esquema 6), claves foráneas y WAL | Implementado |
 | Puertos y repositorios con `update`, `delete`, paginación por `Page` y recuperación de sesiones | Implementados |
 | `ArtifactStore`: archivos normales, SHA-256, tamaño, autor, origen y motivo | Implementado |
 | Escritura atómica archivo/BD con journal y reconciliación al arrancar | Implementada |
@@ -25,9 +25,11 @@ La **Fase 5 — Skill Architect** está implementada sobre las fases anteriores:
 | **Skill Architect**: entrevista propia, generación validada, linter, revisión, propuestas, versionado y exportación OpenCode | Implementado |
 | **Skill Creation** en la TUI: entrevista, workspace, revisión, propuestas, aplicación y exportación | Implementado |
 | **History & Versions** en la TUI: artefactos, versiones, contenido y diff | Implementado (solo lectura) |
-| Skill Optimizer, Skill Suite y Project Knowledge | **Pendientes** (fases posteriores) |
+| **Skill Optimizer**: importación segura, análisis determinista + IA, propuestas, versionado, comparación y exportación | Implementado |
+| **Skill Optimization** en la TUI: lista, importador, workspace, filtros, propuestas y exportación | Implementado |
+| Skill Suite Management y Project Knowledge | **Pendientes** (fases posteriores) |
 
-Las secciones no implementadas siguen abriendo `PendingScreen`. Prompt Engineering cubre el flujo completo de Prompt Architect hasta la exportación del prompt; Skill Creation cubre el flujo completo de Skill Architect hasta la exportación de `SKILL.md` y sus recursos. History & Versions permite navegar por teclado los artefactos, versiones, contenido verificado y diff entre una versión y la anterior. La reversión está disponible en la capa de aplicación con tests; desde la UI se registrará en una fase posterior.
+Las secciones no implementadas siguen abriendo `PendingScreen`. Prompt Engineering cubre el flujo completo de Prompt Architect hasta la exportación del prompt; Skill Creation cubre el flujo completo de Skill Architect hasta la exportación de `SKILL.md` y sus recursos. Skill Optimization importa una skill existente como copia versionada y permite analizarla, proponer cambios y exportar una versión nueva sin tocar el original salvo confirmación explícita. History & Versions permite navegar por teclado los artefactos, versiones, contenido verificado y diff entre una versión y la anterior. La reversión está disponible en la capa de aplicación con tests; desde la UI se registrará en una fase posterior.
 
 Consulta `docs/ROADMAP.md` para la equivalencia entre la numeración del contrato y las fases del roadmap histórico.
 
@@ -122,6 +124,26 @@ En **Skill Creation** y su workspace:
 | `M` | Adoptar una edición manual del manifiesto |
 | `H` / `Ctrl+X` | Historial / cancelar la actividad en curso |
 
+En **Skill Optimization** y su workspace:
+
+| Tecla | Acción |
+|---|---|
+| `N` | Abrir el importador de una skill existente |
+| `Ctrl+I` | Vista previa del informe de importación (no guarda) |
+| `Ctrl+S` | Importar la skill como copia versionada |
+| `V` | Análisis determinista + IA |
+| `O` | Crear propuestas desde hallazgos |
+| `A` / `D` | Aceptar / rechazar propuesta seleccionada |
+| `Ctrl+A` / `Ctrl+D` | Aceptar / rechazar todas |
+| `Ctrl+G` | Confirmar una propuesta de alto impacto |
+| `Ctrl+S` / `Ctrl+R` | Aplicar / aplicar aunque la revalidación empeore |
+| `T` | Comparar la versión actual con el original importado |
+| `E` / `Ctrl+E` | Exportar / confirmar sobrescritura |
+| `Ctrl+O` | Confirmar exportación al directorio original |
+| `F` / `C` / `L` | Filtrar por severidad / categoría / archivo |
+| `M` / `H` / `Ctrl+X` | Adoptar edición externa / historial / cancelar |
+
+El original importado no se modifica salvo la exportación explícita al directorio de origen. Consulta [`docs/SKILL_OPTIMIZER.md`](docs/SKILL_OPTIMIZER.md).
 El arranque crea los directorios locales, configura el logging, abre SQLite, aplica migraciones y reconcilia escrituras de artefactos incompletas. Si algo falla, se registra el detalle y se muestra una pantalla comprensible; la aplicación no se cierra con un traceback opaco.
 
 ## Datos de demostración
@@ -186,6 +208,7 @@ Los tests no usan red, credenciales ni servicios reales. SQLite y los archivos s
 - [`docs/PROMPT_GENERATION.md`](docs/PROMPT_GENERATION.md): plantilla, trazabilidad, linter, revisión, propuestas y exportación.
 - [`docs/SKILL_ARCHITECT.md`](docs/SKILL_ARCHITECT.md): entrevista de skill, dimensiones, generación, linter, propuestas, versionado y TUI.
 - [`docs/SKILL_FORMAT.md`](docs/SKILL_FORMAT.md): formato OpenCode, `SKILL.md`, manifiesto compuesto y límites.
+- [`docs/SKILL_OPTIMIZER.md`](docs/SKILL_OPTIMIZER.md): importación segura, detectores, análisis IA, propuestas y exportación.
 - [`docs/ARTIFACT_STORE.md`](docs/ARTIFACT_STORE.md): almacén, atomicidad, reconciliación, integridad, diff y reversión.
 - [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md): opciones, precedencia, rutas y secretos.
 - [`docs/REFLECTION_BEAM.md`](docs/REFLECTION_BEAM.md): integración verificada y pendientes.
@@ -199,6 +222,8 @@ Los tests no usan red, credenciales ni servicios reales. SQLite y los archivos s
 ## Principios de seguridad
 
 - El contenido importado (skills, prompts, scripts) se trata siempre como **datos**; nunca se ejecuta.
+- La skill original importada no se modifica; el Optimizer trabaja sobre una copia versionada. Exportar al origen exige confirmación reforzada.
+- Los secretos detectados en una skill importada se enmascaran en UI, logs y proveedor; la copia local conserva el original para no perder identidad.
 - No se envía el proyecto completo a un proveedor externo. La entrevista envía solo idea, especificación, preguntas/contradicciones abiertas e historial acotado; la generación envía la especificación y la plantilla; la revisión envía la especificación y el prompt. Con el proveedor `fake` no hay red.
 - Las credenciales se leen de variables de entorno (o `.env` local ignorado) y se enmascaran en logs y pantallas.
 - Los artefactos son archivos legibles; SQLite guarda solo metadatos y referencias.

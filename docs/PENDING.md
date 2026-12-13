@@ -2,21 +2,21 @@
 
 ## Fases funcionales futuras
 
-Todo lo que sigue está fuera de la Fase 5 y no debe implementarse de forma anticipada. Ver `ROADMAP.md`.
+Todo lo que sigue está fuera de la Fase 6 y no debe implementarse de forma anticipada. Ver `ROADMAP.md`.
 
-- Skill Optimizer: importación, análisis estático, hallazgos y propuestas con diff.
 - Skill Suite Architect: manifiesto, dependencias, contratos, impacto y validación conjunta.
 - Project Knowledge e History avanzado: conocimiento por proyecto, comparación y trazabilidad.
 - Secciones de la TUI correspondientes a esos módulos: siguen mostrando `PendingScreen`.
 
-## Fase 5: pendientes de producto/UI
+## Fase 6: pendientes de producto/UI
 
-- Verificación real con Reflection Beam: no hay clave en el entorno, por lo que la entrevista, generación y revisión de skills quedan **no verificadas en vivo**.
-- Edición libre de una skill desde la TUI; solo se adopta una edición externa del manifiesto como versión nueva.
-- Importación de skills existentes y validación de formatos de terceros; la fase solo exporta.
-- Confirmación visual de diff de archivos completos antes de exportar; la UI muestra propuestas de secciones.
-- Gestión de recursos desde la UI (añadir/editar/borrar); se generan desde el modelo o se editan fuera.
-- Diálogo modal de sobrescritura; actualmente se confirma con `Ctrl+E` y un mensaje de estado.
+- Importación de archivos Markdown planos distintos de `SKILL.md` (OpenCode los admite en la raíz de una fuente; PSE aún no).
+- Importación de ZIP, URL o catálogos HTTP; requiere defensas específicas.
+- Análisis entre skills, suites e impacto compartido (Fase 7).
+- Edición libre de archivos de la skill desde la TUI; solo se adopta una edición externa.
+- Diálogo modal de confirmación; las confirmaciones reforzadas usan teclas explícitas.
+- Verificación real con Reflection Beam: no hay clave en el entorno, por lo que el análisis IA queda **no verificado en vivo**.
+- Los secretos embebidos se conservan en la copia local inmutable para no romper el original; se enmascaran en UI, logs y proveedor. Una política de cuarentena/eliminación requiere decisión de producto.
 
 ## Fase 4: pendientes de producto/UI
 

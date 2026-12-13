@@ -1,100 +1,111 @@
-# Formato de skill y exportación
+# Formato de skill, importación y exportación
 
 ## Fuentes verificadas
 
-Consultado el **2026-12-12**:
+Reverificado el **2026-12-12**:
 
 - OpenCode Skills: <https://opencode.ai/docs/skills/>
-- Claude Code Skills: <https://docs.claude.com/en/docs/claude-code/skills>
 
-La documentación de OpenCode describe skills como carpetas con un archivo
-`SKILL.md` y recursos auxiliares. El frontmatter YAML es opcional en el
-ejemplo de OpenCode, pero `name` y `description` son los campos que el agente
-usa para descubrir y decidir cuándo cargar la skill. PSE genera ambos de forma
-explícita.
+La documentación vigente describe skills como instrucciones reutilizables
+descubiertas por el agente. La forma recomendada es un directorio con
+`SKILL.md` y recursos relativos; también se admiten archivos Markdown planos
+en la raíz de una fuente. El frontmatter es **totalmente opcional**: `name` es
+solo una etiqueta visible y el **ID se deriva de la ruta**, no de `name`. Una
+skill sin `description` no se anuncia al modelo.
 
-## Estructura exportada
+PSE Fase 6 importa el formato verificado en dos variantes: un directorio con
+`SKILL.md` o un archivo `SKILL.md` suelto. Los archivos `.md` planos con otro
+nombre no se importan en esta fase; quedan como pendiente documentado.
 
-La exportación escribe archivos normales y editables:
+## Estructura
 
 ```text
-<destino>/
+<skill>/
   SKILL.md
   references/...
   templates/...
   scripts/...
 ```
 
-`<destino>` lo elige el usuario. Para que OpenCode descubra la skill, el
-destino debe ser la carpeta de la skill dentro de una de sus rutas de
-búsqueda, por ejemplo:
+OpenCode busca en estas fuentes:
+
+| Ámbito | Rutas |
+|---|---|
+| Global | `~/.config/opencode/skills` |
+| Compatibilidad global | `~/.claude/skills`, `~/.agents/skills` |
+| Proyecto | `.opencode/skills` |
+| Compatibilidad de proyecto | `.claude/skills`, `.agents/skills` |
+
+La búsqueda de proyecto recorre desde el directorio actual hasta la raíz. Los
+archivos ocultos y `node_modules` se ignoran; la búsqueda se detiene seis
+niveles por debajo de la fuente. PSE replica esos límites de forma configurable
+y conservadora al importar.
+
+Rutas típicas de exportación:
 
 ```text
 .opencode/skills/<skill-id>/SKILL.md
 ```
 
-Rutas documentadas por OpenCode:
-
-- Proyecto: `.opencode/skills/<nombre>/SKILL.md`
-- Global: `~/.config/opencode/skills/<nombre>/SKILL.md`
-- Compatibilidad Claude: `.claude/skills/<nombre>/SKILL.md`
-
 PSE no impone la ruta de descubrimiento: exporta al directorio indicado y
-mantiene las rutas relativas de los recursos. La interfaz propone
-`<data_dir>/exports/<skill-id>` como destino por defecto y pide confirmación
-antes de sobrescribir un directorio existente.
+mantiene las rutas relativas. La interfaz propone
+`<data_dir>/exports/<skill-id>` y exige confirmación antes de sobrescribir.
 
 ## `SKILL.md`
 
-PSE genera un `SKILL.md` con frontmatter y secciones Markdown:
-
 ```markdown
 ---
-name: "review-changes"
-description: "Revisa cambios cuando el usuario pide una revisión de código."
+name: "Git Release"
+description: "Prepara notas, versión y release cuando el usuario lo pide."
+metadata:
+  opencode/autoinvoke: false
 ---
 
-# Review changes
+# Git Release
 
-## Purpose
+## Workflow
 
 ...
 ```
 
-Reglas aplicadas por PSE:
+Campos documentados:
 
-- El identificador (`skill_id`) es kebab-case: `^[a-z0-9]+(-[a-z0-9]+)*$`,
-  entre 1 y 64 caracteres.
-- `name` y `description` se serializan como strings JSON válidos, que también
-  son YAML válidos. No se usa un parser YAML externo.
-- La `description` tiene un límite configurable conservador
-  (`skill_max_description_chars`, por defecto 1024). OpenCode no impone ese
-  límite en runtime; es una decisión de calidad de PSE.
-- Las secciones se emiten como `## <título>` y su contenido es Markdown plano.
-- El frontmatter se genera; no se aceptan recursos llamados `SKILL.md` ni
-  rutas fuera de `references/`, `templates/` o `scripts/`.
+| Campo | Comportamiento |
+|---|---|
+| `name` | Etiqueta visible; si falta, se usa el ID derivado de la ruta |
+| `description` | Resumen para descubrimiento; sin él la skill no se anuncia |
+| `metadata.opencode/autoinvoke` | `false` oculta la skill del listado automático |
+| `disable-model-invocation` | `true` equivale al anterior |
+
+PSE aplica estas reglas adicionales de calidad, no impuestas por OpenCode:
+
+- ID portable kebab-case `^[a-z0-9]+(-[a-z0-9]+)*$`, 1–64 caracteres.
+- `description` no vacía y con límite configurable (`skill_max_description_chars`,
+  por defecto 1024) para una activación fiable.
+- Frontmatter serializado como strings JSON válidos, que también son YAML.
+- Secciones Markdown `## <título>`.
+- Recursos solo en `references/`, `templates/` o `scripts/`.
+- `SKILL.md` solo puede estar en la raíz de la skill; los anidados se rechazan.
 
 ## Recursos
 
-- `references/`: notas, checklists y material de consulta.
-- `templates/`: plantillas que la skill puede reutilizar.
-- `scripts/`: automatizaciones auxiliares. PSE los marca como `script` aunque
-  el modelo los declare como `reference` y los escanea en busca de riesgos.
+- `references/`: notas y material de consulta.
+- `templates/`: plantillas reutilizables.
+- `scripts/`: automatizaciones auxiliares, siempre tratadas como datos inertes.
 
-Los scripts son **inertes por diseño**: PSE los escribe como texto, nunca los
-ejecuta. El linter señala comandos destructivos, ejecución remota, `eval` y
-posible exfiltración como advertencias; no los bloquea automáticamente.
+PSE escanea scripts y recursos en busca de comandos destructivos, ejecución
+remota, secretos y exfiltración. **Nunca los ejecuta**. Los archivos binarios,
+no UTF-8, ocultos, symlinks, rutas peligrosas o fuera de los límites se omiten
+y se informan en el informe de importación.
 
 ## Artefacto compuesto y versionado
 
-La fuente de verdad interna no depende del formato OpenCode. Cada generación
-se guarda como un manifiesto JSON canónico en:
+La fuente de verdad interna no depende del formato OpenCode. Cada generación o
+importación se guarda como manifiesto JSON canónico en:
 
 ```text
 skills/<session_id>/manifest.json
 ```
-
-Con esta forma:
 
 ```json
 {
@@ -102,7 +113,7 @@ Con esta forma:
   "format_version": 1,
   "skill_id": "review-changes",
   "name": "Review changes",
-  "description": "Revisa cambios cuando el usuario pide una revisión de código.",
+  "description": "Revisa cambios cuando el usuario pide una revisión.",
   "files": [
     {
       "path": "SKILL.md",
@@ -114,19 +125,31 @@ Con esta forma:
 }
 ```
 
-El `ArtifactStore` versiona el conjunto de forma atómica: una versión nueva
-contiene todos los archivos y sus hashes. La exportación verifica de nuevo la
-ruta y el hash de cada archivo antes de mover el directorio temporal al
-destino. Un fallo durante la escritura restaura el directorio anterior si
-existía.
+`ArtifactStore` versiona el conjunto de forma atómica. La versión 1 de una
+skill importada conserva el estado original y es inmutable. Reimportar la misma
+ruta detecta el cambio por hash y crea una versión nueva o una sesión nueva,
+sin sobrescribir la anterior. El original en disco no se modifica salvo una
+exportación explícita con confirmación reforzada.
 
-## Límites y compatibilidad
+## Límites de importación
 
-- PSE valida el formato que genera; no valida skills de terceros.
-- No se añadió PyYAML: el linter y el exportador trabajan con las estructuras
-  que PSE controla.
-- El formato de OpenCode puede evolucionar. Si cambia, el adaptador de
-  exportación es el único punto a ajustar; el modelo interno de skill no
-  debería cambiar.
-- La exportación no instala la skill ni la registra en OpenCode. Solo escribe
-  archivos.
+| Límite | Por defecto |
+|---|---|
+| Archivos | 100 |
+| Bytes por archivo | 200.000 |
+| Bytes totales | 2.000.000 |
+| Profundidad | 6 |
+| Codificación | UTF-8 estricto |
+| Symlinks | No seguidos |
+
+Todo lo omitido aparece en el informe con ruta relativa y motivo. Los
+comprimidos y las URL no se soportan en esta fase.
+
+## Compatibilidad
+
+- PSE valida el formato que importa y exporta; no instala ni registra skills.
+- No se añadió PyYAML: el frontmatter se interpreta con un subconjunto de
+  escalares de nivel superior y el resto se conserva como texto.
+- Las rutas de exportación se validan y no se sobrescriben silenciosamente.
+- Cambios futuros de OpenCode deben resolverse en el importador/exportador sin
+  alterar el modelo interno.

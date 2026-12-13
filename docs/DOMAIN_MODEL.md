@@ -17,7 +17,7 @@ Los modelos viven en `src/pse/domain/models.py`, son Pydantic inmutables (`froze
 
 ## Session
 
-`id`, `project_id`, `title`, `status` (`active`, `paused`, `completed`, `archived`), `created_at`, `updated_at`.
+`id`, `project_id`, `title`, `kind` (`prompt`/`skill`), `role` (`interview`/`skill_optimization`), `status` (`active`, `paused`, `completed`, `archived`), `created_at`, `updated_at`.
 
 La sesión es reanudable mediante `SessionRecoveryService`, que recupera su `SessionSpecification`. Una sesión con entrevista añade turnos, preguntas y contradicciones; el motor se describe en [`INTERVIEW_ENGINE.md`](INTERVIEW_ENGINE.md).
 
@@ -98,6 +98,17 @@ Tupla inmutable de ítems con identificadores únicos y propiedades `confirmed`,
 - `SkillGeneration`: sesión, proyecto, artefacto/versión, estado, plantilla, `skill_id`, nombre, descripción, secciones, archivos, hashes de especificación/contenido y trazabilidad del proveedor.
 - `SkillExportResult`: skill, destino, número de archivos y hash del manifiesto.
 - Reutiliza `PromptReview`, `PromptFinding`, `PromptProposal` y `PromptIteration` para informes, propuestas e iteraciones de skill.
+- `PromptFinding` añade `file_path`, líneas, impacto, riesgo y `behavior_change`.
+- `PromptProposal` añade categoría, impacto, riesgo, confirmación explícita, cambio de comportamiento y hash base.
+
+### Entidades de Skill Optimizer
+
+- `SkillImportReport`: formato, skill ID, nombre, descripción, archivos aceptados/omitidos, motivos, avisos, totales y detección de duplicado/cambio.
+- `SkillImport`: vínculo persistido entre sesión, generación, artefacto, ruta de origen, hash y estado.
+- `SkillImportResult`: resultado de importación con sesión, generación, artefacto y versión.
+- `SkillAnalysis`: ejecución de análisis, informe, hash de entrada, proveedor/modelo/tokens y estado.
+- `SkillOptimizationPreview`: archivos/secciones resultantes, hallazgos y puntuación antes/después.
+- `SkillVersionComparison`: versión original/actual, diff y propuestas aplicadas.
 
 ## Almacén de artefactos
 
@@ -105,7 +116,7 @@ El contenido canónico y los snapshots son archivos UTF-8 normales. SQLite solo 
 
 ## Lo que no se modela todavía
 
-- Optimización e importación de skills existentes.
 - Suites, dependencias y análisis de impacto.
-- ChangeSets de skills, aprobación y rollback de propuestas.
+- ChangeSets de skills e integración Git.
 - Edición libre del prompt o de la skill desde la TUI (solo se adopta una edición externa).
+- Importación de ZIP, URL o archivos Markdown planos distintos de `SKILL.md`.

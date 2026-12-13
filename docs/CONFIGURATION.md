@@ -45,6 +45,12 @@ El archivo `.env` está en `.gitignore`. No guardes secretos reales en `pse.toml
 | `PSE_SKILL_MAX_DESCRIPTION_CHARS` | `skill_max_description_chars` | `1024` | Longitud máxima de `description` (20-4.000) |
 | `PSE_SKILL_MAX_REPAIR_ATTEMPTS` | `skill_max_repair_attempts` | `1` | Reparaciones de salida de skill (0-3) |
 | `PSE_SKILL_MAX_OPTIMIZATION_ITERATIONS` | `skill_max_optimization_iterations` | `5` | Iteraciones de optimización por skill (1-20) |
+| `PSE_SKILL_IMPORT_MAX_FILES` | `skill_import_max_files` | `100` | Archivos máximos por importación (1-1.000) |
+| `PSE_SKILL_IMPORT_MAX_FILE_BYTES` | `skill_import_max_file_bytes` | `200000` | Bytes máximos por archivo (1.000-2.000.000) |
+| `PSE_SKILL_IMPORT_MAX_TOTAL_BYTES` | `skill_import_max_total_bytes` | `2000000` | Bytes totales aceptados (1.000-20.000.000) |
+| `PSE_SKILL_IMPORT_MAX_DEPTH` | `skill_import_max_depth` | `6` | Profundidad máxima de directorios (1-12) |
+| `PSE_SKILL_REDUNDANCY_THRESHOLD` | `skill_redundancy_threshold` | `0.9` | Similitud mínima para redundancia (0.5-1.0) |
+| `PSE_SKILL_ANALYSIS_MAX_CONTEXT_CHARS` | `skill_analysis_max_context_chars` | `60000` | Contexto máximo enviado al analizador (1.000-200.000) |
 | `PSE_CONFIG_FILE` | — | `./pse.toml` si existe | Selecciona el TOML de configuración |
 
 Las rutas relativas se resuelven contra el directorio de trabajo. `~` se expande. El directorio de datos por defecto depende del sistema (`platformdirs`), por ejemplo `%LOCALAPPDATA%\Operia\pse` en Windows o `~/.local/share/pse` en Linux; no se asume una ruta absoluta concreta en el código.
@@ -74,6 +80,12 @@ skill_max_section_chars = 10000
 skill_max_description_chars = 1024
 skill_max_repair_attempts = 1
 skill_max_optimization_iterations = 5
+skill_import_max_files = 100
+skill_import_max_file_bytes = 200000
+skill_import_max_total_bytes = 2000000
+skill_import_max_depth = 6
+skill_redundancy_threshold = 0.9
+skill_analysis_max_context_chars = 60000
 # No pongas ai_api_key aquí. Usa PSE_AI_API_KEY en el entorno o .env.
 ```
 
@@ -113,6 +125,10 @@ El proveedor se construye al arrancar para la entrevista y el prompt, pero **no 
 ## Skill Architect
 
 Los valores `PSE_SKILL_*` alimentan el linter y los límites del Skill Architect: longitud del artefacto compuesto, longitud por sección, longitud de la descripción exportable, reparaciones de JSON estructurado e iteraciones de optimización por generación. Se validan al arrancar. Detalle en [`SKILL_ARCHITECT.md`](SKILL_ARCHITECT.md).
+
+## Skill Optimizer
+
+`PSE_SKILL_IMPORT_*` limita la importación antes de leer contenido: número de archivos, tamaño por archivo, tamaño total y profundidad. Lo rechazado se registra en el informe con su motivo. `PSE_SKILL_REDUNDANCY_THRESHOLD` controla la detección de párrafos casi idénticos. `PSE_SKILL_ANALYSIS_MAX_CONTEXT_CHARS` acota lo que se envía al proveedor; el contenido se recorta y se enmascaran secretos conocidos. Detalle en [`SKILL_OPTIMIZER.md`](SKILL_OPTIMIZER.md).
 
 El cierre por suficiencia lo decide la aplicación con cobertura de dimensiones obligatorias, contradicciones abiertas y pendientes críticos; la sugerencia del modelo no lo fuerza. Detalle en [`INTERVIEW_ENGINE.md`](INTERVIEW_ENGINE.md).
 

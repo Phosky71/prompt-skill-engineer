@@ -2,9 +2,9 @@
 
 ## Estado
 
-Fase 1 implementa un **adaptador de solo Chat Completions, sin streaming**, sobre la API oficial de Reflection. No se ha realizado ninguna llamada real: en el entorno de desarrollo no hay credenciales configuradas (`PSE_AI_API_KEY` y `REFLECTION_API_KEY` ausentes). La implementación se basa exclusivamente en la documentación oficial consultada el **11 de diciembre de 2026**.
+Fase 1 implementa un **adaptador de solo Chat Completions, sin streaming**, sobre la API oficial de Reflection. No se ha realizado ninguna llamada real: en el entorno de desarrollo no hay credenciales configuradas (`PSE_AI_API_KEY` y `REFLECTION_API_KEY` ausentes; reverificado el 2026-12-12). La implementación se basa exclusivamente en la documentación oficial consultada el **11 de diciembre de 2026**.
 
-La Fase 3 usa ese adaptador a través de `ProviderInterviewModel` para la entrevista adaptativa. La Fase 4 añade `ProviderPromptModel` para generación y revisión de prompts. Sigue sin haber una verificación en vivo: el proveedor por defecto es `fake` y los tests no usan red.
+La Fase 3 usa ese adaptador a través de `ProviderInterviewModel` para la entrevista adaptativa. La Fase 4 añade `ProviderPromptModel` para generación y revisión de prompts. La Fase 6 lo reutiliza para el análisis de skills importadas, con contexto recortado y secretos enmascarados. Sigue sin haber una verificación en vivo: el proveedor por defecto es `fake` y los tests no usan red.
 
 ## Verificado en documentación oficial
 
@@ -17,7 +17,7 @@ Fuentes:
 - <https://developers.reflection.ai/models>
 - <https://developers.reflection.ai/errors>
 
-Datos contrastados:
+Datos contrastados (documentación reverificada el **2026-12-12**):
 
 | Elemento | Valor verificado |
 |---|---|
@@ -96,7 +96,7 @@ No se envía el proyecto completo: solo idea inicial, especificación, dimension
 ## Criterio de seguridad
 
 - No se envía contexto de proyecto de forma automática.
-- El proveedor se construye al arrancar, pero no se hace ninguna petición hasta que el usuario inicia o responde una entrevista, o genera/revisa un prompt.
+- El proveedor se construye al arrancar, pero no se hace ninguna petición hasta que el usuario inicia o responde una entrevista, genera/revisa un prompt o analiza una skill importada.
 - El contexto enviado está acotado y visible en la documentación del motor.
 - Cualquier envío debe ser explícito, acotado y trazable por turno/generación.
 - Los errores muestran mensajes seguros; el detalle técnico queda en el log redactado.
