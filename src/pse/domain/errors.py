@@ -143,6 +143,20 @@ class PromptModelError(PromptError):
     )
 
 
+class SkillOptimizerError(PSEError):
+    """Base class for imported skill optimization failures."""
+
+    default_user_message = "La operación sobre la skill importada no pudo completarse."
+
+
+class SkillImportError(SkillOptimizerError):
+    """An imported skill is unsafe, malformed or exceeds configured limits."""
+
+    default_user_message = (
+        "La skill no se pudo importar. Revisa el informe de importación y los límites."
+    )
+
+
 class PromptArtifactEditedError(PromptError):
     """The canonical prompt file was edited outside the application."""
 

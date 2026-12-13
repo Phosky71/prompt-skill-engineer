@@ -120,7 +120,8 @@ class SqliteInterviewSessionRepository:
         return await _page(
             self._database,
             Session,
-            "SELECT s.id, s.project_id, s.title, s.kind, s.status, s.created_at, s.updated_at "
+            "SELECT s.id, s.project_id, s.title, s.kind, s.role, s.status, "
+            "s.created_at, s.updated_at "
             "FROM sessions s INNER JOIN interview_sessions i ON i.session_id = s.id "
             f"{where} ORDER BY s.created_at, s.id",
             "SELECT COUNT(*) AS total FROM sessions s "

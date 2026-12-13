@@ -78,6 +78,13 @@ class SessionKind(StrEnum):
     SKILL = "skill"
 
 
+class SessionRole(StrEnum):
+    """How a session is used without changing the persisted kind."""
+
+    INTERVIEW = "interview"
+    SKILL_OPTIMIZATION = "skill_optimization"
+
+
 class ArtifactKind(StrEnum):
     PROMPT = "prompt"
     SKILL = "skill"
@@ -124,6 +131,7 @@ class Session(DomainModel):
     project_id: UUID
     title: ShortText
     kind: SessionKind = SessionKind.PROMPT
+    role: SessionRole = SessionRole.INTERVIEW
     status: SessionStatus = SessionStatus.ACTIVE
     created_at: UTCDateTime = Field(default_factory=utc_now)
     updated_at: UTCDateTime = Field(default_factory=utc_now)

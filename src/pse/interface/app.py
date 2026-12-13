@@ -28,7 +28,7 @@ class PSEApp(App[None]):
     """Local-first terminal application."""
 
     TITLE = "Prompt & Skill Engineer"
-    SUB_TITLE = "Fase 4 · generación y optimización de prompts"
+    SUB_TITLE = "Fase 6 · optimización de skills importadas"
     CSS_PATH = "app.tcss"
     BINDINGS = [
         Binding("q", "quit", "Salir"),

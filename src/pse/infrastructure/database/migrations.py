@@ -346,6 +346,67 @@ MIGRATIONS: tuple[Migration, ...] = (
             "ON skill_iterations(generation_id, number)",
         ),
     ),
+    Migration(
+        version=6,
+        description="skill optimizer imports, analyses and proposal safeguards",
+        statements=(
+            "ALTER TABLE sessions ADD COLUMN role TEXT NOT NULL DEFAULT 'interview' "
+            "CHECK (role IN ('interview', 'skill_optimization'))",
+            """
+            CREATE TABLE skill_imports (
+                id TEXT PRIMARY KEY,
+                session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+                project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+                generation_id TEXT NOT NULL
+                    REFERENCES skill_generations(id) ON DELETE CASCADE,
+                artifact_id TEXT REFERENCES artifacts(id) ON DELETE CASCADE,
+                source_path TEXT NOT NULL,
+                source_label TEXT NOT NULL,
+                source_hash TEXT NOT NULL,
+                format TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (
+                    status IN ('pending', 'completed', 'partial', 'failed')
+                ),
+                report_json TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX idx_skill_imports_session ON skill_imports(session_id, created_at)",
+            "CREATE INDEX idx_skill_imports_source_hash ON skill_imports(source_hash)",
+            """
+            CREATE TABLE skill_analyses (
+                id TEXT PRIMARY KEY,
+                import_id TEXT NOT NULL REFERENCES skill_imports(id) ON DELETE CASCADE,
+                generation_id TEXT NOT NULL
+                    REFERENCES skill_generations(id) ON DELETE CASCADE,
+                review_id TEXT REFERENCES skill_reviews(id) ON DELETE SET NULL,
+                status TEXT NOT NULL CHECK (
+                    status IN ('pending', 'completed', 'failed')
+                ),
+                input_hash TEXT NOT NULL,
+                provider TEXT,
+                model TEXT,
+                request_id TEXT,
+                prompt_tokens INTEGER,
+                completion_tokens INTEGER,
+                total_tokens INTEGER,
+                error_message TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX idx_skill_analyses_import ON skill_analyses(import_id, created_at)",
+            "ALTER TABLE skill_proposals ADD COLUMN category TEXT",
+            "ALTER TABLE skill_proposals ADD COLUMN impact TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE skill_proposals ADD COLUMN risk TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE skill_proposals ADD COLUMN requires_confirmation INTEGER "
+            "NOT NULL DEFAULT 0",
+            "ALTER TABLE skill_proposals ADD COLUMN behavior_change INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE skill_proposals ADD COLUMN decision_confirmed INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE skill_proposals ADD COLUMN base_content_hash TEXT",
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1].version

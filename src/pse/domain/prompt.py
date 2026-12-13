@@ -44,6 +44,9 @@ class FindingCategory(StrEnum):
     MISALIGNMENT = "misalignment"
     TRACEABILITY = "traceability"
     SECURITY = "security"
+    DEPENDENCY = "dependency"
+    RESPONSIBILITY = "responsibility"
+    IMPROVEMENT = "improvement"
 
 
 class FindingSeverity(StrEnum):
@@ -117,9 +120,15 @@ class PromptFinding(DomainModel):
     category: FindingCategory
     severity: FindingSeverity
     section: str = Field(default="", max_length=80)
+    file_path: str = Field(default="", max_length=300)
+    line_start: int | None = Field(default=None, ge=1)
+    line_end: int | None = Field(default=None, ge=1)
     excerpt: DescriptionText = ""
     justification: NonEmptyText
     proposed_text: DescriptionText | None = None
+    impact: DescriptionText | None = None
+    risk: DescriptionText | None = None
+    behavior_change: bool = False
     created_at: UTCDateTime = Field(default_factory=utc_now)
 
 
@@ -147,6 +156,13 @@ class PromptProposal(DomainModel):
     original_text: NonEmptyText
     proposed_text: NonEmptyText
     justification: NonEmptyText
+    category: FindingCategory | None = None
+    impact: DescriptionText | None = None
+    risk: DescriptionText | None = None
+    requires_confirmation: bool = False
+    behavior_change: bool = False
+    decision_confirmed: bool = False
+    base_content_hash: ContentHash | None = None
     status: ProposalStatus = ProposalStatus.PROPOSED
     created_at: UTCDateTime = Field(default_factory=utc_now)
     updated_at: UTCDateTime = Field(default_factory=utc_now)

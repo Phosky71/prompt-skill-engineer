@@ -3,13 +3,11 @@
 from __future__ import annotations
 
 import asyncio
-import difflib
 import logging
 from collections.abc import Coroutine
 from pathlib import Path
 from uuid import UUID
 
-from rich.text import Text
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
@@ -28,10 +26,11 @@ from textual.worker import Worker
 
 from pse.application.prompt_generation.models import PromptWorkspace
 from pse.bootstrap import ApplicationContext
-from pse.domain.prompt import (
-    FindingSeverity,
-    FindingSource,
-    PromptProposal,
+from pse.domain.prompt import PromptProposal
+from pse.interface.screens.workspace_common import (
+    diff_text,
+    proposal_label,
+    review_text,
 )
 
 logger = logging.getLogger(__name__)
@@ -48,68 +47,6 @@ def _workspace_status(workspace: PromptWorkspace) -> str:
         f"v{generation.artifact_version or '-'} · {generation.provider or '-'} / "
         f"{generation.model or '-'}"
     )
-
-
-def _review_text(workspace: PromptWorkspace) -> Text:
-    text = Text()
-    if workspace.review is None:
-        text.append("Sin informe de revisión. Pulsa V para revisar.\n", style="dim")
-    else:
-        findings = workspace.review.findings
-        if not findings:
-            text.append("Sin hallazgos.\n", style="green")
-        for source, label in (
-            (FindingSource.DETERMINISTIC, "DETERMINISTA"),
-            (FindingSource.AI, "IA"),
-        ):
-            selected = [item for item in findings if item.source is source]
-            text.append(f"{label} ({len(selected)})\n", style="bold")
-            if not selected:
-                text.append("  (sin hallazgos)\n", style="dim")
-            for finding in selected:
-                style = {
-                    FindingSeverity.ERROR: "red",
-                    FindingSeverity.WARNING: "yellow",
-                    FindingSeverity.INFO: "cyan",
-                }[finding.severity]
-                text.append(f"  [{finding.severity.value}] ", style=style)
-                text.append(f"{finding.category.value} · {finding.section or 'global'}\n")
-                text.append(f"    {finding.justification}\n", style="dim")
-                if finding.excerpt:
-                    text.append(f"    «{finding.excerpt[:180]}»\n", style="italic")
-    if workspace.generation is not None and workspace.generation.sections:
-        text.append("\nTRAZABILIDAD\n", style="bold")
-        items = {item.id: item for item in workspace.specification.items}
-        for section in workspace.generation.sections:
-            labels = [
-                f"{items[item_id].dimension}:{items[item_id].status.value}"
-                for item_id in section.item_ids
-                if item_id in items
-            ]
-            text.append(f"  {section.key}: {', '.join(labels) or '(sin vínculos)'}\n")
-    return text
-
-
-def _proposal_label(proposal: PromptProposal) -> str:
-    return f"[{proposal.status.value}] {proposal.section} · {proposal.justification[:90]}"
-
-
-def _diff_text(proposal: PromptProposal | None) -> Text:
-    text = Text()
-    if proposal is None:
-        text.append("Selecciona una propuesta para ver su diff.", style="dim")
-        return text
-    diff = difflib.unified_diff(
-        proposal.original_text.splitlines(),
-        proposal.proposed_text.splitlines(),
-        fromfile="original",
-        tofile="propuesta",
-        lineterm="",
-    )
-    for line in diff:
-        style = "red" if line.startswith("-") else "green" if line.startswith("+") else ""
-        text.append(f"{line}\n", style=style)
-    return text
 
 
 class PromptWorkspaceScreen(Screen[None]):
@@ -193,13 +130,16 @@ class PromptWorkspaceScreen(Screen[None]):
         self._proposals = workspace.proposals
         prompt_text = workspace.content or "Sin contenido (genera o adopta una edición)."
         self.query_one("#prompt-view", Static).update(prompt_text)
-        self.query_one("#review-view", Static).update(_review_text(workspace))
+        findings = workspace.review.findings if workspace.review is not None else ()
+        self.query_one("#review-view", Static).update(
+            review_text(findings, empty_message="Sin informe de revisión. Pulsa V para revisar.")
+        )
         self.query_one("#prompt-workspace-status", Static).update(_workspace_status(workspace))
         list_view = self.query_one("#proposal-list", ListView)
         await list_view.clear()
         for index, proposal in enumerate(self._proposals):
             await list_view.append(
-                ListItem(Label(_proposal_label(proposal), markup=False), id=f"proposal-{index}")
+                ListItem(Label(proposal_label(proposal), markup=False), id=f"proposal-{index}")
             )
         if self._proposals:
             list_view.index = 0
@@ -213,7 +153,7 @@ class PromptWorkspaceScreen(Screen[None]):
         self.query_one("#proposal-proposed", Static).update(
             proposal.proposed_text if proposal else ""
         )
-        self.query_one("#proposal-diff", Static).update(_diff_text(proposal))
+        self.query_one("#proposal-diff", Static).update(diff_text(proposal))
 
     def on_list_view_highlighted(self, event: ListView.Highlighted) -> None:
         index = event.list_view.index

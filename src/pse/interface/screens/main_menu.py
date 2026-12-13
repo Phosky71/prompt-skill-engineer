@@ -11,6 +11,7 @@ from textual.widgets import Footer, Header, Label, ListItem, ListView, Static
 
 from pse.bootstrap import ApplicationContext
 from pse.interface.screens.history import HistoryScreen
+from pse.interface.screens.optimization_engineering import SkillOptimizationScreen
 from pse.interface.screens.pending import PendingScreen
 from pse.interface.screens.prompt_engineering import (
     PromptEngineeringScreen,
@@ -40,7 +41,7 @@ MENU_ITEMS: tuple[MenuItem, ...] = (
     MenuItem(
         "Skill Optimization",
         "Importar y revisar una skill existente con propuestas justificadas.",
-        True,
+        False,
     ),
     MenuItem(
         "Skill Suite Management",
@@ -81,7 +82,7 @@ class MainMenuScreen(Screen[None]):
                 markup=False,
             )
             yield Static(
-                "Fase 4 · generación y optimización de prompts. "
+                "Fase 6 · optimización de skills importadas. "
                 "Selecciona una sección con ↑/↓ y Enter.",
                 id="menu-subtitle",
                 markup=False,
@@ -120,6 +121,8 @@ class MainMenuScreen(Screen[None]):
             self.app.push_screen(PromptEngineeringScreen(self._app_context))
         elif item.name == "Skill Creation":
             self.app.push_screen(SkillCreationScreen(self._app_context))
+        elif item.name == "Skill Optimization":
+            self.app.push_screen(SkillOptimizationScreen(self._app_context))
         elif item.name == "History & Versions":
             self.app.push_screen(HistoryScreen(self._app_context))
         else:

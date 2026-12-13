@@ -53,6 +53,15 @@ def _proposal(row: sqlite3.Row) -> PromptProposal:
     payload = dict(row)
     try:
         payload["finding_ids"] = json.loads(str(payload.pop("finding_ids_json")))
+        payload["requires_confirmation"] = bool(payload.get("requires_confirmation", 0))
+        payload["behavior_change"] = bool(payload.get("behavior_change", 0))
+        payload["decision_confirmed"] = bool(payload.get("decision_confirmed", 0))
+        category = payload.get("category")
+        payload["category"] = category or None
+        impact = payload.get("impact")
+        payload["impact"] = impact or None
+        risk = payload.get("risk")
+        payload["risk"] = risk or None
     except (json.JSONDecodeError, KeyError, TypeError) as exc:
         raise PersistenceError("Stored skill proposal JSON is not valid") from exc
     return _load(PromptProposal, payload)
@@ -206,8 +215,10 @@ class SqliteSkillProposalRepository:
             self._database,
             "INSERT INTO skill_proposals "
             "(id, generation_id, report_id, finding_ids_json, section, original_text, "
-            "proposed_text, justification, status, created_at, updated_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "proposed_text, justification, category, impact, risk, requires_confirmation, "
+            "behavior_change, decision_confirmed, base_content_hash, status, created_at, "
+            "updated_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 str(proposal.id),
                 str(proposal.generation_id),
@@ -217,6 +228,13 @@ class SqliteSkillProposalRepository:
                 proposal.original_text,
                 proposal.proposed_text,
                 proposal.justification,
+                proposal.category.value if proposal.category is not None else None,
+                proposal.impact or "",
+                proposal.risk or "",
+                int(proposal.requires_confirmation),
+                int(proposal.behavior_change),
+                int(proposal.decision_confirmed),
+                proposal.base_content_hash,
                 proposal.status.value,
                 proposal.created_at.isoformat(),
                 proposal.updated_at.isoformat(),
@@ -233,7 +251,9 @@ class SqliteSkillProposalRepository:
         changed = await _write(
             self._database,
             "UPDATE skill_proposals SET finding_ids_json = ?, section = ?, "
-            "original_text = ?, proposed_text = ?, justification = ?, status = ?, "
+            "original_text = ?, proposed_text = ?, justification = ?, category = ?, "
+            "impact = ?, risk = ?, requires_confirmation = ?, behavior_change = ?, "
+            "decision_confirmed = ?, base_content_hash = ?, status = ?, "
             "updated_at = ? WHERE id = ?",
             (
                 _json([str(item) for item in proposal.finding_ids]),
@@ -241,6 +261,13 @@ class SqliteSkillProposalRepository:
                 proposal.original_text,
                 proposal.proposed_text,
                 proposal.justification,
+                proposal.category.value if proposal.category is not None else None,
+                proposal.impact or "",
+                proposal.risk or "",
+                int(proposal.requires_confirmation),
+                int(proposal.behavior_change),
+                int(proposal.decision_confirmed),
+                proposal.base_content_hash,
                 proposal.status.value,
                 proposal.updated_at.isoformat(),
                 str(proposal.id),

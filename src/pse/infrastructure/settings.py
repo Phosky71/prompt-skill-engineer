@@ -95,6 +95,12 @@ class Settings(BaseSettings):
     skill_max_description_chars: int = Field(default=1_024, ge=20, le=4_000)
     skill_max_repair_attempts: int = Field(default=1, ge=0, le=3)
     skill_max_optimization_iterations: int = Field(default=5, ge=1, le=20)
+    skill_import_max_files: int = Field(default=100, ge=1, le=1_000)
+    skill_import_max_file_bytes: int = Field(default=200_000, ge=1_000, le=2_000_000)
+    skill_import_max_total_bytes: int = Field(default=2_000_000, ge=1_000, le=20_000_000)
+    skill_import_max_depth: int = Field(default=6, ge=1, le=12)
+    skill_redundancy_threshold: float = Field(default=0.9, ge=0.5, le=1.0)
+    skill_analysis_max_context_chars: int = Field(default=60_000, ge=1_000, le=200_000)
 
     @field_validator("data_dir", "database_path", "artifacts_dir", "logs_dir", mode="before")
     @classmethod
@@ -244,6 +250,12 @@ class Settings(BaseSettings):
             ("Descripción máxima de skill", str(self.skill_max_description_chars)),
             ("Reparaciones de skill", str(self.skill_max_repair_attempts)),
             ("Iteraciones de skill", str(self.skill_max_optimization_iterations)),
+            ("Importación: archivos", str(self.skill_import_max_files)),
+            ("Importación: bytes por archivo", str(self.skill_import_max_file_bytes)),
+            ("Importación: bytes totales", str(self.skill_import_max_total_bytes)),
+            ("Importación: profundidad", str(self.skill_import_max_depth)),
+            ("Umbral de redundancia", f"{self.skill_redundancy_threshold:g}"),
+            ("Contexto de análisis", str(self.skill_analysis_max_context_chars)),
             (
                 "Archivo de configuración",
                 str(config_file) if config_file is not None else "(no encontrado)",

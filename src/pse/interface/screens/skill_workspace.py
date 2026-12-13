@@ -27,38 +27,19 @@ from textual.worker import Worker
 
 from pse.application.skill_architect.ports import SkillWorkspace
 from pse.bootstrap import ApplicationContext
-from pse.domain.prompt import FindingSeverity, FindingSource, PromptProposal
+from pse.domain.prompt import PromptProposal
 from pse.interface.screens.prompt_engineering import _provider_label
-from pse.interface.screens.prompt_workspace import _diff_text, _proposal_label
+from pse.interface.screens.workspace_common import diff_text, proposal_label, review_text
 
 logger = logging.getLogger(__name__)
 
 
 def _review_text(workspace: SkillWorkspace) -> Text:
-    text = Text()
-    if workspace.review is None:
-        text.append("Sin informe de revisión. Pulsa V.\n", style="dim")
-    else:
-        findings = workspace.review.findings
-        if not findings:
-            text.append("Sin hallazgos.\n", style="green")
-        for source, label in (
-            (FindingSource.DETERMINISTIC, "DETERMINISTA"),
-            (FindingSource.AI, "IA"),
-        ):
-            selected = [item for item in findings if item.source is source]
-            text.append(f"{label} ({len(selected)})\n", style="bold")
-            for finding in selected:
-                style = {
-                    FindingSeverity.ERROR: "red",
-                    FindingSeverity.WARNING: "yellow",
-                    FindingSeverity.INFO: "cyan",
-                }[finding.severity]
-                text.append(f"  [{finding.severity.value}] ", style=style)
-                text.append(f"{finding.category.value} · {finding.section}\n")
-                text.append(f"    {finding.justification}\n", style="dim")
-                if finding.excerpt:
-                    text.append(f"    «{finding.excerpt[:180]}»\n", style="italic")
+    findings = workspace.review.findings if workspace.review is not None else ()
+    text = review_text(
+        findings,
+        empty_message="Sin informe de revisión. Pulsa V.",
+    )
     if workspace.generation is not None:
         text.append("\nTRAZABILIDAD\n", style="bold")
         items = {item.id: item for item in workspace.specification.items}
@@ -175,7 +156,7 @@ class SkillWorkspaceScreen(Screen[None]):
         for index, proposal in enumerate(self._proposals):
             await list_view.append(
                 ListItem(
-                    Label(_proposal_label(proposal), markup=False),
+                    Label(proposal_label(proposal), markup=False),
                     id=f"proposal-{index}",
                 )
             )
@@ -191,7 +172,7 @@ class SkillWorkspaceScreen(Screen[None]):
         self.query_one("#proposal-proposed", Static).update(
             proposal.proposed_text if proposal else ""
         )
-        self.query_one("#proposal-diff", Static).update(_diff_text(proposal))
+        self.query_one("#proposal-diff", Static).update(diff_text(proposal))
 
     def on_list_view_highlighted(self, event: ListView.Highlighted) -> None:
         index = event.list_view.index

@@ -8,6 +8,11 @@ from pse.interface.screens.history import (
     VersionDiffScreen,
 )
 from pse.interface.screens.main_menu import MainMenuScreen
+from pse.interface.screens.optimization_engineering import (
+    ImportSkillScreen,
+    SkillOptimizationScreen,
+)
+from pse.interface.screens.optimization_workspace import OptimizationWorkspaceScreen
 from pse.interface.screens.pending import PendingScreen
 from pse.interface.screens.prompt_engineering import (
     InterviewScreen,
@@ -23,14 +28,17 @@ __all__ = [
     "ArtifactVersionsScreen",
     "ErrorScreen",
     "HistoryScreen",
+    "ImportSkillScreen",
     "InterviewScreen",
     "MainMenuScreen",
     "NewInterviewScreen",
+    "OptimizationWorkspaceScreen",
     "PendingScreen",
     "PromptEngineeringScreen",
     "PromptWorkspaceScreen",
     "SettingsScreen",
     "SkillCreationScreen",
+    "SkillOptimizationScreen",
     "SkillWorkspaceScreen",
     "VersionContentScreen",
     "VersionDiffScreen",

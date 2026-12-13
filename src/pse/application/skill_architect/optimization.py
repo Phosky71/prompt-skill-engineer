@@ -36,7 +36,6 @@ from pse.domain.prompt import (
 from pse.domain.skill import (
     SkillExportResult,
     SkillFile,
-    SkillFileKind,
     SkillGeneration,
     SkillSection,
 )
@@ -142,56 +141,11 @@ class SkillOptimizationOperations(SkillServiceBase):
     def _apply_replacements(
         self, generation: SkillGeneration, proposals: list[PromptProposal]
     ) -> tuple[tuple[SkillFile, ...], tuple[SkillSection, ...]]:
-        files = {file.path: file for file in generation.files}
-        sections = {section.key: section for section in generation.sections}
-        for proposal in proposals:
-            if proposal.section in sections:
-                content = sections[proposal.section].content
-                count = content.count(proposal.original_text)
-                if count == 0:
-                    raise PromptValidationError("Propuesta obsoleta: el texto original cambió")
-                if count > 1:
-                    raise PromptValidationError("Propuesta ambigua: el texto aparece varias veces")
-                sections[proposal.section] = sections[proposal.section].model_copy(
-                    update={
-                        "content": content.replace(
-                            proposal.original_text, proposal.proposed_text, 1
-                        )
-                    }
-                )
-            elif proposal.section in files:
-                file = files[proposal.section]
-                if file.content.count(proposal.original_text) != 1:
-                    raise PromptValidationError("Propuesta obsoleta o ambigua en recurso")
-                files[proposal.section] = file.model_copy(
-                    update={
-                        "content": file.content.replace(
-                            proposal.original_text, proposal.proposed_text, 1
-                        )
-                    }
-                )
-            else:
-                raise PromptValidationError("Propuesta con destino inexistente")
-        rendered = self._render_skill_markdown(
-            generation.name, generation.description, tuple(sections.values())
+        from pse.application.skill_architect.replacements import (
+            apply_skill_replacements,
         )
-        files["SKILL.md"] = SkillFile(
-            path="SKILL.md",
-            content=rendered,
-            sha256=_sha256(rendered),
-            kind=SkillFileKind.DOCUMENT,
-        )
-        files = {
-            path: file.model_copy(update={"sha256": _sha256(file.content)})
-            for path, file in files.items()
-        }
-        updated_sections = parse_skill_sections(rendered)
-        return tuple(files.values()), tuple(
-            section.model_copy(
-                update={"content": updated_sections.get(section.key, section.content)}
-            )
-            for section in sections.values()
-        )
+
+        return apply_skill_replacements(generation, proposals)
 
     async def adopt_manual_edit(self, session_id: UUID) -> SkillWorkspace:
         generation = await self._repos.generations.latest_for_session(session_id)
@@ -262,10 +216,10 @@ class SkillOptimizationOperations(SkillServiceBase):
             for file in files:
                 path = temp_root / file.path
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text(file.content, encoding="utf-8", newline="\n")
+                path.write_bytes(file.content.encode("utf-8"))
                 if not path.resolve().is_relative_to(temp_root.resolve()):
                     raise PromptValidationError("Ruta de recurso fuera del destino")
-                if _sha256(path.read_text(encoding="utf-8")) != file.sha256:
+                if _sha256(path.read_bytes().decode("utf-8")) != file.sha256:
                     raise PromptValidationError("Hash de archivo exportado no coincide")
             if target.exists():
                 backup = parent / f".pse-skill-backup-{uuid4().hex}"

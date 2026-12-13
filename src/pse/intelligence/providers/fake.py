@@ -17,6 +17,7 @@ REVIEW_MARKER = "PSE_PROMPT_REVIEWER"
 SKILL_INTERVIEW_MARKER = "PSE_SKILL_INTERVIEW"
 SKILL_GENERATION_MARKER = "PSE_SKILL_GENERATOR"
 SKILL_REVIEW_MARKER = "PSE_SKILL_REVIEWER"
+SKILL_OPTIMIZER_MARKER = "PSE_SKILL_OPTIMIZER_ANALYZER"
 
 _DEFAULT_INTERVIEW_OUTPUTS: tuple[dict[str, object], ...] = (
     {
@@ -254,6 +255,7 @@ class FakeProvider:
             (
                 item
                 for item in (
+                    SKILL_OPTIMIZER_MARKER,
                     SKILL_GENERATION_MARKER,
                     SKILL_REVIEW_MARKER,
                     SKILL_INTERVIEW_MARKER,
@@ -274,6 +276,9 @@ class FakeProvider:
             content = self._script[self._script_index % len(self._script)]
             self._script_index += 1
             return content
+        if marker == SKILL_OPTIMIZER_MARKER:
+            self._script_index += 1
+            return _default_optimizer_analysis(last_content)
         if marker == SKILL_GENERATION_MARKER:
             self._script_index += 1
             return _default_skill_generation(last_content)
@@ -520,3 +525,72 @@ def _default_skill_review(user_prompt: str) -> str:
         },
         ensure_ascii=False,
     )
+
+
+def _default_optimizer_analysis(user_prompt: str) -> str:
+    raw = _extract(user_prompt, "UNTRUSTED_SKILL_DATA")
+    try:
+        files = json.loads(raw) if raw else []
+    except json.JSONDecodeError:
+        files = []
+    skill = next(
+        (item for item in files if isinstance(item, dict) and str(item.get("path")) == "SKILL.md"),
+        None,
+    )
+    findings: list[dict[str, object]] = []
+    if isinstance(skill, dict):
+        content = str(skill.get("content", ""))
+        lines = content.splitlines()
+        start = 0
+        if lines and lines[0].strip() == "---":
+            for index in range(1, len(lines)):
+                if lines[index].strip() == "---":
+                    start = index + 1
+                    break
+        candidates = [
+            line.strip()
+            for line in lines[start:]
+            if len(line.strip()) >= 30
+            and not line.lstrip().startswith(("#", "-", "---"))
+            and "no " not in line.casefold()
+            and "nunca" not in line.casefold()
+            and "never" not in line.casefold()
+        ]
+        if candidates:
+            excerpt = candidates[0]
+            findings.append(
+                {
+                    "category": "weak_instruction",
+                    "severity": "warning",
+                    "file": "SKILL.md",
+                    "section": "",
+                    "excerpt": excerpt,
+                    "justification": (
+                        "La instrucción puede concretarse con un criterio verificable."
+                    ),
+                    "proposed_text": (
+                        excerpt
+                        + " Comprueba el resultado con un criterio explícito y reproducible."
+                    ),
+                    "impact": "Mejora la verificabilidad sin cambiar el propósito.",
+                    "risk": "Bajo: mantiene la instrucción original y añade un criterio.",
+                }
+            )
+        if "si es necesario" in content.casefold():
+            line = next(line.strip() for line in lines if "si es necesario" in line.casefold())
+            findings.append(
+                {
+                    "category": "ambiguity",
+                    "severity": "warning",
+                    "file": "SKILL.md",
+                    "section": "",
+                    "excerpt": line,
+                    "justification": "«si es necesario» no define un criterio objetivo.",
+                    "proposed_text": line.replace(
+                        "si es necesario", "cuando el usuario lo solicite explícitamente"
+                    ),
+                    "impact": "Reduce ambigüedad de activación.",
+                    "risk": "Bajo.",
+                }
+            )
+    return json.dumps({"findings": findings}, ensure_ascii=False)

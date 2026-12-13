@@ -17,6 +17,7 @@ from pse.application.pagination import Page
 from pse.bootstrap import ApplicationContext
 from pse.domain.errors import PSEError
 from pse.domain.models import Artifact, ArtifactVersion
+from pse.domain.redaction import redact_text
 
 logger = logging.getLogger(__name__)
 
@@ -290,7 +291,7 @@ class VersionContentScreen(Screen[None]):
         metadata.append(f"Motivo: {version.note or '(sin motivo)'}\n")
         metadata.append(f"Hash: {version.content_hash}\n")
         metadata.append(f"Archivo: {version.relative_path}\n\n")
-        metadata.append(stored.content)
+        metadata.append(redact_text(stored.content))
         self.query_one("#version-body", Static).update(metadata)
         self.query_one("#history-status", Static).update(
             "Contenido verificado contra el hash almacenado."
@@ -337,7 +338,7 @@ class VersionDiffScreen(Screen[None]):
         except Exception as error:
             _report_error(self, self._app_context, error)
             return
-        body = diff if diff else "(sin diferencias)"
+        body = redact_text(diff) if diff else "(sin diferencias)"
         self.query_one("#diff-body", Static).update(body)
         self.query_one("#history-status", Static).update(
             "Diff de solo lectura entre dos versiones verificadas."

@@ -39,9 +39,11 @@ async def test_migrations_from_empty_are_idempotent(tmp_path: Path) -> None:
             "interview_turns",
             "interview_questions",
             "interview_contradictions",
+            "skill_imports",
+            "skill_analyses",
         } <= names
         versions = await db.fetch_all("SELECT version FROM schema_migrations")
-        assert [int(row["version"]) for row in versions] == [1, 2, 3, 4, 5]
+        assert [int(row["version"]) for row in versions] == [1, 2, 3, 4, 5, 6]
     finally:
         await db.close()
 
@@ -237,7 +239,7 @@ async def test_migration_from_phase_two_preserves_specification_and_adds_intervi
 
         monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations)
         monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", original_latest)
-        assert await migrations_module.apply_migrations(db) == 5
+        assert await migrations_module.apply_migrations(db) == 6
         spec = await db.fetch_one(
             "SELECT state_json FROM session_specifications WHERE session_id = 's1'"
         )
@@ -291,7 +293,7 @@ async def test_migration_from_phase_three_preserves_interview_and_adds_prompts(
 
         monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations)
         monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", original_latest)
-        assert await migrations_module.apply_migrations(db) == 5
+        assert await migrations_module.apply_migrations(db) == 6
         interview = await db.fetch_one(
             "SELECT initial_idea, closure_reason FROM interview_sessions WHERE session_id = 's3'"
         )
@@ -352,7 +354,7 @@ async def test_migration_from_phase_four_preserves_prompt_data_and_adds_skills(
 
         monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations)
         monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", original_latest)
-        assert await migrations_module.apply_migrations(db) == 5
+        assert await migrations_module.apply_migrations(db) == 6
         session = await db.fetch_one("SELECT kind FROM sessions WHERE id = 's4'")
         assert session is not None and session["kind"] == "prompt"
         generation = await db.fetch_one("SELECT status FROM prompt_generations WHERE id = 'g4'")
@@ -369,4 +371,75 @@ async def test_migration_from_phase_four_preserves_prompt_data_and_adds_skills(
             )
             assert row is not None
     finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_migration_from_phase_five_preserves_skill_data_and_adds_optimizer(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    settings = _settings(tmp_path)
+    settings.ensure_directories()
+    assert settings.database_path is not None
+    db = await Database.connect(settings.database_path)
+    original_migrations = migrations_module.MIGRATIONS
+    original_latest = migrations_module.LATEST_SCHEMA_VERSION
+    try:
+        monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations[:5])
+        monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", 5)
+        assert await migrations_module.apply_migrations(db) == 5
+        await db.execute(
+            "INSERT INTO projects (id, name, description, created_at, updated_at) "
+            "VALUES ('p5', 'Phase five', '', '2024-01-01T00:00:00+00:00', "
+            "'2024-01-01T00:00:00+00:00')"
+        )
+        await db.execute(
+            "INSERT INTO sessions (id, project_id, title, kind, status, created_at, updated_at) "
+            "VALUES ('s5', 'p5', 'Skill session', 'skill', 'completed', "
+            "'2024-01-01T00:00:00+00:00', '2024-01-01T00:00:00+00:00')"
+        )
+        await db.execute(
+            "INSERT INTO skill_generations "
+            "(id, session_id, project_id, status, template_version, skill_id, name, "
+            "description, sections_json, files_json, spec_snapshot_hash, created_at, updated_at) "
+            "VALUES ('g5', 's5', 'p5', 'generated', '1', 'phase-five', 'Phase five', "
+            "'Descripción', '[]', '[]', ?, '2024-01-01T00:00:00+00:00', "
+            "'2024-01-01T00:00:00+00:00')",
+            ("b" * 64,),
+        )
+        await db.execute(
+            "INSERT INTO skill_reviews (id, generation_id, findings_json, created_at) "
+            "VALUES ('r5', 'g5', '[]', '2024-01-01T00:00:00+00:00')"
+        )
+        await db.execute(
+            "INSERT INTO skill_proposals "
+            "(id, generation_id, report_id, finding_ids_json, section, original_text, "
+            "proposed_text, justification, status, created_at, updated_at) "
+            "VALUES ('pr5', 'g5', 'r5', '[]', 'SKILL.md', 'a', 'b', 'just', 'proposed', "
+            "'2024-01-01T00:00:00+00:00', '2024-01-01T00:00:00+00:00')"
+        )
+        monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations)
+        monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", original_latest)
+        assert await migrations_module.apply_migrations(db) == 6
+        session = await db.fetch_one("SELECT kind, role FROM sessions WHERE id = 's5'")
+        assert session is not None
+        assert session["kind"] == "skill"
+        assert session["role"] == "interview"
+        proposal = await db.fetch_one(
+            "SELECT status, requires_confirmation, decision_confirmed, category "
+            "FROM skill_proposals WHERE id = 'pr5'"
+        )
+        assert proposal is not None
+        assert proposal["status"] == "proposed"
+        assert int(proposal["requires_confirmation"]) == 0
+        assert int(proposal["decision_confirmed"]) == 0
+        assert proposal["category"] is None
+        tables = await db.fetch_all(
+            "SELECT name FROM sqlite_master WHERE type = 'table' "
+            "AND name IN ('skill_imports', 'skill_analyses')"
+        )
+        assert {str(row["name"]) for row in tables} == {"skill_imports", "skill_analyses"}
+    finally:
+        monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations)
+        monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", original_latest)
         await db.close()

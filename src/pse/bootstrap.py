@@ -30,12 +30,21 @@ from pse.application.skill_architect.config import (
 from pse.application.skill_architect.ports import SkillRepositories
 from pse.application.skill_architect.prompt_loader import load_skill_templates
 from pse.application.skill_architect.service import SkillArchitectService
+from pse.application.skill_optimizer.config import SkillOptimizerConfig
+from pse.application.skill_optimizer.importer import ImportLimits
+from pse.application.skill_optimizer.ports import OptimizerRepositories
+from pse.application.skill_optimizer.prompt_loader import load_optimizer_templates
+from pse.application.skill_optimizer.quality import AnalysisLimits
+from pse.application.skill_optimizer.service import SkillOptimizerService
 from pse.domain.errors import PersistenceError, PSEError
 from pse.infrastructure.database.connection import Database
 from pse.infrastructure.database.migrations import apply_migrations
 from pse.infrastructure.logging import configure_logging
 from pse.infrastructure.repositories.interview_sqlite import build_interview_repositories
 from pse.infrastructure.repositories.prompt_sqlite import build_prompt_repositories
+from pse.infrastructure.repositories.skill_optimizer_sqlite import (
+    build_optimizer_repositories,
+)
 from pse.infrastructure.repositories.skill_sqlite import build_skill_repositories
 from pse.infrastructure.repositories.sqlite import build_sqlite_repositories
 from pse.infrastructure.settings import Settings
@@ -56,6 +65,7 @@ class ApplicationContext:
     interview_repositories: InterviewRepositories
     prompt_repositories: PromptRepositories
     skill_repositories: SkillRepositories
+    optimizer_repositories: OptimizerRepositories
     artifact_store: ArtifactStore
     session_service: SessionRecoveryService
     interview_service: InterviewService
@@ -70,6 +80,7 @@ class ApplicationContext:
     skill_service: SkillArchitectService
     skill_model: PromptModel | None
     skill_model_error: str | None
+    optimizer_service: SkillOptimizerService
     schema_version: int
     log_path: Path
     reconcile_report: ReconcileReport
@@ -122,6 +133,7 @@ async def startup(settings: Settings) -> ApplicationContext:
         interview_repositories = build_interview_repositories(database)
         prompt_repositories = build_prompt_repositories(database)
         skill_repositories = build_skill_repositories(database)
+        optimizer_repositories = build_optimizer_repositories(database)
         artifact_store = ArtifactStore(repositories, database, settings.artifacts_dir)
         reconcile_report = await artifact_store.reconcile()
         session_service = SessionRecoveryService(repositories.sessions, repositories.specifications)
@@ -208,6 +220,35 @@ async def startup(settings: Settings) -> ApplicationContext:
             ),
         )
         await skill_service.reconcile()
+        optimizer_service = SkillOptimizerService(
+            repositories=repositories,
+            interview_repositories=interview_repositories,
+            skill_repositories=skill_repositories,
+            optimizer_repositories=optimizer_repositories,
+            transactions=database,
+            artifact_store=artifact_store,
+            model=skill_model,
+            skill_templates=skill_templates,
+            optimizer_templates=load_optimizer_templates(),
+            config=SkillOptimizerConfig(
+                language=settings.interview_language,
+                import_limits=ImportLimits(
+                    max_files=settings.skill_import_max_files,
+                    max_file_bytes=settings.skill_import_max_file_bytes,
+                    max_total_bytes=settings.skill_import_max_total_bytes,
+                    max_depth=settings.skill_import_max_depth,
+                ),
+                analysis_limits=AnalysisLimits(
+                    max_description_chars=settings.skill_max_description_chars,
+                    redundancy_threshold=settings.skill_redundancy_threshold,
+                ),
+                max_description_chars=settings.skill_max_description_chars,
+                max_repair_attempts=settings.skill_max_repair_attempts,
+                max_optimization_iterations=settings.skill_max_optimization_iterations,
+                max_context_chars=settings.skill_analysis_max_context_chars,
+            ),
+        )
+        await optimizer_service.reconcile()
         interview_service = InterviewService(
             repositories=repositories,
             interview_repositories=interview_repositories,
@@ -243,6 +284,7 @@ async def startup(settings: Settings) -> ApplicationContext:
         interview_repositories=interview_repositories,
         prompt_repositories=prompt_repositories,
         skill_repositories=skill_repositories,
+        optimizer_repositories=optimizer_repositories,
         artifact_store=artifact_store,
         session_service=session_service,
         interview_service=interview_service,
@@ -257,6 +299,7 @@ async def startup(settings: Settings) -> ApplicationContext:
         skill_service=skill_service,
         skill_model=skill_model,
         skill_model_error=skill_model_error,
+        optimizer_service=optimizer_service,
         schema_version=schema_version,
         log_path=log_path,
         reconcile_report=reconcile_report,

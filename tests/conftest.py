@@ -28,10 +28,19 @@ from pse.application.skill_architect.config import (
 from pse.application.skill_architect.ports import SkillRepositories
 from pse.application.skill_architect.prompt_loader import load_skill_templates
 from pse.application.skill_architect.service import SkillArchitectService
+from pse.application.skill_optimizer.config import SkillOptimizerConfig
+from pse.application.skill_optimizer.importer import ImportLimits
+from pse.application.skill_optimizer.ports import OptimizerRepositories
+from pse.application.skill_optimizer.prompt_loader import load_optimizer_templates
+from pse.application.skill_optimizer.quality import AnalysisLimits
+from pse.application.skill_optimizer.service import SkillOptimizerService
 from pse.infrastructure.database import Database, apply_migrations
 from pse.infrastructure.logging import reset_logging
 from pse.infrastructure.repositories.interview_sqlite import build_interview_repositories
 from pse.infrastructure.repositories.prompt_sqlite import build_prompt_repositories
+from pse.infrastructure.repositories.skill_optimizer_sqlite import (
+    build_optimizer_repositories,
+)
 from pse.infrastructure.repositories.skill_sqlite import build_skill_repositories
 from pse.infrastructure.repositories.sqlite import build_sqlite_repositories
 from pse.infrastructure.settings import Settings
@@ -197,6 +206,13 @@ async def skill_repositories(
 
 
 @pytest_asyncio.fixture
+async def optimizer_repositories(
+    database: Database,
+) -> AsyncIterator[OptimizerRepositories]:
+    yield build_optimizer_repositories(database)
+
+
+@pytest_asyncio.fixture
 async def skill_interview_service(
     settings: Settings,
     database: Database,
@@ -255,6 +271,51 @@ async def skill_service(
             max_description_chars=settings.skill_max_description_chars,
             max_repair_attempts=settings.skill_max_repair_attempts,
             max_optimization_iterations=settings.skill_max_optimization_iterations,
+        ),
+    )
+    try:
+        yield service
+    finally:
+        await model.aclose()
+
+
+@pytest_asyncio.fixture
+async def optimizer_service(
+    settings: Settings,
+    database: Database,
+    repositories: Repositories,
+    interview_repositories: InterviewRepositories,
+    skill_repositories: SkillRepositories,
+    optimizer_repositories: OptimizerRepositories,
+    artifact_store: ArtifactStore,
+) -> AsyncIterator[SkillOptimizerService]:
+    model = ProviderPromptModel(FakeProvider(ProviderConfig(name="fake")))
+    service = SkillOptimizerService(
+        repositories=repositories,
+        interview_repositories=interview_repositories,
+        skill_repositories=skill_repositories,
+        optimizer_repositories=optimizer_repositories,
+        transactions=database,
+        artifact_store=artifact_store,
+        model=model,
+        skill_templates=load_skill_templates(),
+        optimizer_templates=load_optimizer_templates(),
+        config=SkillOptimizerConfig(
+            language=settings.interview_language,
+            import_limits=ImportLimits(
+                max_files=settings.skill_import_max_files,
+                max_file_bytes=settings.skill_import_max_file_bytes,
+                max_total_bytes=settings.skill_import_max_total_bytes,
+                max_depth=settings.skill_import_max_depth,
+            ),
+            analysis_limits=AnalysisLimits(
+                max_description_chars=settings.skill_max_description_chars,
+                redundancy_threshold=settings.skill_redundancy_threshold,
+            ),
+            max_description_chars=settings.skill_max_description_chars,
+            max_repair_attempts=settings.skill_max_repair_attempts,
+            max_optimization_iterations=settings.skill_max_optimization_iterations,
+            max_context_chars=settings.skill_analysis_max_context_chars,
         ),
     )
     try:
