@@ -56,6 +56,19 @@ El archivo `.env` está en `.gitignore`. No guardes secretos reales en `pse.toml
 | `PSE_SUITE_HIGH_IN_DEGREE` | `suite_high_in_degree` | `4` | Grado de entrada que marca un punto único de fallo (1-100) |
 | `PSE_SUITE_RESPONSIBILITY_THRESHOLD` | `suite_responsibility_threshold` | `0.82` | Similitud mínima para responsabilidades solapadas (0.5-1.0) |
 | `PSE_SUITE_ANALYSIS_MAX_CONTEXT_CHARS` | `suite_analysis_max_context_chars` | `60000` | Contexto máximo enviado al análisis de suite (1.000-200.000) |
+| `PSE_KNOWLEDGE_MAX_ENTRIES` | `knowledge_max_entries` | `5000` | Entradas máximas por proyecto (1-50.000) |
+| `PSE_KNOWLEDGE_ENTRY_MAX_CHARS` | `knowledge_entry_max_chars` | `200000` | Longitud máxima de una entrada (1.000-1.000.000) |
+| `PSE_KNOWLEDGE_IMPORT_MAX_FILES` | `knowledge_import_max_files` | `50` | Archivos escaneados por importación (1-1.000) |
+| `PSE_KNOWLEDGE_IMPORT_MAX_FILE_BYTES` | `knowledge_import_max_file_bytes` | `1000000` | Bytes por documento (1.000-20.000.000) |
+| `PSE_KNOWLEDGE_IMPORT_MAX_TOTAL_BYTES` | `knowledge_import_max_total_bytes` | `10000000` | Bytes totales importados (1.000-100.000.000) |
+| `PSE_KNOWLEDGE_IMPORT_MAX_DEPTH` | `knowledge_import_max_depth` | `4` | Profundidad de documentos (1-12) |
+| `PSE_KNOWLEDGE_CONTEXT_MAX_CHARS` | `knowledge_context_max_chars` | `12000` | Presupuesto por defecto del paquete (500-200.000) |
+| `PSE_KNOWLEDGE_CONTEXT_MAX_TOKENS` | `knowledge_context_max_tokens` | `3000` | Tokens estimados por defecto (100-50.000) |
+| `PSE_KNOWLEDGE_CONTEXT_MAX_ENTRIES` | `knowledge_context_max_entries` | `50` | Entradas máximas por paquete (1-500) |
+| `PSE_KNOWLEDGE_CONTEXT_ITEM_MAX_CHARS` | `knowledge_context_item_max_chars` | `4000` | Caracteres por entrada en el paquete (200-100.000) |
+| `PSE_KNOWLEDGE_SEARCH_MAX_CANDIDATES` | `knowledge_search_max_candidates` | `5000` | Candidatos máximos de búsqueda (100-20.000) |
+| `PSE_KNOWLEDGE_DUPLICATE_SIMILARITY` | `knowledge_duplicate_similarity` | `0.9` | Similitud para duplicados (0.5-1.0) |
+| `PSE_KNOWLEDGE_USE_FTS` | `knowledge_use_fts` | `true` | Usar FTS5 si está disponible; si no, alternativa determinista |
 | `PSE_CONFIG_FILE` | — | `./pse.toml` si existe | Selecciona el TOML de configuración |
 
 Las rutas relativas se resuelven contra el directorio de trabajo. `~` se expande. El directorio de datos por defecto depende del sistema (`platformdirs`), por ejemplo `%LOCALAPPDATA%\Operia\pse` en Windows o `~/.local/share/pse` en Linux; no se asume una ruta absoluta concreta en el código.
@@ -96,6 +109,19 @@ suite_max_dependencies = 1000
 suite_high_in_degree = 4
 suite_responsibility_threshold = 0.82
 suite_analysis_max_context_chars = 60000
+knowledge_max_entries = 5000
+knowledge_entry_max_chars = 200000
+knowledge_import_max_files = 50
+knowledge_import_max_file_bytes = 1000000
+knowledge_import_max_total_bytes = 10000000
+knowledge_import_max_depth = 4
+knowledge_context_max_chars = 12000
+knowledge_context_max_tokens = 3000
+knowledge_context_max_entries = 50
+knowledge_context_item_max_chars = 4000
+knowledge_search_max_candidates = 5000
+knowledge_duplicate_similarity = 0.9
+knowledge_use_fts = true
 # No pongas ai_api_key aquí. Usa PSE_AI_API_KEY en el entorno o .env.
 ```
 
@@ -150,6 +176,10 @@ acota el contexto enviado al proveedor; el contenido se recorta y se enmascaran
 secretos. Detalle en [`SKILL_SUITE.md`](SKILL_SUITE.md).
 
 El cierre por suficiencia lo decide la aplicación con cobertura de dimensiones obligatorias, contradicciones abiertas y pendientes críticos; la sugerencia del modelo no lo fuerza. Detalle en [`INTERVIEW_ENGINE.md`](INTERVIEW_ENGINE.md).
+
+## Project Knowledge
+
+Los valores `PSE_KNOWLEDGE_*` limitan entradas, importación, búsqueda y paquetes de contexto. `PSE_KNOWLEDGE_USE_FTS` activa FTS5 cuando SQLite lo soporta; si no, se usa la tabla normal con el mismo contrato. El presupuesto y la política por proyecto se guardan como datos y se pueden ajustar desde la UI. Detalle en [`PROJECT_KNOWLEDGE.md`](PROJECT_KNOWLEDGE.md).
 
 ## Secretos y privacidad
 

@@ -32,14 +32,14 @@ Reglas verificadas en `tests/test_architecture.py`:
    - crea directorios;
    - configura logging;
    - abre SQLite con `foreign_keys=ON`, WAL, `synchronous=FULL`, `busy_timeout=5000`;
-   - aplica migraciones hasta el esquema 7;
+   - aplica migraciones hasta el esquema 8;
    - construye repositorios;
    - crea `ArtifactStore` y ejecuta `reconcile()`;
    - crea `SessionRecoveryService`;
    - construye los modelos de entrevista y prompt sobre el proveedor configurado (sin hacer peticiones);
-   - crea `InterviewService`, `PromptService`, `SkillArchitectService`, `SkillOptimizerService` y `SuiteArchitectService`, y ejecuta la reconciliación de prompts, skills, importaciones y suites;
+   - crea `InterviewService`, `PromptService`, `SkillArchitectService`, `SkillOptimizerService`, `SuiteArchitectService` y `ProjectKnowledgeService`, y ejecuta la reconciliación de prompts, skills, importaciones, suites y conocimiento;
    - devuelve `ApplicationContext`.
-4. La pantalla `MainMenuScreen` muestra las siete secciones; Prompt Engineering, Skill Creation, Skill Optimization, History & Versions y Settings son funcionales.
+4. La pantalla `MainMenuScreen` muestra las siete secciones; todas son funcionales en la Fase 8.
 5. `PSEApp.on_unmount` cierra la conexión SQLite y ambos modelos de proveedor.
 
 Si la inicialización falla, la TUI muestra `ErrorScreen` con un mensaje seguro y la ruta del log. Nunca se muestra un traceback en pantalla. El hook privado de Textual está encapsulado y tiene un test de contrato que falla explícitamente si cambia la API; si desaparece en runtime, se registra el problema y se usa el cierre por defecto de Textual como degradación.
@@ -54,7 +54,7 @@ El logger `pse` escribe en `logs_dir/pse.log` con rotación de 1 MB y 5 copias. 
 
 SQLite guarda metadatos y referencias. Los artefactos son archivos normales bajo `artifacts_dir`, con snapshots internos inmutables. Detalle en [`ARTIFACT_STORE.md`](ARTIFACT_STORE.md).
 
-Esquema vigente (migración 7):
+Esquema vigente (migración 8):
 
 | Tabla | Contenido |
 |---|---|
@@ -79,6 +79,17 @@ Esquema vigente (migración 7):
 | `skill_suite_reviews` | Validaciones conjuntas, veredicto y hallazgos |
 | `skill_suite_impacts` | Informes de impacto y clasificación |
 | `skill_suite_changes` | Change sets coordinados, estado y error de rollback |
+| `knowledge_profiles` | Estado del proyecto y política de contexto |
+| `knowledge_types` | Tipos de conocimiento configurables |
+| `knowledge_entries` | Entradas, estado, vigencia, hashes y artefacto versionado |
+| `knowledge_entry_versions` | Metadatos históricos de cada edición |
+| `knowledge_links`, `knowledge_relations` | Enlaces validados y relaciones tipadas |
+| `knowledge_imports` | Trabajos de importación, informe y recuperación |
+| `knowledge_context_packages` | Paquetes, presupuesto, texto enmascarado y hashes |
+| `knowledge_sends`, `knowledge_usages` | Auditoría de envíos y trazabilidad de uso |
+| `knowledge_session_contexts` | Paquete adjunto a una sesión |
+| `knowledge_proposals`, `knowledge_analyses` | Propuestas y análisis revisables |
+| `knowledge_search` | Índice normal; FTS5 opcional |
 
 Reglas:
 
@@ -103,9 +114,9 @@ Tests cubren base vacía, repetición idempotente, rollback, huecos, esquema fut
 
 ## Modelo de dominio
 
-Modelos Pydantic inmutables, `extra="forbid"`, timestamps UTC y UUID4. Están en [`DOMAIN_MODEL.md`](DOMAIN_MODEL.md). En Fase 2 se añaden `ArtifactVersion.size_bytes/author/origin` y `SessionSpecification`; en Fase 3 las entidades de entrevista; en Fase 4 las entidades de generación, informe, propuesta e iteración (`domain/prompt.py`); en Fase 5 `SessionKind` y las entidades de skill (`domain/skill.py`); en Fase 6 `SessionRole`, importaciones, análisis y comparación (`domain/skill_optimizer.py`); en Fase 7 las entidades de suite e impacto (`domain/suite.py`).
+Modelos Pydantic inmutables, `extra="forbid"`, timestamps UTC y UUID4. Están en [`DOMAIN_MODEL.md`](DOMAIN_MODEL.md). En Fase 2 se añaden `ArtifactVersion.size_bytes/author/origin` y `SessionSpecification`; en Fase 3 las entidades de entrevista; en Fase 4 las entidades de generación, informe, propuesta e iteración (`domain/prompt.py`); en Fase 5 `SessionKind` y las entidades de skill (`domain/skill.py`); en Fase 6 `SessionRole`, importaciones, análisis y comparación (`domain/skill_optimizer.py`); en Fase 7 las entidades de suite e impacto (`domain/suite.py`); en Fase 8 las entidades de conocimiento, contexto y auditoría (`domain/knowledge.py`).
 
-El motor de entrevista se documenta en [`INTERVIEW_ENGINE.md`](INTERVIEW_ENGINE.md), el flujo de prompt en [`PROMPT_GENERATION.md`](PROMPT_GENERATION.md), el flujo de skill en [`SKILL_ARCHITECT.md`](SKILL_ARCHITECT.md), la optimización de skills importadas en [`SKILL_OPTIMIZER.md`](SKILL_OPTIMIZER.md) y la composición de suites en [`SKILL_SUITE.md`](SKILL_SUITE.md).
+El motor de entrevista se documenta en [`INTERVIEW_ENGINE.md`](INTERVIEW_ENGINE.md), el flujo de prompt en [`PROMPT_GENERATION.md`](PROMPT_GENERATION.md), el flujo de skill en [`SKILL_ARCHITECT.md`](SKILL_ARCHITECT.md), la optimización de skills importadas en [`SKILL_OPTIMIZER.md`](SKILL_OPTIMIZER.md) la composición de suites en [`SKILL_SUITE.md`](SKILL_SUITE.md) y el conocimiento persistente en [`PROJECT_KNOWLEDGE.md`](PROJECT_KNOWLEDGE.md).
 
 ## Abstracción de proveedores
 

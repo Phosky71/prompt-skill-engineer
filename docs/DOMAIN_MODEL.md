@@ -121,6 +121,18 @@ Tupla inmutable de ítems con identificadores únicos y propiedades `confirmed`,
 - `SuiteChangeSet`: cambios coordinados con estado, versiones antes/después y error de rollback.
 - `SuiteWorkspace` y `SuiteExportResult`: vista de trabajo y resultado de exportación verificable.
 
+### Entidades de Project Knowledge
+
+- `KnowledgeTypeDefinition`: tipo de conocimiento configurable como dato; los tipos iniciales incluyen objetivo, requisito, restricción, decisión arquitectónica, documentación, glosario, riesgo y pregunta abierta.
+- `KnowledgeEntry`: entrada de un proyecto con clave estable, tipo, título, etiquetas, estado (`confirmed`/`inferred`/`pending`), estado de ciclo de vida, origen, fuente, hash, artefacto y versión.
+- `KnowledgeEntryVersion`: snapshot de metadatos por edición; el contenido permanece en el `ArtifactStore`.
+- `KnowledgeLink` y `KnowledgeRelation`: enlaces validados a prompts, skills, suites, sesiones, artefactos o entradas, y relaciones `supersedes`, `contradicts`, `depends_on` o `derived_from`.
+- `KnowledgeProjectProfile` y `KnowledgeContextPolicy`: estado del proyecto, tipos permitidos, inclusión de inferidas/secretos, presupuesto y `never_send`.
+- `KnowledgeContextPackage`, `KnowledgeContextItem` y `KnowledgeSendLog`: paquete aprobado, texto enmascarado, hashes y auditoría de envíos.
+- `KnowledgeImportJob`, `KnowledgeProposal`, `KnowledgeAnalysis` y `KnowledgeUsage`: importación, retroalimentación revisable, análisis y trazabilidad de uso.
+
+`SpecificationItem` acepta `knowledge_entry_id` y `Contradiction` acepta `knowledge_entry_id` para trazar la precarga y las contradicciones entre especificación y conocimiento.
+
 ## Almacén de artefactos
 
 El contenido canónico y los snapshots son archivos UTF-8 normales. SQLite solo guarda rutas, hashes, tamaños, autor/origen, motivo y fechas. La estrategia de escritura, journal, reconciliación, integridad, diff y reversión está en [`ARTIFACT_STORE.md`](ARTIFACT_STORE.md). Las skills se guardan como manifiesto compuesto en `skills/<session_id>/manifest.json`; el detalle está en [`SKILL_FORMAT.md`](SKILL_FORMAT.md).
@@ -129,4 +141,4 @@ El contenido canónico y los snapshots son archivos UTF-8 normales. SQLite solo 
 
 - ChangeSets de prompts/skills integrados con Git.
 - Edición libre del prompt o de la skill desde la TUI (solo se adopta una edición externa).
-- Importación de ZIP, URL o archivos Markdown planos distintos de `SKILL.md`.
+- Importación de ZIP, URL, PDF u otros binarios de conocimiento.

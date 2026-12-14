@@ -7,16 +7,15 @@ para ingeniería de prompts, creación de skills y composición de suites de
 skills. El estado vive en SQLite y los artefactos son archivos normales y
 editables. No es un servicio web ni depende de un agente externo para arrancar.
 
-- Repositorio: `C:\Trabajo\Operia\prompt-skill-engineer`
-- Versión: **0.7.0**
-- Esquema SQLite vigente: **7**
+- Repositorio: directorio local del proyecto
+- Versión: **0.8.0**
+- Esquema SQLite vigente: **8**
 - Lenguaje: Python **3.11–3.14**
 - Comando: `pse` (`src/pse/interface/app.py:main`)
 
 ## Estado actual
 
-La **Fase 7 — Skill Suite Architect** está implementada y commiteada
-(`574371e`). Sobre las fases anteriores, la aplicación ya cubre:
+La **Fase 8 — Project Knowledge** está implementada y commiteada (`8fc0b23`). Sobre las fases anteriores, la aplicación cubre:
 
 1. Prompt Architect: entrevista, generación, linter, revisión IA, propuestas,
    aplicación atómica y exportación.
@@ -27,39 +26,34 @@ La **Fase 7 — Skill Suite Architect** está implementada y commiteada
 4. Skill Suite Architect: suites versionadas con dependencias, contratos,
    interfaces, convenciones, validación conjunta, análisis de impacto y cambios
    coordinados todo-o-nada.
-5. History & Versions: consulta de artefactos, versiones, contenido y diff.
+5. Project Knowledge: entradas versionadas por proyecto, enlaces, relaciones, búsqueda FTS5/alternativa, paquetes de contexto aprobados, registro de envíos, importación, obsolescencia, análisis, propuestas y exportación.
+6. History & Versions: consulta de artefactos, versiones, contenido y diff.
 
-**Project Knowledge** sigue pendiente y se muestra como `PendingScreen`.
+Todas las secciones del menú principal están disponibles.
 
 ## Cambios recientes
 
-- Commit `574371e`: dominio, aplicación, persistencia, migración 7, TUI y tests
-  de Skill Suite Architect; versión 0.7.0.
-- Commit `20ada5f`: documentación de la Fase 6.
-- La suite se persiste como definición JSON canónica y versiones inmutables.
-- La validación y el veredicto son deterministas; la IA solo sugiere y añade
-  hallazgos filtrados.
-- La exportación produce `<destino>/<skill-id>/SKILL.md` y `pse-suite.json`.
-- Un change set aplica versiones de skill y actualiza la suite; ante un fallo
-  tardío restaura la suite, elimina la versión nueva y devuelve las propuestas a
-  `accepted`.
+- Commits `997856d` (codec manifiesto) y `8fc0b23` (Project Knowledge): migración 8, entradas Markdown versionadas, búsqueda y paquetes de contexto aprobados.
+- Codec público de manifiesto compartido por Skill Architect, Optimizer y Suite; `except` de rollback acotados.
+- El conocimiento solo llega al proveedor mediante un paquete aprobado, con vista previa, hash, enmascarado y registro de envíos.
+- La especificación precargada desde conocimiento entra como inferida y las contradicciones quedan trazadas.
+- Proyectos y entradas usan borrado lógico; los artefactos compartidos no se eliminan.
 
 ## Validación registrada
 
-- **390 tests** pasados en Python 3.11, 3.12, 3.13 y 3.14; 0 fallos y 0 omitidos.
-- Cobertura global: **95 %** (9868 statements, 449 missing; medida con 3.14).
+- **447 tests** pasados en Python 3.11, 3.12, 3.13 y 3.14; 0 fallos y 0 omitidos.
+- Cobertura global: **95 %** (12959 statements, 609 missing; medida con 3.14).
 - `ruff check .`, `ruff format --check .` y `mypy src` en verde.
-- `uv lock --check` en verde (proyecto 0.7.0).
-- Migración 7 probada desde el esquema 6 con datos.
-- Smoke headless de la TUI de suites y del resto de flujos.
+- `uv lock --check` en verde (proyecto 0.8.0).
+- Migración 8 probada desde el esquema 7 con datos.
+- Smoke headless de Project Knowledge, matrices y flujos existentes.
 
 ## Trabajo activo y pendientes
 
-- **Project Knowledge**: conocimiento por proyecto, lifecycle y trazabilidad.
+- Reimportación del formato Markdown exportado de conocimiento.
+- Edición masiva y visualización navegable del grafo de conocimiento.
 - Reimportación de una suite exportada para reconstruir la definición.
-- Eliminación de miembros desde la TUI; la capa de aplicación ya la expone.
-- Formularios estructurados para miembros, dependencias y contratos; el editor
-  actual usa JSON validado.
+- Eliminación de miembros de suite desde la TUI; la capa de aplicación ya la expone.
 - Sincronización de pins para cambios de skill fuera de un change set.
 - Catálogo, búsqueda y filtros de suites.
 - Verificación real de Reflection Beam: no hay `PSE_AI_API_KEY` ni
@@ -79,26 +73,26 @@ La **Fase 7 — Skill Suite Architect** está implementada y commiteada
 
 ## Decisiones recientes
 
-- **ADR-031:** suites como definiciones JSON versionadas, no como un `SKILL.md`
-  especial.
-- **ADR-032:** verificación conjunta determinista; la IA no emite el veredicto.
-- **ADR-033:** cambios coordinados con rollback compensado y reconciliación.
-- **ADR-034:** exportación con `pse-suite.json` fuera de las skills.
+- **ADR-031 a ADR-034:** suites versionadas, verificación determinista, rollback compensado y exportación con manifiesto.
+- **ADR-035:** entradas de conocimiento como Markdown versionado en `ArtifactStore`.
+- **ADR-036:** búsqueda FTS5 opcional con alternativa determinista y sin embeddings.
+- **ADR-037:** paquete de contexto aprobado como única vía al proveedor.
+- **ADR-038:** borrado lógico de proyectos y artefactos compartidos.
+- **ADR-039:** IA de conocimiento solo con paquete aprobado.
 
 Detalle completo en [`DECISIONS.md`](DECISIONS.md).
 
 ## Próximos pasos
 
-1. Implementar Project Knowledge por proyecto con lifecycle y trazabilidad.
+1. Reimportación del formato Markdown exportado de conocimiento.
 2. Reimportación y catálogo de suites.
-3. Extraer el codec de manifiesto de Skill Architect para eliminar el
-   acoplamiento privado.
-4. Verificar Reflection Beam con una cuenta real y documentar retención/cuotas.
-5. Validar la CI en un remoto autorizado.
+3. Verificar Reflection Beam con una cuenta real y documentar retención/cuotas.
+4. Validar la CI en un remoto autorizado.
+5. Empaquetado/distribución.
 
 ## OpenCode Sessions
 
-### 2026-12-14 — Fase 7: Skill Suite Architect
+### 2026-12-14 — Fase 8: Project Knowledge
 
 `opencode -s ses_d9b03ded6ffeGnGHAjePiFGRYX`
 

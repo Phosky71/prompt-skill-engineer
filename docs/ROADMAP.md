@@ -11,7 +11,8 @@ El contrato de ejecución denomina **Fase 1 — cimentación técnica** a la bas
 - **Fase 5 del contrato** = "Phase 3 - Skill Architect". **Completada.**
 - **Fase 6 del contrato** = "Phase 4 - Import and Skill Optimizer". **Completada.**
 - **Fase 7 del contrato** = "Phase 5 - Skill Suite Architect". **Completada.**
-- **Phase 6** y siguientes = fases funcionales posteriores. **Pendientes.**
+- **Fase 8 del contrato** = "Phase 6 - Knowledge and lifecycle". **Completada en su alcance de conocimiento por proyecto.**
+- **Fases posteriores** = empaquetado, CI remota y verificación real de proveedores. **Pendientes.**
 
 ## Phase 0 — Repository foundation — COMPLETADA
 
@@ -109,7 +110,7 @@ Criterios de aceptación verificados en `docs/QUALITY_GATES.md` y en el informe 
 - [x] Aplicación atómica como versión nueva, revalidación con confirmación de regresión y comparación con el original.
 - [x] Exportación segura con confirmación reforzada para el directorio original y verificación de ida y vuelta.
 - [x] Recuperación de importaciones, análisis e iteraciones interrumpidas.
-- [x] TUI completa de Skill Optimization, filtros y smoke headless; Project Knowledge sigue pendiente.
+- [x] TUI completa de Skill Optimization, filtros y smoke headless; Project Knowledge quedó pendiente y se completó en la Fase 8.
 - [x] Corpus de cinco skills defectuosas, pruebas adversarias y documentación.
 
 ## Phase 3 — Skill Architect

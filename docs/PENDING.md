@@ -2,10 +2,20 @@
 
 ## Fases funcionales futuras
 
-Todo lo que sigue está fuera de la Fase 7 y no debe implementarse de forma anticipada. Ver `ROADMAP.md`.
+Todo lo que sigue está fuera de la Fase 8 y no debe implementarse de forma anticipada. Ver `ROADMAP.md`.
 
-- Project Knowledge e History avanzado: conocimiento por proyecto, comparación y trazabilidad.
-- Secciones de la TUI correspondientes a esos módulos: siguen mostrando `PendingScreen`.
+- Empaquetado/distribución, CI remota y verificación real de proveedores.
+- Importación de conocimiento desde ZIP, URL, PDF u otros binarios.
+- Embeddings, recuperación vectorial y sincronización multiusuario (fuera de alcance).
+
+## Fase 8: pendientes de producto/UI
+
+- Reimportación del formato Markdown exportado (`knowledge-manifest.json` + entradas).
+- Edición masiva y relaciones visuales navegables; el editor actual es por entrada.
+- Búsqueda semántica/embeddings; el ranking es determinista y explicable.
+- Programación de recordatorios de revisión de obsolescencia; la marca es manual o al escanear.
+- Diálogo modal de confirmación; las acciones destructivas usan doble pulsación/teclas explícitas.
+- Verificación real de Reflection Beam: sin clave en el entorno, el análisis IA de conocimiento queda **no verificado en vivo**.
 
 ## Fase 7: pendientes de producto/UI
 

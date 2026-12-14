@@ -15,7 +15,8 @@ Suite definida como datos (miembros con pin)
 ```
 
 La suite es un artefacto de **composición**: no vuelve a generar skills ni
-ejecuta su contenido. Los originales importados y los artefactos locales
+ejecuta su contenido. Desde la Fase 8 puede adjuntarse un paquete de contexto
+aprobado de Project Knowledge; el uso queda registrado en `knowledge_usages`. Los originales importados y los artefactos locales
 permanecen intactos salvo la exportación explícita.
 
 ## Modelo de dominio
@@ -173,7 +174,7 @@ round-trip está cubierto por tests.
 
 ## Verificación
 
-- 390 tests en Python 3.11, 3.12, 3.13 y 3.14.
+- 447 tests en Python 3.11, 3.12, 3.13 y 3.14.
 - Cobertura global del 95 %.
 - Corpus de suites defectuosas (ciclos, IDs inválidos, contratos rotos,
   convenciones incumplidas, responsabilidades solapadas) y una suite sana.

@@ -267,6 +267,69 @@ y backup para no dejar un destino a medias.
 **Alternativa descartada:** incluir el manifiesto de suite dentro de cada
 `SKILL.md`. Duplicaría datos y rompería la portabilidad de las skills.
 
+## ADR-035: Entradas de conocimiento como artefactos Markdown versionados
+
+**Estado:** Aceptada.
+
+Cada entrada se guarda como Markdown en el `ArtifactStore` y sus metadatos,
+hashes, estado, vigencia, enlaces y versiones viven en SQLite. Editar, revertir
+o aceptar una propuesta crea una versión nueva; nunca se sobrescribe una versión
+anterior. Se reutiliza el journal, integridad y diff existentes en lugar de
+inventar otro almacén.
+
+**Alternativa descartada:** contenido en una columna SQLite. Perdía archivos
+legibles, diff y exportación directa, y mezclaba datos con la base operativa.
+
+## ADR-036: Búsqueda FTS5 opcional con alternativa determinista
+
+**Estado:** Aceptada.
+
+La búsqueda intenta crear FTS5; si SQLite no lo soporta o falla, usa la tabla
+normal con `LIKE` y el mismo ranking determinista. Ambas rutas comparten
+contrato, filtros, paginación y razones. El índice guarda texto enmascarado, no
+contenido sensible. No se usan embeddings ni servicios externos.
+
+**Alternativa descartada:** exigir FTS5 o añadir una base vectorial. La primera
+reduce portabilidad; la segunda introduce privacidad, dependencia y latencia no
+justificadas.
+
+## ADR-037: Paquete de contexto aprobado como única vía al proveedor
+
+**Estado:** Aceptada.
+
+El conocimiento se selecciona con ranking explicable, se renderiza como datos no
+confiables delimitados, se enmascara, se muestra en vista previa y se aprueba
+con un hash. El envío exige confirmación, proyecto activo y `never_send=False`;
+solo el servicio de contexto llama al modelo y cada intento queda auditado. El
+texto enviado es el almacenado en el paquete, no una reconstrucción.
+
+**Alternativa descartada:** añadir conocimiento directamente al prompt de cada
+flujo. Habría hecho imposible demostrar qué salió, cuándo y con qué aprobación.
+
+## ADR-038: Borrado lógico de proyectos y artefactos compartidos
+
+**Estado:** Aceptada.
+
+Archivar o eliminar un proyecto cambia el estado del perfil y marca sus entradas
+como eliminadas, pero conserva la fila y no borra prompts, skills o suites del
+`ArtifactStore`. Esos artefactos pueden pertenecer a varios proyectos y su
+eliminación física queda fuera de esta fase.
+
+**Alternativa descartada:** borrado físico en cascada. Habría destruido
+artefactos compartidos y trazabilidad sin una política de retención explícita.
+
+## ADR-039: IA de conocimiento solo con paquete aprobado
+
+**Estado:** Aceptada.
+
+El análisis y las propuestas asistidas por IA reciben únicamente el paquete
+aprobado. La salida se valida con Pydantic, se descartan entradas/contratos
+inexistentes, se enmascaran secretos y el origen `ai` queda visible. La
+puntuación y el veredicto final se calculan en código.
+
+**Alternativa descartada:** enviar todas las entradas del proyecto al modelo.
+Contradice el principio de contexto mínimo y consentimiento explícito.
+
 ## Decisiones abiertas
 
 - Verificación real de Reflection con una cuenta: modelo disponible, cuotas, retención y comportamiento multi-turno.

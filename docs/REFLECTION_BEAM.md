@@ -4,7 +4,7 @@
 
 Fase 1 implementa un **adaptador de solo Chat Completions, sin streaming**, sobre la API oficial de Reflection. No se ha realizado ninguna llamada real: en el entorno de desarrollo no hay credenciales configuradas (`PSE_AI_API_KEY` y `REFLECTION_API_KEY` ausentes; reverificado el 2026-12-12). La implementación se basa exclusivamente en la documentación oficial consultada el **11 de diciembre de 2026**.
 
-La Fase 3 usa ese adaptador a través de `ProviderInterviewModel` para la entrevista adaptativa. La Fase 4 añade `ProviderPromptModel` para generación y revisión de prompts. La Fase 6 lo reutiliza para el análisis de skills importadas, con contexto recortado y secretos enmascarados. Sigue sin haber una verificación en vivo: el proveedor por defecto es `fake` y los tests no usan red.
+La Fase 3 usa ese adaptador a través de `ProviderInterviewModel` para la entrevista adaptativa. La Fase 4 añade `ProviderPromptModel` para generación y revisión de prompts. La Fase 6 lo reutiliza para el análisis de skills importadas, con contexto recortado y secretos enmascarados. La Fase 8 lo usa para análisis de conocimiento y propuestas, siempre a partir de un paquete de contexto aprobado y registrado; no se envía conocimiento por otra vía. Sigue sin haber una verificación en vivo: el proveedor por defecto es `fake` y los tests no usan red.
 
 ## Verificado en documentación oficial
 

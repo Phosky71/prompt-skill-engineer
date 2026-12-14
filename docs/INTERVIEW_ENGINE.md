@@ -96,7 +96,7 @@ Con `ai_provider=fake`, la entrevista es completamente local y determinista. El 
 - reanudación de sesiones cerradas en modo lectura;
 - `F5` abre el workspace de prompt para generar, revisar, optimizar, exportar y consultar el historial.
 
-Las demás secciones del menú siguen mostrando `PendingScreen`.
+Todas las secciones del menú están disponibles desde la Fase 8. Prompt Engineering y Skill Creation aceptan un paquete de contexto aprobado: los elementos precargados entran como `inferred` con `knowledge_entry_id`, el usuario los confirma o rechaza y el motor registra contradicciones abiertas con el conocimiento confirmado. El paquete y las entradas usadas quedan trazados al generar el artefacto; ningún conocimiento se envía sin la aprobación descrita en [`PROJECT_KNOWLEDGE.md`](PROJECT_KNOWLEDGE.md).
 
 ## Configuración
 

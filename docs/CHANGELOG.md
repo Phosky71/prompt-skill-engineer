@@ -4,6 +4,58 @@ Todos los cambios relevantes del proyecto se documentan aquí. El formato sigue 
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-14
+
+### Añadido
+
+- Project Knowledge: proyectos, entradas tipadas, estados confirmado/inferido/pendiente, vigencia y ciclo de vida lógico.
+- Entradas versionadas como Markdown en `ArtifactStore` con metadatos, hashes, historial, diff y reversión como versión nueva.
+- Enlaces validados a prompts, skills, suites, sesiones, artefactos y entradas; relaciones de sustitución, contradicción, dependencia y derivación.
+- Migración 8 con perfiles, tipos, entradas, versiones, enlaces, relaciones, importaciones, paquetes, envíos, usos, propuestas, análisis e índice de búsqueda.
+- Búsqueda determinista con FTS5 opcional y alternativa sobre tablas normales; ranking explicable por coincidencia, tipo, estado y vigencia.
+- Paquete de contexto con presupuesto de caracteres/tokens, vista previa exacta, aprobación, hash, inclusión/exclusión de entradas y resumen de omisiones.
+- Barrera de privacidad: solo un paquete aprobado llega al proveedor; modo `never_send`, enmascarado de secretos y registro auditable de envíos.
+- Importación segura de `.md`/`.txt` con límites, UTF-8, detección de binarios, symlinks, duplicados por hash, informe y recuperación compensada.
+- Detección de obsolescencia por fuente, revisión manual y exportación Markdown con `INDEX.md` y manifiesto verificable.
+- Análisis determinista y análisis IA opcional de conocimiento con validación, descarte de referencias y origen por hallazgo.
+- Propuestas de retroalimentación deterministas y asistidas por IA, aceptadas o rechazadas de forma explícita.
+- Precarga de la especificación como inferida con `knowledge_entry_id`, detección de contradicciones y trazabilidad de paquetes/entradas usadas.
+- TUI completa de Project Knowledge: proyectos, editor, importación, búsqueda, historial, política, paquetes, análisis, propuestas, envíos y exportación.
+- Controles visibles de contexto en Prompt Engineering, Skill Creation, Skill Optimization y Skill Suite Management.
+- Codec público de manifiesto de skill reutilizado por Skill Architect, Skill Optimizer y Suite.
+
+### Cambiado
+
+- Versión del proyecto a 0.8.0.
+- Project Knowledge deja de ser una sección pendiente; todas las secciones del menú son funcionales.
+- Los `except` de rollback/reconciliación de suites se acotan a errores esperados y los casos excepcionales se registran.
+- Los errores de proveedor de conocimiento se normalizan como `KnowledgeError`; los hallazgos IA se filtran contra el paquete y la suite real.
+
+### Corregido
+
+- La aprobación y el envío comparan el hash del texto previsualizado; una modificación posterior bloquea el envío.
+- Las entradas archivadas permanecen indexadas para filtros explícitos, pero se excluyen del contexto y de la búsqueda por defecto.
+- La UI de entradas y diffs enmascara secretos sin destruir el contenido original al guardar una edición no modificada.
+- La reconciliación de importaciones archiva las entradas creadas por un trabajo interrumpido y marca el trabajo como fallido.
+- Los borrados de proyecto son lógicos y no eliminan prompts, skills o suites compartidos.
+
+### Seguridad
+
+- Todo contenido de conocimiento se trata como datos no confiables y nunca se ejecuta.
+- El conocimiento solo sale a un proveedor mediante un paquete aprobado, con vista previa, hash y registro de envío.
+- Los secretos se enmascaran en UI, logs, SQLite de trabajo, índice, paquetes y proveedor.
+- El modo `never_send` bloquea el envío aunque el paquete esté aprobado.
+- La exportación exige confirmación de sobrescritura, usa backup y verifica hashes.
+
+### Pruebas
+
+- 447 tests pasados en Python 3.11, 3.12, 3.13 y 3.14.
+- Cobertura del 95 %.
+- `ruff`, `ruff format` y `mypy --strict` en verde.
+- Migración 8 desde el esquema 7 con datos y recuperación de importaciones interrumpidas.
+- Corpus de tres proyectos, contenido adversarial, pruebas de privacidad con proveedor espía y smoke headless de Project Knowledge.
+- Reflection Beam real: no verificado por ausencia de clave.
+
 ## [0.7.0] - 2026-12-14
 
 ### Añadido
