@@ -104,13 +104,15 @@ async def test_project_knowledge_full_ui_flow(settings: Settings, tmp_path: Path
         await asyncio.wait_for(workspace.ready.wait(), timeout=5)
         workspace.query_one("#knowledge-query", Input).value = "trazable"
         await pilot.press("ctrl+r")
-        await asyncio.sleep(0.2)
-        await pilot.pause()
-        assert "1 entrada(s)" in str(workspace.query_one("#prompt-workspace-status").renderable)
+        await _wait_until(
+            pilot,
+            lambda: (
+                "1 entrada(s)" in str(workspace.query_one("#prompt-workspace-status").renderable)
+                and "Trabajando"
+                not in str(workspace.query_one("#prompt-workspace-status").renderable)
+            ),
+        )
         workspace.query_one("#knowledge-query", Input).value = ""
-        await pilot.press("ctrl+r")
-        await asyncio.sleep(0.2)
-        await pilot.pause()
         await pilot.press("e")
         await _wait_until(pilot, lambda: isinstance(app.screen, KnowledgeEntryEditorScreen))
         editor = app.screen
@@ -128,8 +130,10 @@ async def test_project_knowledge_full_ui_flow(settings: Settings, tmp_path: Path
         history = app.screen
         await asyncio.wait_for(history.ready.wait(), timeout=5)
         await pilot.press("d")
-        await asyncio.sleep(0.2)
-        await pilot.pause()
+        await _wait_until(
+            pilot,
+            lambda: "---" in str(history.query_one("#knowledge-history-detail").renderable),
+        )
         assert "---" in str(history.query_one("#knowledge-history-detail").renderable)
         await pilot.press("escape")
         await pilot.pause()
@@ -274,9 +278,18 @@ async def test_prompt_interview_ui_uses_approved_knowledge_package(
             for item in snapshot.specification.items
         )
         await pilot.press("ctrl+g")
-        await asyncio.sleep(0.2)
-        await pilot.pause()
-        snapshot = await app.context.interview_service.resume(interview.session_id)
+        elapsed = 0.0
+        while elapsed < 8.0:
+            await pilot.pause(0.02)
+            snapshot = await app.context.interview_service.resume(interview.session_id)
+            if any(
+                item.status.value == "confirmed" and item.knowledge_entry_id == entry.id
+                for item in snapshot.specification.items
+            ):
+                break
+            elapsed += 0.02
+        else:
+            raise AssertionError("the knowledge item was not confirmed")
         assert any(
             item.status.value == "confirmed" and item.knowledge_entry_id == entry.id
             for item in snapshot.specification.items

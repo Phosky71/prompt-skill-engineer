@@ -42,6 +42,19 @@ async def _wait_until(pilot, predicate, timeout: float = 8.0) -> None:
     raise AssertionError("condition was not reached")
 
 
+async def _wait_for_project_status(
+    pilot, service, project_id, expected: str, timeout: float = 8.0
+) -> None:
+    elapsed = 0.0
+    while elapsed < timeout:
+        profile = await service.profile(project_id)
+        if profile.status.value == expected:
+            return
+        await pilot.pause(0.02)
+        elapsed += 0.02
+    raise AssertionError(f"project status did not become {expected}")
+
+
 def _meta(title: str, type_key: str = "objective") -> KnowledgeMetadata:
     return KnowledgeMetadata(
         type_key=type_key,
@@ -67,14 +80,14 @@ async def test_knowledge_management_and_workspace_error_branches(
         await asyncio.wait_for(management.ready.wait(), timeout=5)
         management.on_list_view_selected(SimpleNamespace(list_view=SimpleNamespace(index=99)))
         management.action_archive()
-        await asyncio.sleep(0.3)
-        profile = await context.knowledge_service.profile(first.project.id)
-        assert profile.status.value == "archived"
+        await _wait_for_project_status(
+            pilot, context.knowledge_service, first.project.id, "archived"
+        )
         management.action_delete()
         management.action_delete()
-        await asyncio.sleep(0.3)
-        deleted = await context.knowledge_service.profile(first.project.id)
-        assert deleted.status.value == "deleted"
+        await _wait_for_project_status(
+            pilot, context.knowledge_service, first.project.id, "deleted"
+        )
         await app.pop_screen()
         await _wait_until(pilot, lambda: isinstance(app.screen, MainMenuScreen))
 

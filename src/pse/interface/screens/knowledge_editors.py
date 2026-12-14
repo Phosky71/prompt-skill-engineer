@@ -102,8 +102,7 @@ class KnowledgeEntryEditorScreen(Screen[None]):
         self.ready.set()
 
     def action_save(self) -> None:
-        if self._worker is not None and self._worker.is_running:
-            return
+        # exclusive=True cancels a previous save: the latest content wins.
         self._worker = self.run_worker(self._save(), exclusive=True, exit_on_error=False)
 
     async def _save(self) -> None:

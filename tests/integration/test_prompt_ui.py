@@ -707,8 +707,13 @@ async def test_skill_creation_full_ui_flow(
         )
         await pilot.press("ctrl+a")
         await pilot.press("ctrl+d")
-        await asyncio.sleep(0.5)
-        await pilot.pause()
+        await _wait_until(
+            pilot,
+            lambda: (
+                "Propuesta rechazada"
+                in str(workspace.query_one("#prompt-workspace-status").renderable)
+            ),
+        )
         assert app.context is not None
 
         async def fail_review(*args: object, **kwargs: object) -> object:

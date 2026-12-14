@@ -582,8 +582,7 @@ class InterviewScreen(Screen[None]):
             self._set_busy(False)
 
     def action_submit(self) -> None:
-        if not self._worker_is_running():
-            self._start_worker(self._submit())
+        self._start_worker(self._submit())
 
     def action_cancel(self) -> None:
         if self._worker is not None and self._worker.is_running:
@@ -591,24 +590,19 @@ class InterviewScreen(Screen[None]):
             self.query_one("#interview-status", Static).update("Cancelando turno…")
 
     def action_confirm_all(self) -> None:
-        if not self._worker_is_running():
-            self._start_worker(self._confirm(confirm=True))
+        self._start_worker(self._confirm(confirm=True))
 
     def action_reject_all(self) -> None:
-        if not self._worker_is_running():
-            self._start_worker(self._confirm(confirm=False))
+        self._start_worker(self._confirm(confirm=False))
 
     def action_retry(self) -> None:
-        if not self._worker_is_running():
-            self._start_worker(self._retry())
+        self._start_worker(self._retry())
 
     def action_save_specification(self) -> None:
-        if not self._worker_is_running():
-            self._start_worker(self._save())
+        self._start_worker(self._save())
 
     def action_force_close(self) -> None:
-        if not self._worker_is_running():
-            self._start_worker(self._close())
+        self._start_worker(self._close())
 
     def action_prompt_workspace(self) -> None:
         if self._kind is SessionKind.SKILL:
@@ -629,9 +623,6 @@ class InterviewScreen(Screen[None]):
             )
             return
         self.app.push_screen(PromptWorkspaceScreen(self._app_context, self._session_id))
-
-    def _worker_is_running(self) -> bool:
-        return bool(self._worker is not None and self._worker.is_running)
 
     def _report(self, error: Exception) -> None:
         from pse.interface.app import PSEApp

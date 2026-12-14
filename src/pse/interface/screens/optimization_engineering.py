@@ -270,8 +270,9 @@ class ImportSkillScreen(Screen[None]):
             self.query_one("#new-status", Static).update(message)
 
     def _start(self, coroutine: Coroutine[None, None, None]) -> None:
-        if self._worker is None or not self._worker.is_running:
-            self._worker = self.run_worker(coroutine, exclusive=True, exit_on_error=False)
+        # exclusive=True cancels the previous worker: the latest user action wins
+        # and the coroutine is never dropped without being awaited.
+        self._worker = self.run_worker(coroutine, exclusive=True, exit_on_error=False)
 
     def action_preview(self) -> None:
         self._start(self._preview())

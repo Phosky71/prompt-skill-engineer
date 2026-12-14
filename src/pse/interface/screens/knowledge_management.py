@@ -32,6 +32,7 @@ class KnowledgeManagementScreen(Screen[None]):
         self._app_context = context
         self._projects: list[KnowledgeProject] = []
         self._delete_armed = False
+        self._load_lock = asyncio.Lock()
         self.ready = asyncio.Event()
 
     def compose(self) -> ComposeResult:
@@ -62,34 +63,42 @@ class KnowledgeManagementScreen(Screen[None]):
         await self._load()
 
     async def _load(self) -> None:
-        try:
-            projects, total = await self._app_context.knowledge_service.list_projects(
-                include_archived=True
-            )
-        except Exception as error:
-            self._report(error)
-            self.ready.set()
-            return
-        self._projects = list(projects)
-        self.query_one("#pe-status", Static).update(
-            "No hay proyectos. Pulsa N para crear uno." if total == 0 else f"{total} proyecto(s)."
-        )
-        list_view = self.query_one("#pe-sessions", ListView)
-        await list_view.clear()
-        for index, item in enumerate(projects):
-            suffix = (
-                " · archivado" if item.profile.status is not KnowledgeProjectStatus.ACTIVE else ""
-            )
-            count = await self._app_context.knowledge_service.entry_count(item.project.id)
-            await list_view.append(
-                ListItem(
-                    Label(f"{item.project.name} · {count} entrada(s){suffix}", markup=False),
-                    id=f"project-{index}",
+        async with self._load_lock:
+            try:
+                projects, total = await self._app_context.knowledge_service.list_projects(
+                    include_archived=True
                 )
+            except Exception as error:
+                self._report(error)
+                self.ready.set()
+                return
+            self._projects = list(projects)
+            self.query_one("#pe-status", Static).update(
+                "No hay proyectos. Pulsa N para crear uno."
+                if total == 0
+                else f"{total} proyecto(s)."
             )
-        if projects:
-            list_view.index = 0
-        self.ready.set()
+            list_view = self.query_one("#pe-sessions", ListView)
+            await list_view.clear()
+            for index, item in enumerate(projects):
+                suffix = (
+                    " · archivado"
+                    if item.profile.status is not KnowledgeProjectStatus.ACTIVE
+                    else ""
+                )
+                count = await self._app_context.knowledge_service.entry_count(item.project.id)
+                await list_view.append(
+                    ListItem(
+                        Label(
+                            f"{item.project.name} · {count} entrada(s){suffix}",
+                            markup=False,
+                        ),
+                        id=f"project-{index}",
+                    )
+                )
+            if projects and list_view.index is None:
+                list_view.index = 0
+            self.ready.set()
 
     def _selected(self) -> KnowledgeProject | None:
         index = self.query_one("#pe-sessions", ListView).index

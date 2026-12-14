@@ -195,15 +195,14 @@ class SkillWorkspaceScreen(Screen[None]):
             )
 
     def _start(self, coroutine: Coroutine[None, None, None]) -> None:
-        if self._worker is None or not self._worker.is_running:
-            self._worker = self.run_worker(
-                coroutine,
-                exclusive=True,
-                exit_on_error=False,
-                name="skill-worker",
-            )
-        else:
-            coroutine.close()
+        # exclusive=True cancels the previous worker: the latest user action wins
+        # and the coroutine is never dropped without being awaited.
+        self._worker = self.run_worker(
+            coroutine,
+            exclusive=True,
+            exit_on_error=False,
+            name="skill-worker",
+        )
 
     def _report(self, error: Exception) -> None:
         from pse.interface.app import PSEApp
