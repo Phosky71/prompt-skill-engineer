@@ -133,3 +133,27 @@ def test_knowledge_content_is_never_executed_and_only_context_service_calls_mode
         if file.name != "service_context.py" and "self._call_model(" in source:
             violations.append(f"{file}: provider call outside the context privacy gate")
     assert violations == []
+
+
+def test_no_dynamic_execution_shells_or_unsafe_deserialisation_in_src() -> None:
+    package_root = Path(pse.__file__).parent
+    dangerous_names = {"eval", "exec", "compile", "__import__"}
+    dangerous_attrs = {"system", "popen", "Popen"}
+    forbidden_modules = {"subprocess", "pickle", "marshal", "shelve"}
+    violations: list[str] = []
+    for file in package_root.rglob("*.py"):
+        tree = ast.parse(file.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    if alias.name.split(".")[0] in forbidden_modules:
+                        violations.append(f"{file}: import {alias.name}")
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                if node.module.split(".")[0] in forbidden_modules:
+                    violations.append(f"{file}: from {node.module}")
+            elif isinstance(node, ast.Call):
+                if isinstance(node.func, ast.Name) and node.func.id in dangerous_names:
+                    violations.append(f"{file}: {node.func.id}()")
+                if isinstance(node.func, ast.Attribute) and node.func.attr in dangerous_attrs:
+                    violations.append(f"{file}: .{node.func.attr}()")
+    assert violations == []
