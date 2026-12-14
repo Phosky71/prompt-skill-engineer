@@ -2,11 +2,20 @@
 
 ## Fases funcionales futuras
 
-Todo lo que sigue está fuera de la Fase 8 y no debe implementarse de forma anticipada. Ver `ROADMAP.md`.
+Todo lo que sigue está fuera de la Fase 9 y no debe implementarse de forma anticipada. Ver `ROADMAP.md`.
 
-- Empaquetado/distribución, CI remota y verificación real de proveedores.
+- Licencia del proyecto: no existe archivo `LICENSE`; es una decisión del usuario.
+- Publicación en PyPI/GitHub, remoto y ejecución real de la CI.
+- Verificación real de Reflection: no hay clave en el entorno.
 - Importación de conocimiento desde ZIP, URL, PDF u otros binarios.
 - Embeddings, recuperación vectorial y sincronización multiusuario (fuera de alcance).
+
+## Fase 9: pendientes de infraestructura
+
+- La CI con Linux/macOS no se ha ejecutado en remoto; solo Windows está probado localmente.
+- La cuarentena de secretos embebidos en skills importadas sigue requiriendo una política de producto.
+- Migraciones sin checksum de contenido: una migración ya aplicada y editada no se detecta.
+- Firma de binarios, instaladores nativos y actualizaciones automáticas quedan fuera de alcance.
 
 ## Fase 8: pendientes de producto/UI
 
@@ -77,7 +86,7 @@ Detalle y fuentes en `REFLECTION_BEAM.md`.
 | Elemento | Impacto | Plan |
 |---|---|---|
 | Hook privado `App._handle_exception`, ahora encapsulado | Podría cambiar en Textual 2.x | El contrato está aislado en `textual_compat.py`; test falla explícitamente. Revisar al actualizar. |
-| CI creada pero no ejecutada | No hay evidencia de GitHub Actions real | Validar en un remoto autorizado; no se hizo push. |
+| CI endurecida pero no ejecutada | `actionlint` y YAML validados; no hay evidencia de GitHub Actions real | Validar en un remoto autorizado; no se hizo push. Linux/macOS sin probar localmente. |
 | Sin lockfile de sistema operativo ni de herramientas | `uv.lock` cubre Python; no fija el runner | Añadir pin de runner/acciones si se publica CI. |
 | Versiones append-only, sin delete | No se puede purgar historial por API | Decisión deliberada; si se necesita, diseñar archivado/purga con auditoría. |
 | Lock de escritura solo por proceso | Dos procesos podrían competir por el mismo artefacto | SQLite/unique detectan conflictos; evaluar lock de sistema o single-instance. |

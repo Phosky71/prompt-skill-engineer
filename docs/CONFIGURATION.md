@@ -69,6 +69,8 @@ El archivo `.env` está en `.gitignore`. No guardes secretos reales en `pse.toml
 | `PSE_KNOWLEDGE_SEARCH_MAX_CANDIDATES` | `knowledge_search_max_candidates` | `5000` | Candidatos máximos de búsqueda (100-20.000) |
 | `PSE_KNOWLEDGE_DUPLICATE_SIMILARITY` | `knowledge_duplicate_similarity` | `0.9` | Similitud para duplicados (0.5-1.0) |
 | `PSE_KNOWLEDGE_USE_FTS` | `knowledge_use_fts` | `true` | Usar FTS5 si está disponible; si no, alternativa determinista |
+| `PSE_BACKUP_BEFORE_MIGRATION` | `backup_before_migration` | `true` | Copia verificada antes de migrar una base existente |
+| `PSE_BACKUP_KEEP` | `backup_keep` | `5` | Backups conservados por rotación (1-100) |
 | `PSE_CONFIG_FILE` | — | `./pse.toml` si existe | Selecciona el TOML de configuración |
 
 Las rutas relativas se resuelven contra el directorio de trabajo. `~` se expande. El directorio de datos por defecto depende del sistema (`platformdirs`), por ejemplo `%LOCALAPPDATA%\Operia\pse` en Windows o `~/.local/share/pse` en Linux; no se asume una ruta absoluta concreta en el código.
@@ -180,6 +182,8 @@ El cierre por suficiencia lo decide la aplicación con cobertura de dimensiones 
 ## Project Knowledge
 
 Los valores `PSE_KNOWLEDGE_*` limitan entradas, importación, búsqueda y paquetes de contexto. `PSE_KNOWLEDGE_USE_FTS` activa FTS5 cuando SQLite lo soporta; si no, se usa la tabla normal con el mismo contrato. El presupuesto y la política por proyecto se guardan como datos y se pueden ajustar desde la UI. Detalle en [`PROJECT_KNOWLEDGE.md`](PROJECT_KNOWLEDGE.md).
+
+`PSE_BACKUP_BEFORE_MIGRATION` y `PSE_BACKUP_KEEP` controlan las copias consistentes en `data_dir/backups`. Un backup previo a migración se crea solo si la base ya tenía esquema anterior y datos; un fallo de backup impide migrar. Detalle y restauración en [`RELEASE.md`](RELEASE.md#respaldo-y-restauración).
 
 ## Secretos y privacidad
 

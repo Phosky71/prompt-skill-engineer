@@ -1,261 +1,267 @@
 # Prompt & Skill Engineer (PSE)
 
-Aplicación **local de terminal (TUI)** para ingeniería de prompts, creación de skills y mantenimiento de conjuntos de instrucciones para sistemas de IA. No es un servicio web ni depende de un agente externo: el estado vive en SQLite y los artefactos son archivos normales y editables.
+Aplicación **local de terminal (TUI)** para convertir ideas incompletas en
+prompts, skills y suites versionadas, y para conservar conocimiento persistente
+por proyecto. El estado vive en SQLite y los artefactos son archivos normales y
+editables. No es un servicio web, no requiere un agente externo y no necesita
+red para arrancar.
 
-## Estado actual
+- Versión **0.8.0**, esquema SQLite **8**, Python **3.11–3.14**.
+- Siete secciones de menú funcionales, sin módulos pendientes.
+- Contenido importado o almacenado tratado siempre como **datos**: nunca se ejecuta.
+- El conocimiento solo llega a un proveedor mediante un **paquete de contexto
+  previsualizado y aprobado**.
 
-La **Fase 8 — Project Knowledge** está implementada sobre las fases anteriores:
+## Instalación
 
-| Área | Estado |
-|---|---|
-| Arquitectura por capas (`domain`, `application`, `infrastructure`, `intelligence`, `interface`) | Implementada |
-| Configuración Pydantic, logging y enmascarado de secretos | Implementados |
-| SQLite con migraciones versionadas (esquema 8), claves foráneas y WAL | Implementado |
-| Puertos y repositorios con `update`, `delete`, paginación por `Page` y recuperación de sesiones | Implementados |
-| `ArtifactStore`: archivos normales, SHA-256, tamaño, autor, origen y motivo | Implementado |
-| Escritura atómica archivo/BD con journal y reconciliación al arrancar | Implementada |
-| Integridad de archivos y protección contra *path traversal* | Implementadas y testeadas |
-| Diff textual y reversión como nueva versión | Implementados |
-| `SpecificationState` persistido y sesiones recuperables, sin IA | Implementado |
-| **Entrevista adaptativa**: turnos, preguntas, contradicciones, suficiencia determinista y reanudación | Implementada |
-| **Generación de prompts** con salida JSON validada, reparación acotada y trazabilidad a la especificación | Implementada |
-| **Linter determinista** y revisión IA combinada con origen por hallazgo | Implementados |
-| **Optimización revisable**: propuestas con diff, aceptación/rechazo, aplicación atómica y nueva versión | Implementada |
-| **Prompt Engineering** en la TUI: entrevista, generación, revisión, propuestas, exportación e historial | Implementado |
-| **Skill Architect**: entrevista propia, generación validada, linter, revisión, propuestas, versionado y exportación OpenCode | Implementado |
-| **Skill Creation** en la TUI: entrevista, workspace, revisión, propuestas, aplicación y exportación | Implementado |
-| **History & Versions** en la TUI: artefactos, versiones, contenido y diff | Implementado (solo lectura) |
-| **Skill Optimizer**: importación segura, análisis determinista + IA, propuestas, versionado, comparación y exportación | Implementado |
-| **Skill Optimization** en la TUI: lista, importador, workspace, filtros, propuestas y exportación | Implementado |
-| **Skill Suite Architect**: miembros con pin, dependencias, contratos, interfaces, convenciones, validación conjunta, impacto y cambios coordinados | Implementado |
-| **Skill Suite Management** en la TUI: lista, creación, workspace, editor JSON, validación, impacto, change sets, exportación y reversión | Implementado |
-| **Project Knowledge**: proyectos, entradas versionadas, enlaces, relaciones, búsqueda FTS5/alternativa y paquetes de contexto aprobados | Implementado |
-| **Project Knowledge** en la TUI: proyectos, editor, importación, historial, análisis, propuestas, contexto y exportación | Implementado |
-
-Todas las secciones del menú principal están disponibles. Prompt Engineering cubre el flujo completo de Prompt Architect hasta la exportación del prompt; Skill Creation cubre el flujo completo de Skill Architect hasta la exportación de `SKILL.md` y sus recursos. Skill Optimization importa una skill existente como copia versionada y permite analizarla, proponer cambios y exportar una versión nueva sin tocar el original salvo confirmación explícita. Skill Suite Management compone skills en una suite versionada con dependencias, contratos, interfaces y convenciones, valida el conjunto, calcula impacto y aplica cambios coordinados todo-o-nada. Project Knowledge mantiene objetivos, requisitos, restricciones, decisiones, documentación y riesgos por proyecto, con versionado, búsqueda, paquetes de contexto aprobados y registro de envíos. History & Versions permite navegar por teclado los artefactos, versiones, contenido verificado y diff entre una versión y la anterior.
-
-Consulta `docs/ROADMAP.md` para la equivalencia entre la numeración del contrato y las fases del roadmap histórico.
-
-## Requisitos
-
-- Python **3.11 o superior**. Validado en **3.11, 3.12, 3.13 y 3.14**.
-- Terminal con soporte de TUI (Windows Terminal, PowerShell, bash, etc.).
-- No se necesita conexión de red para arrancar ni para ejecutar los tests.
-
-## Instalación reproducible
-
-El repositorio incluye `uv.lock`. La instalación recomendada usa `uv` y el lockfile:
+### Desde el repositorio (recomendada para desarrollo)
 
 ```powershell
 uv sync --frozen --extra dev
 .\.venv\Scripts\pse.exe
 ```
 
-Si no se usa `uv`, se puede instalar en editable con `pip`, aunque el lockfile es el mecanismo recomendado de reproducibilidad:
+### Desde un wheel o sdist construido
 
 ```powershell
-py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+uv build
+uv venv .venv-pse --python 3.12
+uv pip install --python .venv-pse\Scripts\python.exe dist\prompt_skill_engineer-0.8.0-py3-none-any.whl
+.\.venv-pse\Scripts\pse.exe --version
 ```
 
-Para regenerar el lockfile tras cambiar `pyproject.toml`:
+También puede instalarse como herramienta aislada:
 
 ```powershell
-uv lock
-uv lock --check
+uv tool install dist\prompt_skill_engineer-0.8.0-py3-none-any.whl
+pse --version
+pse doctor
 ```
 
-## Ejecución
+El sdist se instala igual (`uv pip install dist\prompt_skill_engineer-0.8.0.tar.gz`)
+y compila el wheel desde el código fuente.
+
+> **Licencia:** el repositorio todavía no incluye un archivo de licencia. Es una
+> decisión de producto pendiente del usuario; no se ha elegido ni inventado
+> ninguna. Hasta que exista, no distribuyas el paquete fuera del equipo.
+
+## Primer arranque
 
 ```powershell
-.\.venv\Scripts\pse.exe
-# o
-.\.venv\Scripts\python.exe -m pse
+pse
+# equivalente: python -m pse
 ```
 
-Atajos:
+El arranque crea los directorios de datos, configura el logging, abre SQLite,
+aplica migraciones pendientes (con copia de seguridad previa si la base ya tenía
+datos) y reconcilia escrituras interrumpidas. Si algo falla, se muestra una
+pantalla comprensible y el detalle queda en el log.
+
+Por defecto los datos se guardan en el directorio de usuario de `platformdirs`
+(Windows: `%LOCALAPPDATA%\Operia\pse`; Linux: `~/.local/share/pse`; macOS:
+`~/Library/Application Support/pse`). Puedes cambiarlo con `PSE_DATA_DIR` o
+`--data-dir`:
+
+```powershell
+pse --data-dir C:\ruta\datos
+pse --data-dir C:\ruta\datos doctor
+```
+
+## Configuración mínima
+
+| Variable | Valor por defecto | Uso |
+|---|---|---|
+| `PSE_DATA_DIR` | directorio de usuario | Datos, artefactos, logs y backups |
+| `PSE_AI_PROVIDER` | `fake` | `fake` (offline) o `reflection` |
+| `PSE_AI_API_KEY` | vacío | Credencial de Reflection; nunca se muestra ni se registra |
+| `PSE_AI_MODEL` | `Beam-1.0-501B-A23B` | Modelo solicitado |
+| `PSE_LOG_LEVEL` | `INFO` | Nivel de log |
+| `PSE_BACKUP_BEFORE_MIGRATION` | `true` | Copia antes de migrar datos existentes |
+| `PSE_BACKUP_KEEP` | `5` | Backups conservados (1–100) |
+
+Precedencia: constructor > entorno `PSE_*` > `.env` > `pse.toml` >
+valores por defecto. Detalle completo en
+[`docs/CONFIGURATION.md`](docs/CONFIGURATION.md).
+
+Con `fake` todo es determinista y offline: ideal para probar la aplicación. Con
+`reflection` cada acción que consulta al modelo exige que el usuario la inicie.
+El conocimiento añade una barrera adicional: paquete previsualizado, aprobación
+por hash y registro de envío.
+
+## Las siete secciones
+
+### 1. Prompt Engineering (Prompt Architect)
+
+Entrevista adaptativa → especificación versionada → prompt generado → linter →
+revisión IA → propuestas aceptadas/rechazadas → aplicación atómica →
+exportación. Todo hallazgo conserva su origen (determinista o modelo) y toda
+sección del prompt se traza a la especificación.
+
+### 2. Skill Creation (Skill Architect)
+
+Entrevista propia de skills → `SKILL.md` + recursos → linter → revisión →
+propuestas → versionado → exportación OpenCode. Los scripts exportados son
+inertes: PSE nunca los ejecuta.
+
+### 3. Skill Optimization
+
+Importación segura de una skill existente como **copia versionada** (límites de
+archivos, bytes, profundidad y symlinks), análisis determinista + IA, propuestas
+con diff, aplicación atómica, comparación con el original y exportación. El
+directorio original no se modifica salvo exportación explícita y confirmada.
+
+### 4. Skill Suite Management
+
+Composición de skills con miembros anclados a versiones, dependencias, contratos,
+interfaces y convenciones. Validación conjunta, análisis de impacto, change sets
+con propuestas aceptadas y aplicación todo-o-nada con rollback compensado. Se
+exporta como directorios OpenCode más `pse-suite.json`.
+
+### 5. Project Knowledge
+
+Objetivos, requisitos, restricciones, decisiones, documentación, glosario y
+riesgos por proyecto. Entradas Markdown versionadas, búsqueda FTS5 (o alternativa
+determinista), vigencia, enlaces y relaciones, importación de documentos,
+análisis, propuestas y exportación.
+
+El paquete de contexto es la **única** vía al proveedor: presupuesto de
+caracteres/tokens, vista previa completa, aprobación por hash, modo `never_send`
+y registro auditable de cada envío. Los secretos se enmascaran en UI, logs,
+índice, paquetes y contexto enviado.
+
+### 6. History & Versions
+
+Navegación de solo lectura por artefactos, versiones, contenido verificado y
+diff con la versión anterior. La reversión se realiza desde el workspace del
+flujo correspondiente y crea una versión nueva; nunca destruye historial.
+
+### 7. Settings
+
+Resumen de configuración con la clave de API enmascarada, rutas de datos, nivel
+de log, proveedor y esquema SQLite.
+
+## Atajos principales
 
 | Tecla | Acción |
 |---|---|
 | `↑` / `↓` | Navegar por menús y listas |
-| `Enter` | Abrir artefacto, versión, sección o entrevista |
-| `D` | En History: diff con la versión anterior |
-| `N` / `P` | Página siguiente / anterior en listas |
-| `Esc` | Volver a la pantalla anterior |
+| `Enter` | Abrir la selección |
+| `N` / `P` | Página siguiente / anterior |
+| `Esc` | Volver |
 | `Q` | Salir |
 
-En **Prompt Engineering**:
+Los atajos específicos de cada workspace aparecen en la barra inferior de la
+pantalla y se detallan en [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md).
 
-| Tecla | Acción |
-|---|---|
-| `N` | Nueva entrevista |
-| `Ctrl+S` | Enviar turno o iniciar entrevista |
-| `Ctrl+G` / `Ctrl+R` | Confirmar / rechazar todas las inferencias |
-| `Ctrl+T` | Reintentar el último turno fallido |
-| `Ctrl+X` | Cancelar el turno en curso |
-| `F2` | Guardar/versionar la especificación |
-| `F3` | Cerrar la entrevista con pendientes |
-| `F5` | Abrir el workspace de prompt |
+## Datos, logs y backups
 
-En el **workspace de prompt**:
-
-| Tecla | Acción |
-|---|---|
-| `G` | Generar prompt |
-| `V` | Revisión determinista + IA |
-| `O` | Crear propuestas desde hallazgos |
-| `A` / `D` | Aceptar / rechazar propuesta seleccionada |
-| `Ctrl+A` / `Ctrl+D` | Aceptar / rechazar todas |
-| `Ctrl+S` | Aplicar propuestas aceptadas |
-| `E` | Exportar a la ruta indicada (vacío = `exports/`) |
-| `M` | Adoptar edición manual como nueva versión |
-| `H` | Historial de versiones |
-| `Ctrl+X` | Cancelar la actividad en curso |
-
-En **Skill Creation** y su workspace:
-
-| Tecla | Acción |
-|---|---|
-| `N` | Nueva entrevista de skill |
-| `F5` | Generar la skill y abrir el workspace |
-| `G` | Generar o regenerar la skill |
-| `V` / `O` | Revisar / crear propuestas |
-| `A` / `D` | Aceptar / rechazar propuesta seleccionada |
-| `Ctrl+A` / `Ctrl+D` | Aceptar / rechazar todas |
-| `Ctrl+S` | Aplicar propuestas aceptadas |
-| `E` / `Ctrl+E` | Exportar / confirmar sobrescritura |
-| `M` | Adoptar una edición manual del manifiesto |
-| `H` / `Ctrl+X` | Historial / cancelar la actividad en curso |
-
-En **Skill Optimization** y su workspace:
-
-| Tecla | Acción |
-|---|---|
-| `N` | Abrir el importador de una skill existente |
-| `Ctrl+I` | Vista previa del informe de importación (no guarda) |
-| `Ctrl+S` | Importar la skill como copia versionada |
-| `V` | Análisis determinista + IA |
-| `O` | Crear propuestas desde hallazgos |
-| `A` / `D` | Aceptar / rechazar propuesta seleccionada |
-| `Ctrl+A` / `Ctrl+D` | Aceptar / rechazar todas |
-| `Ctrl+G` | Confirmar una propuesta de alto impacto |
-| `Ctrl+S` / `Ctrl+R` | Aplicar / aplicar aunque la revalidación empeore |
-| `T` | Comparar la versión actual con el original importado |
-| `E` / `Ctrl+E` | Exportar / confirmar sobrescritura |
-| `Ctrl+O` | Confirmar exportación al directorio original |
-| `F` / `C` / `L` | Filtrar por severidad / categoría / archivo |
-| `M` / `H` / `Ctrl+X` | Adoptar edición externa / historial / cancelar |
-
-El original importado no se modifica salvo la exportación explícita al directorio de origen. Consulta [`docs/SKILL_OPTIMIZER.md`](docs/SKILL_OPTIMIZER.md).
-
-Project Knowledge usa estas teclas en el workspace:
-
-| Tecla | Acción |
-|---|---|
-| `N` / `E` / `D` / `A` | Nueva entrada / editar / eliminar / archivar |
-| `I` / `H` | Importar documentación / historial de versiones |
-| `P` / `Ctrl+A` | Construir y aprobar paquete de contexto / análisis determinista |
-| `F` / `S` / `O` / `G` | Revisar vigencia / registro de envíos / política / propuestas |
-| `X` / `Ctrl+R` | Exportar Markdown / actualizar |
-
-El conocimiento solo llega a un proveedor desde un paquete previsualizado y aprobado. Consulta [`docs/PROJECT_KNOWLEDGE.md`](docs/PROJECT_KNOWLEDGE.md).
-
-Skill Suite Management usa estas teclas en el workspace:
-
-| Tecla | Acción |
-|---|---|
-| `V` | Validación conjunta determinista |
-| `A` / `E` | Añadir miembro / editar la definición como JSON |
-| `I` / `C` | Analizar impacto / preparar change set con propuestas aceptadas |
-| `Ctrl+S` | Aplicar el change set con confirmación de impacto y regresión |
-| `X` / `R` / `H` | Exportar / revertir a una versión nueva / historial |
-
-La suite se exporta como directorios OpenCode más `pse-suite.json`, un manifiesto PSE fuera de las skills. Consulta [`docs/SKILL_SUITE.md`](docs/SKILL_SUITE.md).
-El arranque crea los directorios locales, configura el logging, abre SQLite, aplica migraciones y reconcilia escrituras de artefactos incompletas. Si algo falla, se registra el detalle y se muestra una pantalla comprensible; la aplicación no se cierra con un traceback opaco.
-
-## Datos de demostración
-
-Existe un script **manual** que crea datos de ejemplo en un directorio temporal, sin tocar los datos reales del usuario:
-
-```powershell
-.\.venv\Scripts\python.exe scripts\create_demo_data.py
+```text
+<data_dir>/
+├── pse.sqlite3          # metadatos, versiones y conocimiento indexado
+├── pse.sqlite3-wal      # WAL de SQLite
+├── artifacts/           # archivos canónicos e historial inmutable
+├── logs/pse.log         # log rotado (1 MB × 5)
+└── backups/             # copias consistentes antes de migrar/restaurar
 ```
 
-Para usar un directorio concreto:
+Crear una copia verificada:
 
 ```powershell
-.\.venv\Scripts\python.exe scripts\create_demo_data.py --data-dir .\demo-data
-$env:PSE_DATA_DIR = (Resolve-Path .\demo-data)
-.\.venv\Scripts\pse.exe
+pse backup
 ```
 
-El script no se ejecuta automáticamente y no envía datos a ningún proveedor.
-
-## Configuración
-
-La configuración se documenta en [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md). Precedencia (mayor a menor):
-
-1. Valores explícitos pasados al constructor.
-2. Variables de entorno `PSE_*`.
-3. Archivo `.env` del directorio actual.
-4. Archivo TOML (`PSE_CONFIG_FILE` o `./pse.toml`).
-5. Valores por defecto.
-
-Los datos se guardan por defecto en el directorio de datos del usuario (`platformdirs`), no en el repositorio. Los secretos deben ir en `PSE_AI_API_KEY`; nunca en el repositorio, SQLite ni logs. El proveedor por defecto es `fake`; Reflection Beam es opt-in explícito. Una entrevista solo consulta al proveedor cuando el usuario la inicia; el contexto se limita a idea, especificación e historial acotado.
-
-## Artefactos
-
-Cada artefacto tiene un archivo canónico legible en `artifacts_dir` y un snapshot inmutable por versión bajo `.pse/history`. SQLite guarda ruta relativa, SHA-256, tamaño, fecha, autor, origen y motivo. La escritura usa temporales privados, `os.replace`, journal y reconciliación; una interrupción no deja referencias huérfanas ni sobrescribe el contenido anterior antes del commit. Detalle en [`docs/ARTIFACT_STORE.md`](docs/ARTIFACT_STORE.md).
-
-## Tests y validaciones
+Restaurar (detén antes cualquier instancia de PSE; se crea una copia de
+seguridad del estado actual):
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe -m pytest --cov=pse --cov-report=term-missing
-.\.venv\Scripts\python.exe -m ruff check .
-.\.venv\Scripts\python.exe -m ruff format --check .
-.\.venv\Scripts\python.exe -m mypy src
+pse restore <ruta>\pse-...sqlite3
 ```
 
-Matriz local de Python (una vez creados los entornos con `uv venv --python X.Y .venvX`):
+Para respaldar también los artefactos, copia el directorio `artifacts/` completo
+junto con la base de datos. La restauración de solo la base de datos recupera
+metadatos y versiones, pero no los archivos si se han perdido. Procedimiento
+detallado en [`docs/RELEASE.md`](docs/RELEASE.md#respaldo-y-restauración).
+
+## Diagnóstico y reparación
 
 ```powershell
-.\.venv311\Scripts\python.exe -m pytest -q
-.\.venv312\Scripts\python.exe -m pytest -q
-.\.venv313\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe -m pytest -q
+pse doctor                      # solo lectura
+pse doctor --verify-provider    # tres peticiones mínimas al proveedor (opt-in)
+pse doctor --repair             # pide confirmación antes de reconciliar
 ```
 
-Los tests no usan red, credenciales ni servicios reales. SQLite y los archivos se prueban en directorios temporales; la TUI se prueba con el pilot de Textual en modo headless. La CI de GitHub Actions ejecuta la matriz 3.11–3.14 con tests, ruff, format y mypy (el workflow está en `.github/workflows/ci.yml`; no se ejecutó ni se hizo push desde este entorno).
+`doctor` informa versión de aplicación/Python/esquema, rutas, integridad SQLite,
+claves foráneas, integridad de artefactos frente a sus hashes, journals
+pendientes, FTS5, proveedor configurado y presencia de credenciales **sin
+mostrar su valor**, backups y tamaño de datos. No crea directorios ni modifica
+la base en su modo por defecto.
+
+## Privacidad
+
+- El contenido de prompts, skills y conocimiento se trata como datos y nunca se
+  ejecuta.
+- Con `fake` no hay red.
+- La entrevista envía solo idea, especificación, preguntas/contradicciones
+  abiertas e historial acotado.
+- La generación envía la especificación y la plantilla; la revisión, la
+  especificación y el prompt.
+- Project Knowledge no envía nada sin paquete aprobado; `never_send` bloquea
+  incluso paquetes ya aprobados.
+- Los secretos se detectan y enmascaran antes de salir a un proveedor, y nunca
+  se escriben en logs ni en el índice.
+- Los artefactos y la base de datos se crean con permisos restrictivos en
+  sistemas POSIX (0700/0600); Windows hereda las ACL del perfil de usuario.
+
+## Solución de problemas
+
+| Síntoma | Comprobación |
+|---|---|
+| La aplicación no arranca | `pse doctor`; revisa `logs/pse.log` |
+| Error de base de datos | `pse doctor`; restaura `pse backup` si la integridad falla |
+| Migración fallida | El backup previo está en `backups/`; `pse restore <archivo>` |
+| El proveedor falla | `pse doctor --verify-provider`; revisa clave y modelo |
+| Faltan recursos tras instalar | Reinstala desde un wheel verificado; `python scripts/smoke_installation.py --data-dir ...` |
+| La TUI se ve mal | Usa una terminal con soporte de color y al menos 100×30 |
+
+## Desarrollo y calidad
+
+```powershell
+uv run pytest -q -n auto
+uv run pytest --cov=pse --cov-report=term-missing
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy src
+uv lock --check
+uv build
+```
+
+La suite no usa red ni credenciales. Los tests de TUI usan el pilot headless de
+Textual. La matriz local cubre 3.11–3.14; la CI de GitHub Actions añade Linux,
+Windows y macOS, build e instalación limpia. El workflow no se ha ejecutado en
+un remoto desde este entorno.
 
 ## Documentación
 
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): capas, arranque, persistencia, migraciones y proveedores.
-- [`docs/INTERVIEW_ENGINE.md`](docs/INTERVIEW_ENGINE.md): motor de entrevista, contrato JSON, suficiencia y UI.
-- [`docs/PROMPT_GENERATION.md`](docs/PROMPT_GENERATION.md): plantilla, trazabilidad, linter, revisión, propuestas y exportación.
-- [`docs/SKILL_ARCHITECT.md`](docs/SKILL_ARCHITECT.md): entrevista de skill, dimensiones, generación, linter, propuestas, versionado y TUI.
-- [`docs/SKILL_FORMAT.md`](docs/SKILL_FORMAT.md): formato OpenCode, `SKILL.md`, manifiesto compuesto y límites.
-- [`docs/SKILL_OPTIMIZER.md`](docs/SKILL_OPTIMIZER.md): importación segura, detectores, análisis IA, propuestas y exportación.
-- [`docs/SKILL_SUITE.md`](docs/SKILL_SUITE.md): suites, dependencias, contratos, validación conjunta, impacto, cambios coordinados y exportación.
-- [`docs/PROJECT_KNOWLEDGE.md`](docs/PROJECT_KNOWLEDGE.md): conocimiento por proyecto, versionado, búsqueda, paquetes de contexto y privacidad.
-- [`docs/ARTIFACT_STORE.md`](docs/ARTIFACT_STORE.md): almacén, atomicidad, reconciliación, integridad, diff y reversión.
-- [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md): opciones, precedencia, rutas y secretos.
-- [`docs/REFLECTION_BEAM.md`](docs/REFLECTION_BEAM.md): integración verificada y pendientes.
-- [`docs/DOMAIN_MODEL.md`](docs/DOMAIN_MODEL.md): modelos implementados.
-- [`docs/project-state.md`](docs/project-state.md): estado operativo, validación, pendientes y sesión de OpenCode.
-- [`docs/DECISIONS.md`](docs/DECISIONS.md): decisiones y ADRs.
-- [`docs/ROADMAP.md`](docs/ROADMAP.md): fases y estado.
+- [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md): recorrido detallado por los flujos.
+- [`docs/RELEASE.md`](docs/RELEASE.md): proceso de lanzamiento y checklist.
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): capas, arranque y persistencia.
+- [`docs/QUALITY_GATES.md`](docs/QUALITY_GATES.md): puertas de calidad y matriz.
+- [`docs/PROJECT_KNOWLEDGE.md`](docs/PROJECT_KNOWLEDGE.md): conocimiento y contexto.
+- [`docs/SKILL_SUITE.md`](docs/SKILL_SUITE.md): suites y cambios coordinados.
+- [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md): opciones y secretos.
+- [`docs/REFLECTION_BEAM.md`](docs/REFLECTION_BEAM.md): proveedor y verificación.
+- [`docs/DECISIONS.md`](docs/DECISIONS.md): ADRs.
 - [`docs/PENDING.md`](docs/PENDING.md): pendientes explícitos.
-- [`docs/QUALITY_GATES.md`](docs/QUALITY_GATES.md): puertas de calidad y resultados.
 - [`docs/CHANGELOG.md`](docs/CHANGELOG.md): cambios por versión.
 
 ## Principios de seguridad
 
-- El contenido importado (skills, prompts, scripts) se trata siempre como **datos**; nunca se ejecuta.
-- La skill original importada no se modifica; el Optimizer trabaja sobre una copia versionada. Exportar al origen exige confirmación reforzada.
-- Los secretos detectados en una skill importada se enmascaran en UI, logs y proveedor; la copia local conserva el original para no perder identidad.
-- No se envía el proyecto completo a un proveedor externo. La entrevista envía solo idea, especificación, preguntas/contradicciones abiertas e historial acotado; la generación envía la especificación y la plantilla; la revisión envía la especificación y el prompt. Con el proveedor `fake` no hay red.
-- Las credenciales se leen de variables de entorno (o `.env` local ignorado) y se enmascaran en logs y pantallas.
-- Los artefactos son archivos legibles; SQLite guarda solo metadatos y referencias.
-- Las rutas de artefactos se resuelven dentro de `artifacts_dir`, rechazando `..`, rutas absolutas, nombres reservados y enlaces que escapan.
-- Los cambios de usuario no se sobrescriben silenciosamente.
+- Contenido importado = datos inertes; nunca `eval`, `exec`, subprocess ni
+  deserialización insegura.
+- La skill original no se modifica; exportar al origen exige confirmación.
+- Los secretos se leen del entorno o de un `.env` local ignorado, se enmascaran
+  en UI y logs y no se escriben en SQLite en claro.
+- Los artefactos son archivos legibles; SQLite guarda metadatos y hashes.
+- Las rutas se resuelven dentro de `artifacts_dir`, rechazando travesía,
+  absolutas, nombres reservados y symlinks que escapan.
+- Los cambios del usuario no se sobrescriben sin confirmación.

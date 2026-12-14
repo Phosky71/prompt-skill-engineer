@@ -15,7 +15,7 @@ editables. No es un servicio web ni depende de un agente externo para arrancar.
 
 ## Estado actual
 
-La **Fase 8 — Project Knowledge** está implementada y commiteada (`8fc0b23`). Sobre las fases anteriores, la aplicación cubre:
+La **Fase 9 — Endurecimiento y preparación de lanzamiento** está implementada. Sobre las fases anteriores, la aplicación cubre:
 
 1. Prompt Architect: entrevista, generación, linter, revisión IA, propuestas,
    aplicación atómica y exportación.
@@ -33,20 +33,22 @@ Todas las secciones del menú principal están disponibles.
 
 ## Cambios recientes
 
-- Commits `997856d` (codec manifiesto) y `8fc0b23` (Project Knowledge): migración 8, entradas Markdown versionadas, búsqueda y paquetes de contexto aprobados.
-- Codec público de manifiesto compartido por Skill Architect, Optimizer y Suite; `except` de rollback acotados.
+- Fase 9 (commits `7f2619e`, `faf835e`, `7dddaad`, `0289e01`, `9259c72`, `ada592e`): backups consistentes, `pse doctor`, `pse backup`/`restore`, recursos empaquetados, instalación limpia, estabilidad de tests, CI endurecida y documentación de usuario.
+- Corrección de una carrera real en Project Knowledge: recargas concurrentes dejaban el listado sin selección y Archivar/Eliminar inertes.
+- La suite pasa de 167–191 s seriales a 33–67 s con 4 workers y orden aleatorio.
 - El conocimiento solo llega al proveedor mediante un paquete aprobado, con vista previa, hash, enmascarado y registro de envíos.
-- La especificación precargada desde conocimiento entra como inferida y las contradicciones quedan trazadas.
 - Proyectos y entradas usan borrado lógico; los artefactos compartidos no se eliminan.
 
 ## Validación registrada
 
-- **447 tests** pasados en Python 3.11, 3.12, 3.13 y 3.14; 0 fallos y 0 omitidos.
-- Cobertura global: **95 %** (12959 statements, 609 missing; medida con 3.14).
+- **501 tests** pasados en Python 3.11, 3.12, 3.13 y 3.14; 0 fallos y 0 omitidos.
+- Cobertura global: **95,09 %** (13516 statements, 663 missing; medida con 3.14).
 - `ruff check .`, `ruff format --check .` y `mypy src` en verde.
 - `uv lock --check` en verde (proyecto 0.8.0).
-- Migración 8 probada desde el esquema 7 con datos.
-- Smoke headless de Project Knowledge, matrices y flujos existentes.
+- Estabilidad: 19 ejecuciones con orden aleatorio y 4 workers, 0 fallos.
+- Migraciones desde cada esquema 1–8 con integridad y claves foráneas; rechazo de esquema futuro y corrupción.
+- Wheel y sdist instalados limpiamente en 3.11–3.14, con smoke headless y `pse doctor`.
+- `pip-audit` sin vulnerabilidades conocidas; `actionlint` sin errores.
 
 ## Trabajo activo y pendientes
 
@@ -61,15 +63,12 @@ Todas las secciones del menú principal están disponibles.
 
 ## Problemas conocidos y deuda técnica
 
-- `SuiteServiceBase` y `SuiteImpactOperations` reutilizan `_parse_manifest` y
-  `_manifest` de `SkillArchitectService`; conviene extraer un codec público de
-  manifiesto.
-- Los tests de TUI dependen de esperas por sondeo; se ampliaron timeouts para
-  reducir flakiness, pero un terminal real sigue sin cubrirse.
 - `apply_change_set` concentra preparación, escritura y compensación; está
   cubierto por tests de fallo, pero es el punto más delicado del dominio.
-- CI de GitHub Actions definida, no ejecutada ni publicada desde este entorno.
+- CI de GitHub Actions endurecida y validada con `actionlint`, pero no ejecutada
+  en remoto; Linux/macOS no se han probado localmente.
 - Migraciones sin checksum; una migración aplicada y editada no se detecta.
+- La licencia del proyecto no existe; es una decisión pendiente del usuario.
 
 ## Decisiones recientes
 
@@ -79,22 +78,30 @@ Todas las secciones del menú principal están disponibles.
 - **ADR-037:** paquete de contexto aprobado como única vía al proveedor.
 - **ADR-038:** borrado lógico de proyectos y artefactos compartidos.
 - **ADR-039:** IA de conocimiento solo con paquete aprobado.
+- **ADR-040:** backup consistente con la API de SQLite antes de migrar.
+- **ADR-041:** versión única y recursos empaquetados con Hatchling.
+- **ADR-042:** estabilidad por causa raíz, orden aleatorio y paralelización.
+- **ADR-043:** diagnóstico de solo lectura y reparación explícita.
 
 Detalle completo en [`DECISIONS.md`](DECISIONS.md).
 
 ## Próximos pasos
 
-1. Reimportación del formato Markdown exportado de conocimiento.
-2. Reimportación y catálogo de suites.
+1. Decidir la licencia y publicar con autorización expresa.
+2. Ejecutar la CI en un remoto autorizado y validar Linux/macOS.
 3. Verificar Reflection Beam con una cuenta real y documentar retención/cuotas.
-4. Validar la CI en un remoto autorizado.
-5. Empaquetado/distribución.
+4. Reimportación del Markdown exportado y de suites; catálogo y filtros.
+5. Firma de binarios e instaladores nativos, solo si el producto lo requiere.
 
 ## OpenCode Sessions
 
 ### 2026-12-14 — Fase 8: Project Knowledge
 
 `opencode -s ses_d9b03ded6ffeGnGHAjePiFGRYX`
+
+### 2026-12-14 — Fase 9: Endurecimiento y preparación de lanzamiento
+
+Sesión activa de OpenCode; commits locales sin push.
 
 ## Documentación relacionada
 

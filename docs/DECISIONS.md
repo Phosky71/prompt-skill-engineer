@@ -330,6 +330,63 @@ puntuación y el veredicto final se calculan en código.
 **Alternativa descartada:** enviar todas las entradas del proyecto al modelo.
 Contradice el principio de contexto mínimo y consentimiento explícito.
 
+
+## ADR-040: Copia de seguridad consistente antes de migrar
+
+**Estado:** Aceptada.
+
+`pse` usa la API online de backup de SQLite, no una copia de archivos, para
+obtener una imagen consistente aunque WAL tenga páginas pendientes. Antes de
+aplicar migraciones pendientes sobre una base con esquema anterior, crea
+`backups/pse-<timestamp>-pre-migration-vN.sqlite3`, verifica `integrity_check` y
+rota las copias según `PSE_BACKUP_KEEP`. Si el backup falla, la migración no
+comienza. La restauración verifica el origen, crea una copia `pre-restore` y
+reemplaza la base solo con la aplicación detenida.
+
+**Alternativa descartada:** copiar `pse.sqlite3` con el sistema de archivos.
+Puede capturar un estado a medias entre la base y el WAL y no es verificable.
+
+## ADR-041: Versión única y recursos empaquetados con Hatchling
+
+**Estado:** Aceptada.
+
+`src/pse/__init__.py` es la única fuente de versión; Hatchling la lee con
+`[tool.hatch.version]` y los metadatos del wheel se generan desde ahí. Las
+plantillas `.md` y `app.tcss` viven dentro del paquete, se cargan con
+`importlib.resources` y un test construye wheel y sdist para comprobar que no
+falta ningún recurso y que no se cuelan cachés, bases o logs.
+
+**Alternativa descartada:** duplicar la versión en `pyproject.toml` y en el
+paquete. Ya produjo metadatos obsoletos (`0.1.0`) frente a `pse --version`.
+
+## ADR-042: Estabilidad por causa raíz, orden aleatorio y paralelización
+
+**Estado:** Aceptada.
+
+La suite se ejecuta con `pytest-randomly` y `pytest-xdist`. Las esperas de UI se
+basan en condiciones observables, no en `sleep`; las carreras se corrigen en el
+código (por ejemplo, serializando `_load` del listado de conocimiento y
+restaurando la selección). No se usan reintentos ni `xfail` para ocultar fallos.
+El criterio es 10 ejecuciones consecutivas en la versión principal y 3 en cada
+una de las demás, con 0 fallos.
+
+**Alternativa descartada:** aumentar timeouts y reintentar tests. Habría ocultado
+un defecto real de la UI: tras una recarga concurrente, Archivar/Eliminar no
+tenían selección y quedaban inertes.
+
+## ADR-043: Diagnóstico de solo lectura y reparación explícita
+
+**Estado:** Aceptada.
+
+`pse doctor` abre SQLite con `mode=ro` y `query_only`, no crea directorios y solo
+informa. La reconciliación de artefactos requiere `--repair` y confirmación
+interactiva. Las credenciales se reportan como presentes/ausentes, nunca por
+valor. La verificación real del proveedor es otro flag opt-in
+(`--verify-provider`) y no forma parte de la suite.
+
+**Alternativa descartada:** un `doctor` que "arregle todo" al arrancar. Mezcla
+diagnóstico y escritura, y hace imposible distinguir un fallo de una reparación.
+
 ## Decisiones abiertas
 
 - Verificación real de Reflection con una cuenta: modelo disponible, cuotas, retención y comportamiento multi-turno.
@@ -337,6 +394,7 @@ Contradice el principio de contexto mínimo y consentimiento explícito.
 - Perfiles de formato de skills y compatibilidad de importación.
 - Edición manual de la especificación/prompt desde la UI y confirmación ítem a ítem.
 - Integración Git, snapshots y comparación de versiones.
-- Empaquetado/distribución (pipx, uv tool, ejecutable).
-- Política de consentimiento y visualización del contexto enviado a proveedores.
+- Licencia del proyecto y condiciones de distribución.
+- Publicación en PyPI/GitHub y configuración del remoto.
+- Política de consentimiento y retención de datos en proveedores.
 - Checksums de migraciones y coordinación entre múltiples procesos.

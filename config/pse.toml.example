@@ -9,3 +9,7 @@ ai_provider = "fake"
 ai_model = "Beam-1.0-501B-A23B"
 ai_timeout_seconds = 60
 # ai_max_completion_tokens = 8192
+
+# Consistent SQLite backups before migrations.
+backup_before_migration = true
+backup_keep = 5

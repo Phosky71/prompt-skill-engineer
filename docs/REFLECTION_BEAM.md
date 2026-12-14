@@ -2,7 +2,7 @@
 
 ## Estado
 
-Fase 1 implementa un **adaptador de solo Chat Completions, sin streaming**, sobre la API oficial de Reflection. No se ha realizado ninguna llamada real: en el entorno de desarrollo no hay credenciales configuradas (`PSE_AI_API_KEY` y `REFLECTION_API_KEY` ausentes; reverificado el 2026-12-12). La implementación se basa exclusivamente en la documentación oficial consultada el **11 de diciembre de 2026**.
+Fase 1 implementa un **adaptador de solo Chat Completions, sin streaming**, sobre la API oficial de Reflection. No se ha realizado ninguna llamada real: en el entorno de desarrollo no hay credenciales configuradas (`PSE_AI_API_KEY` y `REFLECTION_API_KEY` ausentes; reverificado el 2026-12-14). La documentación oficial se revisó de nuevo el **14 de diciembre de 2026**: base `https://api.reflection.ai/openai/v1`, `POST /chat/completions`, `Authorization: Bearer`, modelo `Beam-1.0-501B-A23B`, errores OpenAI, `x-request-id`, `Retry-After` y `x-should-retry`.
 
 La Fase 3 usa ese adaptador a través de `ProviderInterviewModel` para la entrevista adaptativa. La Fase 4 añade `ProviderPromptModel` para generación y revisión de prompts. La Fase 6 lo reutiliza para el análisis de skills importadas, con contexto recortado y secretos enmascarados. La Fase 8 lo usa para análisis de conocimiento y propuestas, siempre a partir de un paquete de contexto aprobado y registrado; no se envía conocimiento por otra vía. Sigue sin haber una verificación en vivo: el proveedor por defecto es `fake` y los tests no usan red.
 
@@ -79,6 +79,7 @@ No se envía el proyecto completo: solo idea inicial, especificación, dimension
 |---|---|
 | Llamada real a la API | No hay credenciales en el entorno de desarrollo; no se inventan resultados |
 | Verificación de la entrevista multi-turno con Beam | Depende de la llamada real y de reintentos/razonamiento del proveedor |
+| Verificación mínima de conectividad/estructura/errores | Implementada como `pse doctor --verify-provider`; **no ejecutada** sin clave |
 | Verificación de generación/revisión con Beam | No hay clave; el flujo completo solo se probó con `fake` |
 | Structured outputs nativos | La entrevista usa JSON en el prompt + validación Pydantic; no se usa `response_format` del proveedor |
 | Streaming SSE | Documentado por Reflection (`stream: true`, `data: [DONE]`), fuera del alcance de Fase 1 |
@@ -92,6 +93,22 @@ No se envía el proyecto completo: solo idea inicial, especificación, dimension
 | Límites reales de la organización | Dependen de la cuenta y el plan; deben verificarse con una clave real |
 | Endpoint Anthropic-compatible | No se usa; el proyecto eligió OpenAI-compatible |
 | Imágenes | Beam solo texto; no se admite |
+
+## Verificación opt-in
+
+Con una clave real en el entorno:
+
+```powershell
+$env:PSE_AI_PROVIDER = "reflection"
+$env:PSE_AI_API_KEY = "<clave>"
+pse --data-dir <datos> doctor --verify-provider
+```
+
+El comando hace tres peticiones mínimas: conectividad/autenticación (respuesta
+"OK"), generación estructurada validada contra un esquema Pydantic y una petición
+con modelo inválido para comprobar el mapeo de errores. Informa latencia, tokens
+y `request_id`; nunca muestra la clave ni el contenido. No forma parte de la
+suite de tests y no se ejecuta al arrancar la aplicación.
 
 ## Criterio de seguridad
 

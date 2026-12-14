@@ -26,12 +26,13 @@ Reglas verificadas en `tests/test_architecture.py`:
 
 ## Flujo de arranque
 
-1. `pse.interface.app.main` parsea `--version`, construye `Settings` y, si la configuración es inválida, imprime un error comprensible en `stderr` y termina con código 2.
+1. `pse.interface.app.main` parsea `--version`, `--data-dir` y los subcomandos `doctor`, `backup` y `restore`; construye `Settings` y, si la configuración es inválida, imprime un error comprensible en `stderr` y termina con código 2.
 2. Se crea `PSEApp(settings)`; el error boundary de Textual se instala en un único módulo (`interface/textual_compat.py`).
 3. En `PSEApp.on_mount` se ejecuta `bootstrap.startup(settings)`:
    - crea directorios;
    - configura logging;
-   - abre SQLite con `foreign_keys=ON`, WAL, `synchronous=FULL`, `busy_timeout=5000`;
+   - abre SQLite con `foreign_keys=ON`, WAL, `synchronous=FULL`, `busy_timeout=5000` y `quick_check(1)`;
+   - si la base existente tiene un esquema anterior, crea un backup verificado antes de migrar;
    - aplica migraciones hasta el esquema 8;
    - construye repositorios;
    - crea `ArtifactStore` y ejecuta `reconcile()`;
@@ -39,8 +40,8 @@ Reglas verificadas en `tests/test_architecture.py`:
    - construye los modelos de entrevista y prompt sobre el proveedor configurado (sin hacer peticiones);
    - crea `InterviewService`, `PromptService`, `SkillArchitectService`, `SkillOptimizerService`, `SuiteArchitectService` y `ProjectKnowledgeService`, y ejecuta la reconciliación de prompts, skills, importaciones, suites y conocimiento;
    - devuelve `ApplicationContext`.
-4. La pantalla `MainMenuScreen` muestra las siete secciones; todas son funcionales en la Fase 8.
-5. `PSEApp.on_unmount` cierra la conexión SQLite y ambos modelos de proveedor.
+4. La pantalla `MainMenuScreen` muestra las siete secciones; todas son funcionales en la Fase 9.
+5. `PSEApp.on_unmount` cierra la conexión SQLite y los modelos de proveedor.
 
 Si la inicialización falla, la TUI muestra `ErrorScreen` con un mensaje seguro y la ruta del log. Nunca se muestra un traceback en pantalla. El hook privado de Textual está encapsulado y tiene un test de contrato que falla explícitamente si cambia la API; si desaparece en runtime, se registra el problema y se usa el cierre por defecto de Textual como degradación.
 
@@ -110,7 +111,27 @@ Reglas:
 4. Ejecuta cada migración y registra su fila en la misma transacción.
 5. Hace commit; cualquier fallo revierte todo.
 
-Tests cubren base vacía, repetición idempotente, rollback, huecos, esquema futuro y migración desde bases con datos de Fase 1 a Fase 5.
+Tests cubren base vacía, repetición idempotente, rollback, huecos, esquema futuro, migración desde cada esquema 1–8 con datos, `integrity_check` y `foreign_key_check`, rechazo de bases más nuevas sin modificarlas y restauración tras un fallo de migración.
+
+
+## Mantenimiento y empaquetado
+
+`infrastructure/backups.py` usa la API online de SQLite para crear copias
+consistentes, las verifica con `integrity_check` y aplica rotación. La copia
+previa a migración se crea en un hilo para no bloquear el event loop; si falla,
+la migración no comienza.
+
+`infrastructure/doctor.py` abre la base con `mode=ro` y `query_only=ON`, comprueba
+integridad, claves foráneas, artefactos frente a sus hashes, journals pendientes,
+FTS5, proveedor, credenciales presentes (sin valor), logs, backups y tamaño de
+datos. `--repair` es la única acción de escritura y exige confirmación.
+
+El paquete se construye con Hatchling. La versión se lee de
+`src/pse/__init__.py`; las plantillas y `app.tcss` viajan dentro del wheel y se
+cargan con `importlib.resources`. `tests/test_packaging.py` construye wheel y
+sdist y verifica recursos, versión, entry point y ausencia de basura. La
+instalación limpia se prueba fuera del repositorio en Python 3.11–3.14 desde
+ambos artefactos con `scripts/smoke_installation.py`.
 
 ## Modelo de dominio
 
@@ -126,7 +147,7 @@ Los modelos se construyen al arrancar, pero **no se realiza ninguna petición** 
 
 ## Interfaz
 
-`PSEApp` es una `App[None]` de Textual. El menú usa `ListView`; Prompt Engineering encadena lista de entrevistas, creación, conversación, panel de especificación y workspace de prompt (generación, revisión, propuestas, diff, exportación e historial). History & Versions encadena listas paginadas de artefactos y versiones, visor de contenido y diff. Las secciones pendientes abren `PendingScreen`. `ErrorScreen` admite volver cuando el error se produce dentro de un flujo con estado.
+`PSEApp` es una `App[None]` de Textual. El menú usa `ListView`; Prompt Engineering encadena lista de entrevistas, creación, conversación, panel de especificación y workspace de prompt (generación, revisión, propuestas, diff, exportación e historial). History & Versions encadena listas paginadas de artefactos y versiones, visor de contenido y diff. No quedan secciones pendientes; `PendingScreen` solo se conserva como salvaguarda interna. `ErrorScreen` admite volver cuando el error se produce dentro de un flujo con estado.
 
 No hay frontend web ni servidor HTTP.
 

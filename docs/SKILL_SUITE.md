@@ -174,7 +174,7 @@ round-trip está cubierto por tests.
 
 ## Verificación
 
-- 447 tests en Python 3.11, 3.12, 3.13 y 3.14.
+- 501 tests en Python 3.11, 3.12, 3.13 y 3.14.
 - Cobertura global del 95 %.
 - Corpus de suites defectuosas (ciclos, IDs inválidos, contratos rotos,
   convenciones incumplidas, responsabilidades solapadas) y una suite sana.

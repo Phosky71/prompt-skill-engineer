@@ -4,6 +4,41 @@ Todos los cambios relevantes del proyecto se documentan aquí. El formato sigue 
 
 ## [Unreleased]
 
+### Añadido
+
+- `pse doctor`: diagnóstico de solo lectura con integridad SQLite, claves foráneas, artefactos frente a sus hashes, journals pendientes, FTS5, proveedor, credenciales presentes (sin valor), logs, backups y tamaño de datos; `--repair` exige confirmación.
+- `pse doctor --verify-provider`: tres peticiones mínimas opt-in (conectividad/autenticación, salida estructurada y modelo inválido), con latencia, tokens y `request_id`, sin secretos.
+- `pse backup` y `pse restore`: copias consistentes con la API de SQLite, verificación, rotación, copia de seguridad previa a restaurar y restauración probada.
+- Copia automática y verificada antes de aplicar migraciones sobre una base con datos; un fallo de backup bloquea la migración.
+- Metadatos completos del paquete, clasificadores, versión dinámica desde `src/pse/__init__.py` e inclusión explícita de recursos en sdist/wheel.
+- `scripts/smoke_installation.py`: smoke de instalación limpia con versión, plantillas, `app.tcss`, migraciones y arranque headless real.
+- `docs/USER_GUIDE.md`, `docs/RELEASE.md` y `docs/DEPENDENCIES.md`.
+- Job opcional de CI para verificación real de Reflection y matriz Linux/Windows/macOS.
+
+### Cambiado
+
+- La suite usa `pytest-randomly` y `pytest-xdist`; las esperas de UI son por condición.
+- `pytest` se actualiza a 9.2 y `pytest-asyncio` a 1.5 para eliminar PYSEC-2026-1845.
+- `Database` ejecuta `quick_check(1)` al conectar y ofrece conexión de solo lectura y escritura masiva.
+- Reglas de seguridad `S` de Ruff activadas, con SQL parametrizado y justificaciones explícitas.
+- Directorios y archivos de datos restringen permisos en POSIX (0700/0600).
+- El workflow de CI fija `uv`, añade build, instalación limpia y `uv lock --check`.
+
+### Corregido
+
+- Carrera real en Project Knowledge: recargas concurrentes del listado podían dejar el `ListView` sin selección y las acciones Archivar/Eliminar quedaban inertes. Se serializa la recarga y se restaura la selección.
+- Backups en Windows: los context managers de `sqlite3` no cierran la conexión y `os.replace` fallaba por el handle abierto; ahora se cierran explícitamente.
+- Las acciones de entrevista (guardar, cerrar, confirmar, rechazar, reintentar) y el guardado del editor de conocimiento ya no se descartan si un worker anterior seguía terminando; la acción más reciente sustituye al worker.
+- La instalación editable conservaba metadatos `0.1.0`; la versión dinámica y `uv sync` los alinean con `pse --version`.
+- Las bases corruptas producen un mensaje comprensible sin modificar el archivo.
+
+### Seguridad
+
+- Auditoría de dependencias con `pip-audit`: sin vulnerabilidades conocidas tras actualizar pytest.
+- Test de arquitectura que prohíbe `eval`, `exec`, `compile`, `subprocess`, `pickle`, `marshal` y `shelve` en el código.
+- Los logs de operaciones de conocimiento no contienen contenido ni secretos, con test de protección.
+
+
 ## [0.8.0] - 2026-12-14
 
 ### Añadido
