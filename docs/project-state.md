@@ -33,7 +33,7 @@ Todas las secciones del menú principal están disponibles.
 
 ## Cambios recientes
 
-- Fase 9 (commits `7f2619e`, `faf835e`, `7dddaad`, `0289e01`, `9259c72`, `ada592e`): backups consistentes, `pse doctor`, `pse backup`/`restore`, recursos empaquetados, instalación limpia, estabilidad de tests, CI endurecida y documentación de usuario.
+- Fase 9 (commits `7f2619e`, `faf835e`, `7dddaad`, `0289e01`, `9259c72`, `ada592e`, `0306e08`): backups consistentes, `pse doctor`, `pse backup`/`restore`, recursos empaquetados, instalación limpia, estabilidad de tests, CI endurecida y documentación de usuario.
 - Corrección de una carrera real en Project Knowledge: recargas concurrentes dejaban el listado sin selección y Archivar/Eliminar inertes.
 - La suite pasa de 167–191 s seriales a 33–67 s con 4 workers y orden aleatorio.
 - El conocimiento solo llega al proveedor mediante un paquete aprobado, con vista previa, hash, enmascarado y registro de envíos.
@@ -41,8 +41,8 @@ Todas las secciones del menú principal están disponibles.
 
 ## Validación registrada
 
-- **501 tests** pasados en Python 3.11, 3.12, 3.13 y 3.14; 0 fallos y 0 omitidos.
-- Cobertura global: **95,09 %** (13516 statements, 663 missing; medida con 3.14).
+- **502 tests** pasados en Python 3.11, 3.12, 3.13 y 3.14; 0 fallos y 0 omitidos.
+- Cobertura global: **95,10 %** (13522 statements, 663 missing; medida con 3.14).
 - `ruff check .`, `ruff format --check .` y `mypy src` en verde.
 - `uv lock --check` en verde (proyecto 0.8.0).
 - Estabilidad: 19 ejecuciones con orden aleatorio y 4 workers, 0 fallos.

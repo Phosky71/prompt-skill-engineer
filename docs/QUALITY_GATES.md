@@ -19,10 +19,10 @@ En Linux/macOS, sustituye `.\.venv\Scripts\python.exe` por `.venv/bin/python`.
 
 | Versión | Tests | Ruff | Format | Mypy |
 |---|---|---|---|---|
-| 3.11.18 | 501 passed | OK | OK | OK |
-| 3.12.16 | 501 passed | OK | OK | OK |
-| 3.13.18 | 501 passed | OK | OK | OK |
-| 3.14.10 | 501 passed | OK | OK | OK |
+| 3.11.18 | 502 passed | OK | OK | OK |
+| 3.12.16 | 502 passed | OK | OK | OK |
+| 3.13.18 | 502 passed | OK | OK | OK |
+| 3.14.10 | 502 passed | OK | OK | OK |
 
 Ejecución paralela con 4 workers, orden aleatorio y criterio de estabilidad de
 19 ejecuciones. Textual permitido `>=1.0,<2.0`; el mínimo y el máximo publicados
@@ -56,8 +56,8 @@ Entornos usados: `.venv311` (creado por el usuario y preservado), `.venv312`, `.
 
 Fecha de validación: 2026-12-14.
 
-- `pytest -q -n 4` (orden aleatorio): **501 passed** (0 failed, 0 skipped) en la matriz 3.11–3.14.
-- Cobertura: **95,09 %** (`source = ["pse"]`, 13516 statements, 663 missing; medida con 3.14 y `--cov-fail-under=95`).
+- `pytest -q -n 4` (orden aleatorio): **502 passed** (0 failed, 0 skipped) en la matriz 3.11–3.14.
+- Cobertura: **95,10 %** (`source = ["pse"]`, 13522 statements, 663 missing; medida con 3.14 y `--cov-fail-under=95`).
 - Duración: **33–67 s** con 4 workers en 3.14 (línea base serial: 167 s en 3.11 y 191 s en 3.14). Reducción aproximada del 60–80 %.
 - Estabilidad: **19 ejecuciones** (10 en 3.14 y 3 en cada una de 3.11, 3.12 y 3.13), 0 fallos, con orden aleatorio y `-n 4`.
 - `ruff check .`: **All checks passed**; `ruff format --check .`: **288 files already formatted**.
@@ -68,7 +68,7 @@ Fecha de validación: 2026-12-14.
 - Instalación limpia desde wheel y sdist en 3.11, 3.12, 3.13 y 3.14, fuera del repositorio, con `pse --version` y smoke headless (plantillas, estilos, esquema 8).
 - `pip-audit` (2.10.1) sobre el entorno: **sin vulnerabilidades conocidas** tras actualizar pytest a 9.2.
 - `actionlint 1.7.12` sobre el workflow: **sin errores**.
-- `pse doctor`: solo lectura, sin secretos; reparación y verificación de proveedor opt-in con confirmación.
+- `pse doctor`: solo lectura real (sin crear `-wal`/`-shm` en bases limpias), sin secretos; reparación y verificación de proveedor opt-in con confirmación.
 - Volumen: 5.000 artefactos/versiones, 2.000 entradas y suite de 500 miembros por debajo de los umbrales (test completo <1 s local).
 - Textual 1.0.0 en toda la matriz (mínimo y máximo publicados del rango).
 - Verificación real de Reflection Beam: **no realizada** por ausencia de `PSE_AI_API_KEY`/`REFLECTION_API_KEY`; comando listo y probado con dobles.

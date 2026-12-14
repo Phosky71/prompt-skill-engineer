@@ -121,7 +121,7 @@ consistentes, las verifica con `integrity_check` y aplica rotación. La copia
 previa a migración se crea en un hilo para no bloquear el event loop; si falla,
 la migración no comienza.
 
-`infrastructure/doctor.py` abre la base con `mode=ro` y `query_only=ON`, comprueba
+`infrastructure/doctor.py` abre la base con `mode=ro`, `query_only=ON` e `immutable=1` cuando no hay WAL pendiente, de modo que no crea `-wal`/`-shm`; comprueba
 integridad, claves foráneas, artefactos frente a sus hashes, journals pendientes,
 FTS5, proveedor, credenciales presentes (sin valor), logs, backups y tamaño de
 datos. `--repair` es la única acción de escritura y exige confirmación.
