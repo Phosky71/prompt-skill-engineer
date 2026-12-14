@@ -4,6 +4,55 @@ Todos los cambios relevantes del proyecto se documentan aquí. El formato sigue 
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-14
+
+### Añadido
+
+- Skill Suite Architect: definición versionada de suites con miembros, pins, roles, responsabilidades, dependencias, contratos, interfaces y convenciones.
+- Migración 7: `skill_suites`, `skill_suite_versions`, `skill_suite_reviews`, `skill_suite_impacts` y `skill_suite_changes`.
+- Grafo determinista con ciclos canónicos, orden topológico, dependencias directas/indirectas, huérfanos y puntos únicos de fallo.
+- Validación conjunta de IDs, pins, colisiones, contratos, interfaces, convenciones, responsabilidades, dependencias en texto, linter individual y propagación de seguridad.
+- Impacto determinista sobre propuestas aceptadas con clasificación `compatible`, `potentially_incompatible` e `incompatible`, contratos/convenciones tocados y revalidación simulada.
+- Change sets coordinados todo-o-nada con versión nueva de suite, rollback compensado y reconciliación de estados interrumpidos.
+- Exportación a directorios OpenCode más `pse-suite.json`, con backup, restauración y verificación SHA-256 de ida y vuelta.
+- TUI de Skill Suite Management: lista, creación, workspace, editor JSON, validación, impacto, change sets, aplicación, exportación, reversión e historial.
+- Análisis IA opcional de estructura, revisión e impacto con filtrado de referencias inexistentes y descarte de salidas inválidas.
+- Corpus de suites defectuosas y sanas, adversariales de IA, escenarios de impacto, recuperación y smoke headless.
+- Aviso explícito de secretos en el informe de importación de skills.
+
+### Cambiado
+
+- Versión del proyecto a 0.7.0.
+- Skill Suite Management deja de ser una sección pendiente.
+- `quality.py` y las operaciones de propuestas del Optimizer se dividen en módulos cohesivos sin cambiar la API pública.
+- Se divide el análisis de suites en orquestación (`analysis.py`) y reglas deterministas (`analysis_rules.py`).
+- La TUI de suites se separa en lista, workspace y editores para evitar módulos monolíticos.
+
+### Corregido
+
+- Canonicalización de ciclos del grafo: se eliminan duplicados y se cierra cada ciclo con su nodo inicial real.
+- La clasificación de impacto usa el resultado de `impact_classification`; antes se calculaba y se descartaba.
+- Un fallo tardío del change set restaura la definición de suite, elimina la versión de suite recién creada y devuelve las propuestas a `accepted`.
+- La exportación por defecto de la TUI crea el directorio `exports/` antes de publicar y conserva el destino si la escritura falla.
+- El contexto IA de suites y los hallazgos devueltos por el modelo se redactan antes de persistirse o enviarse.
+- El contexto IA se acota con `suite_analysis_max_context_chars` y se filtran autodependencias y autointerfaces sugeridas.
+
+### Seguridad
+
+- El contenido de las skills se trata como datos y nunca se ejecuta.
+- Los secretos se enmascaran en UI, logs, SQLite de trabajo y proveedor.
+- La IA no puede introducir miembros, contratos ni dependencias que no existan en la suite.
+- La exportación exige confirmación de sobrescritura y restaura el destino si la publicación falla.
+
+### Pruebas
+
+- 390 tests pasados en Python 3.11, 3.12, 3.13 y 3.14.
+- Cobertura del 95 %.
+- `ruff`, `ruff format` y `mypy --strict` en verde.
+- Migración 7 desde el esquema 6 con datos, sin modificar migraciones anteriores.
+- Smoke UI de suite: crear, añadir miembro, validar, impacto, change set, aplicar, exportar, revertir e historial.
+- Reflection Beam real: no verificado por ausencia de clave.
+
 ## [0.6.0] - 2026-12-12
 
 ### Añadido

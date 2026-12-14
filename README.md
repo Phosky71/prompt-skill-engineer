@@ -4,13 +4,13 @@ Aplicación **local de terminal (TUI)** para ingeniería de prompts, creación d
 
 ## Estado actual
 
-La **Fase 6 — Skill Optimizer** está implementada sobre las fases anteriores:
+La **Fase 7 — Skill Suite Architect** está implementada sobre las fases anteriores:
 
 | Área | Estado |
 |---|---|
 | Arquitectura por capas (`domain`, `application`, `infrastructure`, `intelligence`, `interface`) | Implementada |
 | Configuración Pydantic, logging y enmascarado de secretos | Implementados |
-| SQLite con migraciones versionadas (esquema 6), claves foráneas y WAL | Implementado |
+| SQLite con migraciones versionadas (esquema 7), claves foráneas y WAL | Implementado |
 | Puertos y repositorios con `update`, `delete`, paginación por `Page` y recuperación de sesiones | Implementados |
 | `ArtifactStore`: archivos normales, SHA-256, tamaño, autor, origen y motivo | Implementado |
 | Escritura atómica archivo/BD con journal y reconciliación al arrancar | Implementada |
@@ -27,9 +27,11 @@ La **Fase 6 — Skill Optimizer** está implementada sobre las fases anteriores:
 | **History & Versions** en la TUI: artefactos, versiones, contenido y diff | Implementado (solo lectura) |
 | **Skill Optimizer**: importación segura, análisis determinista + IA, propuestas, versionado, comparación y exportación | Implementado |
 | **Skill Optimization** en la TUI: lista, importador, workspace, filtros, propuestas y exportación | Implementado |
-| Skill Suite Management y Project Knowledge | **Pendientes** (fases posteriores) |
+| **Skill Suite Architect**: miembros con pin, dependencias, contratos, interfaces, convenciones, validación conjunta, impacto y cambios coordinados | Implementado |
+| **Skill Suite Management** en la TUI: lista, creación, workspace, editor JSON, validación, impacto, change sets, exportación y reversión | Implementado |
+| Project Knowledge | **Pendiente** (fase posterior) |
 
-Las secciones no implementadas siguen abriendo `PendingScreen`. Prompt Engineering cubre el flujo completo de Prompt Architect hasta la exportación del prompt; Skill Creation cubre el flujo completo de Skill Architect hasta la exportación de `SKILL.md` y sus recursos. Skill Optimization importa una skill existente como copia versionada y permite analizarla, proponer cambios y exportar una versión nueva sin tocar el original salvo confirmación explícita. History & Versions permite navegar por teclado los artefactos, versiones, contenido verificado y diff entre una versión y la anterior. La reversión está disponible en la capa de aplicación con tests; desde la UI se registrará en una fase posterior.
+Las secciones no implementadas siguen abriendo `PendingScreen`. Prompt Engineering cubre el flujo completo de Prompt Architect hasta la exportación del prompt; Skill Creation cubre el flujo completo de Skill Architect hasta la exportación de `SKILL.md` y sus recursos. Skill Optimization importa una skill existente como copia versionada y permite analizarla, proponer cambios y exportar una versión nueva sin tocar el original salvo confirmación explícita. Skill Suite Management compone skills en una suite versionada con dependencias, contratos, interfaces y convenciones, valida el conjunto, calcula impacto y aplica cambios coordinados todo-o-nada. History & Versions permite navegar por teclado los artefactos, versiones, contenido verificado y diff entre una versión y la anterior.
 
 Consulta `docs/ROADMAP.md` para la equivalencia entre la numeración del contrato y las fases del roadmap histórico.
 
@@ -144,6 +146,18 @@ En **Skill Optimization** y su workspace:
 | `M` / `H` / `Ctrl+X` | Adoptar edición externa / historial / cancelar |
 
 El original importado no se modifica salvo la exportación explícita al directorio de origen. Consulta [`docs/SKILL_OPTIMIZER.md`](docs/SKILL_OPTIMIZER.md).
+
+Skill Suite Management usa estas teclas en el workspace:
+
+| Tecla | Acción |
+|---|---|
+| `V` | Validación conjunta determinista |
+| `A` / `E` | Añadir miembro / editar la definición como JSON |
+| `I` / `C` | Analizar impacto / preparar change set con propuestas aceptadas |
+| `Ctrl+S` | Aplicar el change set con confirmación de impacto y regresión |
+| `X` / `R` / `H` | Exportar / revertir a una versión nueva / historial |
+
+La suite se exporta como directorios OpenCode más `pse-suite.json`, un manifiesto PSE fuera de las skills. Consulta [`docs/SKILL_SUITE.md`](docs/SKILL_SUITE.md).
 El arranque crea los directorios locales, configura el logging, abre SQLite, aplica migraciones y reconcilia escrituras de artefactos incompletas. Si algo falla, se registra el detalle y se muestra una pantalla comprensible; la aplicación no se cierra con un traceback opaco.
 
 ## Datos de demostración
@@ -209,10 +223,12 @@ Los tests no usan red, credenciales ni servicios reales. SQLite y los archivos s
 - [`docs/SKILL_ARCHITECT.md`](docs/SKILL_ARCHITECT.md): entrevista de skill, dimensiones, generación, linter, propuestas, versionado y TUI.
 - [`docs/SKILL_FORMAT.md`](docs/SKILL_FORMAT.md): formato OpenCode, `SKILL.md`, manifiesto compuesto y límites.
 - [`docs/SKILL_OPTIMIZER.md`](docs/SKILL_OPTIMIZER.md): importación segura, detectores, análisis IA, propuestas y exportación.
+- [`docs/SKILL_SUITE.md`](docs/SKILL_SUITE.md): suites, dependencias, contratos, validación conjunta, impacto, cambios coordinados y exportación.
 - [`docs/ARTIFACT_STORE.md`](docs/ARTIFACT_STORE.md): almacén, atomicidad, reconciliación, integridad, diff y reversión.
 - [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md): opciones, precedencia, rutas y secretos.
 - [`docs/REFLECTION_BEAM.md`](docs/REFLECTION_BEAM.md): integración verificada y pendientes.
 - [`docs/DOMAIN_MODEL.md`](docs/DOMAIN_MODEL.md): modelos implementados.
+- [`docs/project-state.md`](docs/project-state.md): estado operativo, validación, pendientes y sesión de OpenCode.
 - [`docs/DECISIONS.md`](docs/DECISIONS.md): decisiones y ADRs.
 - [`docs/ROADMAP.md`](docs/ROADMAP.md): fases y estado.
 - [`docs/PENDING.md`](docs/PENDING.md): pendientes explícitos.

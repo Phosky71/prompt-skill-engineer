@@ -10,7 +10,8 @@ El contrato de ejecución denomina **Fase 1 — cimentación técnica** a la bas
 - **Fase 4 del contrato** = generación, revisión y optimización de prompts. **Completada.**
 - **Fase 5 del contrato** = "Phase 3 - Skill Architect". **Completada.**
 - **Fase 6 del contrato** = "Phase 4 - Import and Skill Optimizer". **Completada.**
-- **Phase 5** y siguientes = fases funcionales posteriores. **Pendientes.**
+- **Fase 7 del contrato** = "Phase 5 - Skill Suite Architect". **Completada.**
+- **Phase 6** y siguientes = fases funcionales posteriores. **Pendientes.**
 
 ## Phase 0 — Repository foundation — COMPLETADA
 
@@ -108,7 +109,7 @@ Criterios de aceptación verificados en `docs/QUALITY_GATES.md` y en el informe 
 - [x] Aplicación atómica como versión nueva, revalidación con confirmación de regresión y comparación con el original.
 - [x] Exportación segura con confirmación reforzada para el directorio original y verificación de ida y vuelta.
 - [x] Recuperación de importaciones, análisis e iteraciones interrumpidas.
-- [x] TUI completa de Skill Optimization, filtros y smoke headless; Suite y Project Knowledge siguen pendientes.
+- [x] TUI completa de Skill Optimization, filtros y smoke headless; Project Knowledge sigue pendiente.
 - [x] Corpus de cinco skills defectuosas, pruebas adversarias y documentación.
 
 ## Phase 3 — Skill Architect
@@ -127,10 +128,24 @@ Criterios de aceptación verificados en `docs/QUALITY_GATES.md` y en el informe 
 
 ## Phase 5 — Skill Suite Architect
 
-- [ ] Manifiesto de suite y grafo de dependencias.
-- [ ] Contratos y convenciones compartidas.
-- [ ] Análisis de impacto y compatibilidad.
-- [ ] Validación conjunta y change sets.
+- [x] Manifiesto de suite y grafo de dependencias.
+- [x] Contratos y convenciones compartidas.
+- [x] Análisis de impacto y compatibilidad.
+- [x] Validación conjunta y change sets.
+- [x] Exportación a directorios OpenCode + manifiesto PSE y TUI de gestión.
+
+## Fase 7 del contrato - Skill Suite Architect - COMPLETADA
+
+- [x] Dominio de suite: miembros con pin, dependencias, contratos, interfaces, convenciones, versiones, revisiones, impacto y change sets.
+- [x] Migración 7 con `skill_suites`, `skill_suite_versions`, `skill_suite_reviews`, `skill_suite_impacts` y `skill_suite_changes`.
+- [x] Grafo determinista con ciclos canónicos, orden topológico, dependencias directas/indirectas y detección de puntos únicos de fallo.
+- [x] Validación conjunta: IDs, pins, colisiones, contratos, interfaces, convenciones, responsabilidades, dependencias en texto, linter individual y propagación de seguridad.
+- [x] Impacto determinista sobre propuestas aceptadas, con clasificación `compatible` / `potentially_incompatible` / `incompatible` y confirmaciones.
+- [x] Cambios coordinados todo-o-nada con versión nueva de suite, rollback compensado y reconciliación de estados `applying`.
+- [x] Exportación segura con `pse-suite.json`, backup/restauración y verificación SHA-256.
+- [x] TUI de Skill Suite Management con lista, creación, workspace, editor JSON, validación, impacto, change sets, exportación, reversión e historial.
+- [x] Corpus de suites defectuosas y sanas, adversariales de IA, escenarios de impacto, recuperación y smoke headless.
+- [x] Documentación de suite, configuración, dominio, decisiones, changelog y calidad.
 
 ## Phase 6 — Knowledge and lifecycle
 

@@ -32,9 +32,9 @@ El dominio y la aplicación no conocen SDKs ni formatos de proveedor. `intellige
 
 ## ADR-006: Gestión de suites como concepto de primera clase
 
-**Estado:** Aceptada (conceptual; implementación futura).
+**Estado:** Aceptada; implementada en la Fase 7 (ver ADR-031 a ADR-034).
 
-Las suites, dependencias y contratos compartidos se modelarán explícitamente para que una modificación pueda analizarse en conjunto. En Fase 1 solo se reserva el espacio conceptual; no se implementa el grafo ni el análisis de impacto.
+Las suites, dependencias y contratos compartidos se modelan explícitamente para que una modificación pueda analizarse en conjunto. En Fase 1 solo se reservó el espacio conceptual; la Fase 7 implementa el grafo, la validación conjunta, el impacto y los change sets.
 
 ## ADR-007: Proveedor `fake` por defecto y Reflection opt-in
 
@@ -212,13 +212,67 @@ Las propuestas conservan hash base, impacto, riesgo y banderas de confirmación.
 
 **Alternativa descartada:** aplicar diffs generados por IA directamente. Habría permitido degradar restricciones de seguridad sin una barrera determinista.
 
+## ADR-031: Suites como definiciones JSON versionadas
+
+**Estado:** Aceptada.
+
+La suite se persiste como una definición JSON canónica validada por Pydantic y
+un snapshot inmutable por versión. Editar, revertir o aplicar un cambio crea una
+versión nueva; nunca se sobrescribe una versión anterior. Los miembros guardan
+`generation_id`, `artifact_id` y un pin opcional. Se descartó guardar las suites
+en archivos sueltos: la composición necesita claves foráneas, consultas y
+reconciliación con el resto del dominio.
+
+**Alternativa descartada:** un `SKILL.md` de suite autoinstalable. OpenCode no
+reconoce composiciones y mezclar manifiestos con skills habría hecho ambigua la
+exportación.
+
+## ADR-032: Verificación conjunta determinista y IA acotada
+
+**Estado:** Aceptada.
+
+El grafo, los contratos, las interfaces, las convenciones, las responsabilidades
+y el linter individual se evalúan en código. La IA puede sugerir estructura y
+añadir hallazgos semánticos, pero se filtran contra miembros y contratos reales
+y nunca emiten el veredicto. La clasificación de impacto también la decide el
+código a partir de errores, advertencias y la revalidación simulada.
+
+**Alternativa descartada:** confiar el veredicto al modelo. No sería
+reproducible, auditable ni testeable de forma determinista.
+
+## ADR-033: Cambios coordinados con rollback compensado
+
+**Estado:** Aceptada.
+
+Los change sets aplican versiones nuevas de skill en orden y después actualizan
+la suite. Si falla un paso, se revierten las versiones ya guardadas y el change
+set queda `failed`. Al arrancar, los estados `applying` se reconcilian
+intentando revertir cada versión anterior. No se usa una transacción única de
+SQLite porque las versiones viven en archivos del `ArtifactStore`.
+
+**Alternativa descartada:** aplicar cambios parciales y dejar la suite
+inconsistente. El requisito es todo-o-nada con historial conservado.
+
+## ADR-034: Exportación con manifiesto PSE separado
+
+**Estado:** Aceptada.
+
+La suite se exporta como `<destino>/<skill-id>/SKILL.md` más recursos y un
+`pse-suite.json` en la raíz, fuera de las skills. El manifiesto describe
+miembros, versiones, hashes, dependencias, contratos, interfaces y
+convenciones. OpenCode puede registrar las skills exportadas, pero PSE no las
+instala ni modifica su configuración. La publicación usa un directorio temporal
+y backup para no dejar un destino a medias.
+
+**Alternativa descartada:** incluir el manifiesto de suite dentro de cada
+`SKILL.md`. Duplicaría datos y rompería la portabilidad de las skills.
+
 ## Decisiones abiertas
 
 - Verificación real de Reflection con una cuenta: modelo disponible, cuotas, retención y comportamiento multi-turno.
 - Estrategia de streaming, tools, structured outputs nativos y reintentos de red.
 - Perfiles de formato de skills y compatibilidad de importación.
 - Edición manual de la especificación/prompt desde la UI y confirmación ítem a ítem.
-- Contratos y validación de suites.
 - Integración Git, snapshots y comparación de versiones.
 - Empaquetado/distribución (pipx, uv tool, ejecutable).
 - Política de consentimiento y visualización del contexto enviado a proveedores.

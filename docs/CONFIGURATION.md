@@ -51,6 +51,11 @@ El archivo `.env` está en `.gitignore`. No guardes secretos reales en `pse.toml
 | `PSE_SKILL_IMPORT_MAX_DEPTH` | `skill_import_max_depth` | `6` | Profundidad máxima de directorios (1-12) |
 | `PSE_SKILL_REDUNDANCY_THRESHOLD` | `skill_redundancy_threshold` | `0.9` | Similitud mínima para redundancia (0.5-1.0) |
 | `PSE_SKILL_ANALYSIS_MAX_CONTEXT_CHARS` | `skill_analysis_max_context_chars` | `60000` | Contexto máximo enviado al analizador (1.000-200.000) |
+| `PSE_SUITE_MAX_MEMBERS` | `suite_max_members` | `200` | Miembros máximos por suite (1-2.000) |
+| `PSE_SUITE_MAX_DEPENDENCIES` | `suite_max_dependencies` | `1000` | Dependencias máximas por suite (1-10.000) |
+| `PSE_SUITE_HIGH_IN_DEGREE` | `suite_high_in_degree` | `4` | Grado de entrada que marca un punto único de fallo (1-100) |
+| `PSE_SUITE_RESPONSIBILITY_THRESHOLD` | `suite_responsibility_threshold` | `0.82` | Similitud mínima para responsabilidades solapadas (0.5-1.0) |
+| `PSE_SUITE_ANALYSIS_MAX_CONTEXT_CHARS` | `suite_analysis_max_context_chars` | `60000` | Contexto máximo enviado al análisis de suite (1.000-200.000) |
 | `PSE_CONFIG_FILE` | — | `./pse.toml` si existe | Selecciona el TOML de configuración |
 
 Las rutas relativas se resuelven contra el directorio de trabajo. `~` se expande. El directorio de datos por defecto depende del sistema (`platformdirs`), por ejemplo `%LOCALAPPDATA%\Operia\pse` en Windows o `~/.local/share/pse` en Linux; no se asume una ruta absoluta concreta en el código.
@@ -86,6 +91,11 @@ skill_import_max_total_bytes = 2000000
 skill_import_max_depth = 6
 skill_redundancy_threshold = 0.9
 skill_analysis_max_context_chars = 60000
+suite_max_members = 200
+suite_max_dependencies = 1000
+suite_high_in_degree = 4
+suite_responsibility_threshold = 0.82
+suite_analysis_max_context_chars = 60000
 # No pongas ai_api_key aquí. Usa PSE_AI_API_KEY en el entorno o .env.
 ```
 
@@ -129,6 +139,15 @@ Los valores `PSE_SKILL_*` alimentan el linter y los límites del Skill Architect
 ## Skill Optimizer
 
 `PSE_SKILL_IMPORT_*` limita la importación antes de leer contenido: número de archivos, tamaño por archivo, tamaño total y profundidad. Lo rechazado se registra en el informe con su motivo. `PSE_SKILL_REDUNDANCY_THRESHOLD` controla la detección de párrafos casi idénticos. `PSE_SKILL_ANALYSIS_MAX_CONTEXT_CHARS` acota lo que se envía al proveedor; el contenido se recorta y se enmascaran secretos conocidos. Detalle en [`SKILL_OPTIMIZER.md`](SKILL_OPTIMIZER.md).
+
+## Skill Suite
+
+`PSE_SUITE_MAX_MEMBERS` y `PSE_SUITE_MAX_DEPENDENCIES` limitan el tamaño de la
+suite antes de analizarla. `PSE_SUITE_HIGH_IN_DEGREE` define cuándo un miembro se
+considera punto único de fallo. `PSE_SUITE_RESPONSIBILITY_THRESHOLD` controla la
+detección de responsabilidades solapadas. `PSE_SUITE_ANALYSIS_MAX_CONTEXT_CHARS`
+acota el contexto enviado al proveedor; el contenido se recorta y se enmascaran
+secretos. Detalle en [`SKILL_SUITE.md`](SKILL_SUITE.md).
 
 El cierre por suficiencia lo decide la aplicación con cobertura de dimensiones obligatorias, contradicciones abiertas y pendientes críticos; la sugerencia del modelo no lo fuerza. Detalle en [`INTERVIEW_ENGINE.md`](INTERVIEW_ENGINE.md).
 

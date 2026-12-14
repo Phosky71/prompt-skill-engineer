@@ -110,13 +110,23 @@ Tupla inmutable de ítems con identificadores únicos y propiedades `confirmed`,
 - `SkillOptimizationPreview`: archivos/secciones resultantes, hallazgos y puntuación antes/después.
 - `SkillVersionComparison`: versión original/actual, diff y propuestas aplicadas.
 
+### Entidades de Skill Suite
+
+- `SuiteDefinition`: composición completa de una suite con estado y versión; representable aunque sea inválida para que el analizador pueda reportar colisiones.
+- `SuiteMember`: skill con generación, artefacto, ID, directorio, rol, responsabilidades y `pinned_version` opcional.
+- `SuiteDependency`, `SuiteContract`, `SuiteInterface` y `SuiteConvention`: declaraciones de composición que se validan conjuntamente.
+- `SuiteVersion`: snapshot inmutable de una definición de suite.
+- `SuiteReview` y `SuiteFinding`: veredicto determinista y hallazgos con categoría, severidad y origen.
+- `SuiteImpactReport`: clasificación de compatibilidad, dependientes directos/indirectos, contratos/convenciones tocados y veredictos antes/después.
+- `SuiteChangeSet`: cambios coordinados con estado, versiones antes/después y error de rollback.
+- `SuiteWorkspace` y `SuiteExportResult`: vista de trabajo y resultado de exportación verificable.
+
 ## Almacén de artefactos
 
 El contenido canónico y los snapshots son archivos UTF-8 normales. SQLite solo guarda rutas, hashes, tamaños, autor/origen, motivo y fechas. La estrategia de escritura, journal, reconciliación, integridad, diff y reversión está en [`ARTIFACT_STORE.md`](ARTIFACT_STORE.md). Las skills se guardan como manifiesto compuesto en `skills/<session_id>/manifest.json`; el detalle está en [`SKILL_FORMAT.md`](SKILL_FORMAT.md).
 
 ## Lo que no se modela todavía
 
-- Suites, dependencias y análisis de impacto.
-- ChangeSets de skills e integración Git.
+- ChangeSets de prompts/skills integrados con Git.
 - Edición libre del prompt o de la skill desde la TUI (solo se adopta una edición externa).
 - Importación de ZIP, URL o archivos Markdown planos distintos de `SKILL.md`.

@@ -32,12 +32,12 @@ Reglas verificadas en `tests/test_architecture.py`:
    - crea directorios;
    - configura logging;
    - abre SQLite con `foreign_keys=ON`, WAL, `synchronous=FULL`, `busy_timeout=5000`;
-   - aplica migraciones hasta el esquema 6;
+   - aplica migraciones hasta el esquema 7;
    - construye repositorios;
    - crea `ArtifactStore` y ejecuta `reconcile()`;
    - crea `SessionRecoveryService`;
    - construye los modelos de entrevista y prompt sobre el proveedor configurado (sin hacer peticiones);
-   - crea `InterviewService`, `PromptService`, `SkillArchitectService` y `SkillOptimizerService`, y ejecuta la reconciliación de prompts, skills e importaciones;
+   - crea `InterviewService`, `PromptService`, `SkillArchitectService`, `SkillOptimizerService` y `SuiteArchitectService`, y ejecuta la reconciliación de prompts, skills, importaciones y suites;
    - devuelve `ApplicationContext`.
 4. La pantalla `MainMenuScreen` muestra las siete secciones; Prompt Engineering, Skill Creation, Skill Optimization, History & Versions y Settings son funcionales.
 5. `PSEApp.on_unmount` cierra la conexión SQLite y ambos modelos de proveedor.
@@ -54,7 +54,7 @@ El logger `pse` escribe en `logs_dir/pse.log` con rotación de 1 MB y 5 copias. 
 
 SQLite guarda metadatos y referencias. Los artefactos son archivos normales bajo `artifacts_dir`, con snapshots internos inmutables. Detalle en [`ARTIFACT_STORE.md`](ARTIFACT_STORE.md).
 
-Esquema vigente (migración 6):
+Esquema vigente (migración 7):
 
 | Tabla | Contenido |
 |---|---|
@@ -74,6 +74,11 @@ Esquema vigente (migración 6):
 | `prompt_iterations` | Iteración de optimización, propuestas aplicadas y hash esperado |
 | `skill_imports` | Importación: sesión, generación, artefacto, origen, hash e informe |
 | `skill_analyses` | Ejecución de análisis, proveedor/modelo, tokens e informe |
+| `skill_suites` | Definición de suite en JSON, versión, estado y fechas |
+| `skill_suite_versions` | Versiones inmutables de la definición completa |
+| `skill_suite_reviews` | Validaciones conjuntas, veredicto y hallazgos |
+| `skill_suite_impacts` | Informes de impacto y clasificación |
+| `skill_suite_changes` | Change sets coordinados, estado y error de rollback |
 
 Reglas:
 
@@ -98,9 +103,9 @@ Tests cubren base vacía, repetición idempotente, rollback, huecos, esquema fut
 
 ## Modelo de dominio
 
-Modelos Pydantic inmutables, `extra="forbid"`, timestamps UTC y UUID4. Están en [`DOMAIN_MODEL.md`](DOMAIN_MODEL.md). En Fase 2 se añaden `ArtifactVersion.size_bytes/author/origin` y `SessionSpecification`; en Fase 3 las entidades de entrevista; en Fase 4 las entidades de generación, informe, propuesta e iteración (`domain/prompt.py`); en Fase 5 `SessionKind` y las entidades de skill (`domain/skill.py`); en Fase 6 `SessionRole`, importaciones, análisis y comparación (`domain/skill_optimizer.py`).
+Modelos Pydantic inmutables, `extra="forbid"`, timestamps UTC y UUID4. Están en [`DOMAIN_MODEL.md`](DOMAIN_MODEL.md). En Fase 2 se añaden `ArtifactVersion.size_bytes/author/origin` y `SessionSpecification`; en Fase 3 las entidades de entrevista; en Fase 4 las entidades de generación, informe, propuesta e iteración (`domain/prompt.py`); en Fase 5 `SessionKind` y las entidades de skill (`domain/skill.py`); en Fase 6 `SessionRole`, importaciones, análisis y comparación (`domain/skill_optimizer.py`); en Fase 7 las entidades de suite e impacto (`domain/suite.py`).
 
-El motor de entrevista se documenta en [`INTERVIEW_ENGINE.md`](INTERVIEW_ENGINE.md), el flujo de prompt en [`PROMPT_GENERATION.md`](PROMPT_GENERATION.md), el flujo de skill en [`SKILL_ARCHITECT.md`](SKILL_ARCHITECT.md) y la optimización de skills importadas en [`SKILL_OPTIMIZER.md`](SKILL_OPTIMIZER.md). Las suites y los análisis de impacto siguen sin modelarse.
+El motor de entrevista se documenta en [`INTERVIEW_ENGINE.md`](INTERVIEW_ENGINE.md), el flujo de prompt en [`PROMPT_GENERATION.md`](PROMPT_GENERATION.md), el flujo de skill en [`SKILL_ARCHITECT.md`](SKILL_ARCHITECT.md), la optimización de skills importadas en [`SKILL_OPTIMIZER.md`](SKILL_OPTIMIZER.md) y la composición de suites en [`SKILL_SUITE.md`](SKILL_SUITE.md).
 
 ## Abstracción de proveedores
 

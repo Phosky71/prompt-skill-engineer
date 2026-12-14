@@ -2,21 +2,29 @@
 
 ## Fases funcionales futuras
 
-Todo lo que sigue está fuera de la Fase 6 y no debe implementarse de forma anticipada. Ver `ROADMAP.md`.
+Todo lo que sigue está fuera de la Fase 7 y no debe implementarse de forma anticipada. Ver `ROADMAP.md`.
 
-- Skill Suite Architect: manifiesto, dependencias, contratos, impacto y validación conjunta.
 - Project Knowledge e History avanzado: conocimiento por proyecto, comparación y trazabilidad.
 - Secciones de la TUI correspondientes a esos módulos: siguen mostrando `PendingScreen`.
+
+## Fase 7: pendientes de producto/UI
+
+- Reimportar una suite exportada (`pse-suite.json` + directorios) para reconstruir la definición; la verificación de exportación ya existe.
+- Eliminar miembros desde la TUI; la capa de aplicación expone `remove_member` con tests, pero el workspace aún no tiene atajo.
+- Edición estructurada de miembros, dependencias y contratos con formularios; el editor actual usa JSON validado.
+- Sincronización automática de pins al aplicar cambios en skills fuera de un change set.
+- Catálogo de suites, búsqueda y filtros; la lista actual está paginada a 50.
+- Diálogo modal de confirmación; las confirmaciones de impacto y regresión usan teclas explícitas en la capa de aplicación.
+- Verificación real con Reflection Beam: no hay clave en el entorno, por lo que el análisis IA de suites queda **no verificado en vivo**.
 
 ## Fase 6: pendientes de producto/UI
 
 - Importación de archivos Markdown planos distintos de `SKILL.md` (OpenCode los admite en la raíz de una fuente; PSE aún no).
 - Importación de ZIP, URL o catálogos HTTP; requiere defensas específicas.
-- Análisis entre skills, suites e impacto compartido (Fase 7).
 - Edición libre de archivos de la skill desde la TUI; solo se adopta una edición externa.
 - Diálogo modal de confirmación; las confirmaciones reforzadas usan teclas explícitas.
 - Verificación real con Reflection Beam: no hay clave en el entorno, por lo que el análisis IA queda **no verificado en vivo**.
-- Los secretos embebidos se conservan en la copia local inmutable para no romper el original; se enmascaran en UI, logs y proveedor. Una política de cuarentena/eliminación requiere decisión de producto.
+- Los secretos embebidos se conservan en la copia local inmutable para no romper el original; se enmascaran en UI, logs y proveedor. El informe de importación muestra un aviso explícito. Una política de cuarentena/eliminación requiere decisión de producto.
 
 ## Fase 4: pendientes de producto/UI
 
