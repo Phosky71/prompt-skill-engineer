@@ -83,13 +83,25 @@ class Database:
         return cls(connection)
 
     @classmethod
-    async def connect_read_only(cls, path: Path) -> Self:
-        """Open an existing database without creating or writing anything."""
+    async def connect_read_only(cls, path: Path, *, immutable: bool | None = None) -> Self:
+        """Open an existing database without creating or writing anything.
+
+        SQLite may create ``-wal``/``-shm`` sidecars when opening a WAL database
+        read-only. When there is no pending WAL, ``immutable=1`` avoids that and
+        keeps the data directory untouched. With a pending WAL the normal
+        read-only mode is required to see committed frames.
+        """
         if not path.is_file():
             raise PersistenceError(f"Database file does not exist: {path}")
+        if immutable is None:
+            wal = path.with_name(path.name + "-wal")
+            immutable = not (wal.is_file() and wal.stat().st_size > 0)
+        uri = f"{path.as_uri()}?mode=ro"
+        if immutable:
+            uri += "&immutable=1"
         try:
             connection = await aiosqlite.connect(
-                f"{path.as_uri()}?mode=ro",
+                uri,
                 uri=True,
                 timeout=CONNECT_TIMEOUT_SECONDS,
                 isolation_level=None,

@@ -472,3 +472,20 @@ async def test_doctor_reports_size_mismatch_and_unreadable_artifacts(
     assert check.status == "error"
     assert "tamaño" in check.detail
     assert "no se pudo leer" in check.detail
+
+
+@pytest.mark.asyncio
+async def test_doctor_does_not_create_sqlite_sidecars(tmp_path: Path) -> None:
+    settings = _settings(tmp_path)
+    database = await _database_at_version(settings, LATEST_SCHEMA_VERSION)
+    await database.close()
+    assert settings.database_path is not None
+    for suffix in ("-wal", "-shm"):
+        settings.database_path.with_name(settings.database_path.name + suffix).unlink(
+            missing_ok=True
+        )
+    before = {path.name for path in settings.data_dir.rglob("*")}
+    report = await collect_report(settings)
+    after = {path.name for path in settings.data_dir.rglob("*")}
+    assert report.ok is True
+    assert before == after
