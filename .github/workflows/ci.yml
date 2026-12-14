@@ -3,39 +3,150 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      verify_provider:
+        description: "Hacer tres peticiones reales a Reflection (requiere el secreto PSE_AI_API_KEY)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.13.14"
+  PYTHONUNBUFFERED: "1"
+
 jobs:
   quality:
-    name: quality (Python ${{ matrix.python-version }})
-    runs-on: ubuntu-latest
+    name: quality (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4 # v4: Node 20 runtime, pinned by major tag
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6 # v6: maintained action, version pinned below
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Verify lockfile
+        run: uv lock --check
+      - name: Sync locked dependencies
+        run: uv sync --frozen --extra dev --python ${{ matrix.python-version }}
+      - name: Tests (parallel, random order)
+        if: matrix.os != 'ubuntu-latest' || matrix.python-version != '3.14'
+        run: uv run --no-sync pytest -q -n auto
+      - name: Tests with coverage (parallel, random order)
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14'
+        run: uv run --no-sync pytest -q -n auto --cov=pse --cov-report=term-missing --cov-fail-under=95
+      - name: Ruff lint
+        run: uv run --no-sync ruff check .
+      - name: Ruff format
+        run: uv run --no-sync ruff format --check .
+      - name: Mypy
+        run: uv run --no-sync mypy src
+
+  build:
+    name: build and verify artifacts
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Sync locked dependencies
+        run: uv sync --frozen --extra dev --python 3.14
+      - name: Build sdist and wheel
+        run: uv build
+      - name: Inspect packaged resources
+        run: uv run --no-sync pytest -q tests/test_packaging.py
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4 # v4: current artifact API
+        with:
+          name: pse-dist
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+
+  clean-install:
+    name: clean install (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
         python-version: ["3.11", "3.12", "3.13", "3.14"]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
       - name: Install uv
         uses: astral-sh/setup-uv@v6
         with:
-          version: "0.13.14"
+          version: ${{ env.UV_VERSION }}
           enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: pse-dist
+          path: dist
+      - name: Install wheel in an isolated environment
+        shell: bash
+        run: |
+          uv venv "$RUNNER_TEMP/ci-venv" --python ${{ matrix.python-version }}
+          PYTHON="$RUNNER_TEMP/ci-venv/bin/python"
+          if [ ! -x "$PYTHON" ]; then PYTHON="$RUNNER_TEMP/ci-venv/Scripts/python.exe"; fi
+          uv pip install --python "$PYTHON" dist/*.whl
+      - name: Version and headless smoke
+        shell: bash
+        run: |
+          PYTHON="$RUNNER_TEMP/ci-venv/bin/python"
+          if [ ! -x "$PYTHON" ]; then PYTHON="$RUNNER_TEMP/ci-venv/Scripts/python.exe"; fi
+          "$PYTHON" -m pse --version
+          "$PYTHON" scripts/smoke_installation.py --data-dir "$RUNNER_TEMP/pse-smoke-${{ matrix.os }}-${{ matrix.python-version }}"
+      - name: Doctor on the smoke data
+        shell: bash
+        run: |
+          PYTHON="$RUNNER_TEMP/ci-venv/bin/python"
+          if [ ! -x "$PYTHON" ]; then PYTHON="$RUNNER_TEMP/ci-venv/Scripts/python.exe"; fi
+          "$PYTHON" -m pse --data-dir "$RUNNER_TEMP/pse-smoke-${{ matrix.os }}-${{ matrix.python-version }}" doctor
 
+  reflection:
+    name: reflection live verification (opt-in)
+    if: github.event_name == 'workflow_dispatch' && inputs.verify_provider
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: uv.lock
       - name: Sync locked dependencies
-        run: uv sync --frozen --extra dev --python ${{ matrix.python-version }}
-
-      - name: Tests
-        run: uv run --no-sync pytest -q
-
-      - name: Ruff lint
-        run: uv run --no-sync ruff check .
-
-      - name: Ruff format
-        run: uv run --no-sync ruff format --check .
-
-      - name: Mypy
-        run: uv run --no-sync mypy src
+        run: uv sync --frozen --extra dev --python 3.12
+      - name: Verify provider explicitly
+        env:
+          PSE_AI_PROVIDER: reflection
+          PSE_AI_API_KEY: ${{ secrets.PSE_AI_API_KEY }}
+        run: uv run --no-sync pse --data-dir "$RUNNER_TEMP/pse-reflection" doctor --verify-provider
