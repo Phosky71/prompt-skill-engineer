@@ -18,6 +18,9 @@ SKILL_INTERVIEW_MARKER = "PSE_SKILL_INTERVIEW"
 SKILL_GENERATION_MARKER = "PSE_SKILL_GENERATOR"
 SKILL_REVIEW_MARKER = "PSE_SKILL_REVIEWER"
 SKILL_OPTIMIZER_MARKER = "PSE_SKILL_OPTIMIZER_ANALYZER"
+SUITE_SUGGESTER_MARKER = "PSE_SUITE_SUGGESTER"
+SUITE_REVIEWER_MARKER = "PSE_SUITE_REVIEWER"
+SUITE_IMPACT_MARKER = "PSE_SUITE_IMPACT"
 
 _DEFAULT_INTERVIEW_OUTPUTS: tuple[dict[str, object], ...] = (
     {
@@ -255,6 +258,9 @@ class FakeProvider:
             (
                 item
                 for item in (
+                    SUITE_SUGGESTER_MARKER,
+                    SUITE_REVIEWER_MARKER,
+                    SUITE_IMPACT_MARKER,
                     SKILL_OPTIMIZER_MARKER,
                     SKILL_GENERATION_MARKER,
                     SKILL_REVIEW_MARKER,
@@ -276,6 +282,13 @@ class FakeProvider:
             content = self._script[self._script_index % len(self._script)]
             self._script_index += 1
             return content
+        if marker in {SUITE_SUGGESTER_MARKER, SUITE_REVIEWER_MARKER, SUITE_IMPACT_MARKER}:
+            self._script_index += 1
+            if marker == SUITE_SUGGESTER_MARKER:
+                return json.dumps({"dependencies": [], "contracts": [], "interfaces": []})
+            if marker == SUITE_REVIEWER_MARKER:
+                return json.dumps({"findings": []})
+            return json.dumps({"findings": [], "summary": "Sin impacto semántico adicional."})
         if marker == SKILL_OPTIMIZER_MARKER:
             self._script_index += 1
             return _default_optimizer_analysis(last_content)

@@ -20,7 +20,7 @@ EXPECTED_LABELS = [
     "Prompt Engineering · disponible",
     "Skill Creation · disponible",
     "Skill Optimization · disponible",
-    "Skill Suite Management · pendiente",
+    "Skill Suite Management · disponible",
     "Project Knowledge · pendiente",
     "History & Versions · disponible",
     "Settings · disponible",
@@ -64,10 +64,10 @@ async def test_keyboard_navigation_opens_pending_screen(settings: Settings) -> N
         await _started(app, pilot)
         menu = _menu(app)
         assert menu.index == 0
-        await pilot.press("down", "down", "down", "enter")
+        await pilot.press("down", "down", "down", "down", "enter")
         await pilot.pause()
         assert isinstance(app.screen, PendingScreen)
-        assert app.screen.query_one("#pending-title", Static).renderable == "Skill Suite Management"
+        assert app.screen.query_one("#pending-title", Static).renderable == "Project Knowledge"
         assert app.screen.query_one("#pending-badge", Static).renderable == "PENDIENTE"
         assert "no está implementada" in str(
             app.screen.query_one("#pending-status", Static).renderable
@@ -75,7 +75,7 @@ async def test_keyboard_navigation_opens_pending_screen(settings: Settings) -> N
         await pilot.press("escape")
         await pilot.pause()
         assert isinstance(app.screen, MainMenuScreen)
-        assert _menu(app).index == 3
+        assert _menu(app).index == 4
 
 
 @pytest.mark.asyncio
@@ -94,7 +94,7 @@ async def test_settings_screen_masks_secrets(settings: Settings) -> None:
         body = app.screen.query_one("#settings-body", Static).renderable
         assert "Clave de API: ***" in body.plain
         assert secret not in body.plain
-        assert "Esquema SQLite: 6" in body.plain
+        assert "Esquema SQLite: 7" in body.plain
         await pilot.press("escape")
         await pilot.pause()
         assert isinstance(app.screen, MainMenuScreen)
@@ -219,4 +219,4 @@ def test_menu_items_are_unique_and_ordered() -> None:
         "History & Versions",
         "Settings",
     ]
-    assert [item.pending for item in MENU_ITEMS] == [False, False, False, True, True, False, False]
+    assert [item.pending for item in MENU_ITEMS] == [False, False, False, False, True, False, False]

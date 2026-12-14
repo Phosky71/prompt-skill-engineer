@@ -9,6 +9,7 @@ import stat
 from dataclasses import dataclass
 from pathlib import Path
 
+from pse.application.skill_architect.linter import _SECRET
 from pse.application.skill_optimizer.frontmatter import parse_frontmatter
 from pse.domain.errors import SkillImportError
 from pse.domain.skill import SkillFileKind
@@ -355,6 +356,12 @@ def scan_skill(source: str | Path, limits: ImportLimits) -> ScannedSkill:
     if len(name) > 200:
         name = name[:200]
         warnings.append("El nombre se truncó a 200 caracteres.")
+    secret_warnings = tuple(
+        f"Posible secreto en {path} (se enmascara en UI, SQLite y proveedor)."
+        for path, content, _ in accepted
+        if _SECRET.search(content)
+    )
+    warnings.extend(secret_warnings)
     source_hash = _sha256(
         "\n".join(
             [
@@ -371,6 +378,7 @@ def scan_skill(source: str | Path, limits: ImportLimits) -> ScannedSkill:
         description=frontmatter.description,
         files=tuple(report_files),
         warnings=tuple(warnings),
+        secret_warnings=secret_warnings,
         total_bytes=sum(
             item.size_bytes for item in report_files if item.status is ImportedFileStatus.ACCEPTED
         ),

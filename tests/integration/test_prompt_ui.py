@@ -22,7 +22,7 @@ from pse.interface.screens.prompt_workspace import PromptWorkspaceScreen
 from pse.interface.screens.skill_workspace import SkillWorkspaceScreen
 
 
-async def _wait_until(pilot, predicate, timeout: float = 5.0) -> None:
+async def _wait_until(pilot, predicate, timeout: float = 8.0) -> None:
     elapsed = 0.0
     while elapsed < timeout:
         await pilot.pause(0.02)

@@ -43,7 +43,7 @@ async def test_migrations_from_empty_are_idempotent(tmp_path: Path) -> None:
             "skill_analyses",
         } <= names
         versions = await db.fetch_all("SELECT version FROM schema_migrations")
-        assert [int(row["version"]) for row in versions] == [1, 2, 3, 4, 5, 6]
+        assert [int(row["version"]) for row in versions] == [1, 2, 3, 4, 5, 6, 7]
     finally:
         await db.close()
 
@@ -239,7 +239,7 @@ async def test_migration_from_phase_two_preserves_specification_and_adds_intervi
 
         monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations)
         monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", original_latest)
-        assert await migrations_module.apply_migrations(db) == 6
+        assert await migrations_module.apply_migrations(db) == 7
         spec = await db.fetch_one(
             "SELECT state_json FROM session_specifications WHERE session_id = 's1'"
         )
@@ -293,7 +293,7 @@ async def test_migration_from_phase_three_preserves_interview_and_adds_prompts(
 
         monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations)
         monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", original_latest)
-        assert await migrations_module.apply_migrations(db) == 6
+        assert await migrations_module.apply_migrations(db) == 7
         interview = await db.fetch_one(
             "SELECT initial_idea, closure_reason FROM interview_sessions WHERE session_id = 's3'"
         )
@@ -354,7 +354,7 @@ async def test_migration_from_phase_four_preserves_prompt_data_and_adds_skills(
 
         monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations)
         monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", original_latest)
-        assert await migrations_module.apply_migrations(db) == 6
+        assert await migrations_module.apply_migrations(db) == 7
         session = await db.fetch_one("SELECT kind FROM sessions WHERE id = 's4'")
         assert session is not None and session["kind"] == "prompt"
         generation = await db.fetch_one("SELECT status FROM prompt_generations WHERE id = 'g4'")
@@ -420,7 +420,7 @@ async def test_migration_from_phase_five_preserves_skill_data_and_adds_optimizer
         )
         monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations)
         monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", original_latest)
-        assert await migrations_module.apply_migrations(db) == 6
+        assert await migrations_module.apply_migrations(db) == 7
         session = await db.fetch_one("SELECT kind, role FROM sessions WHERE id = 's5'")
         assert session is not None
         assert session["kind"] == "skill"
@@ -439,6 +439,40 @@ async def test_migration_from_phase_five_preserves_skill_data_and_adds_optimizer
             "AND name IN ('skill_imports', 'skill_analyses')"
         )
         assert {str(row["name"]) for row in tables} == {"skill_imports", "skill_analyses"}
+    finally:
+        monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations)
+        monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", original_latest)
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_migration_from_phase_six_adds_suite_tables(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    settings = _settings(tmp_path)
+    settings.ensure_directories()
+    assert settings.database_path is not None
+    db = await Database.connect(settings.database_path)
+    original_migrations = migrations_module.MIGRATIONS
+    original_latest = migrations_module.LATEST_SCHEMA_VERSION
+    try:
+        monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations[:6])
+        monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", 6)
+        assert await migrations_module.apply_migrations(db) == 6
+        monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations)
+        monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", original_latest)
+        assert await migrations_module.apply_migrations(db) == 7
+        tables = await db.fetch_all(
+            "SELECT name FROM sqlite_master WHERE type = 'table' "
+            "AND name LIKE 'skill_suite%' ORDER BY name"
+        )
+        assert {str(row["name"]) for row in tables} == {
+            "skill_suite_changes",
+            "skill_suite_impacts",
+            "skill_suite_reviews",
+            "skill_suite_versions",
+            "skill_suites",
+        }
     finally:
         monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations)
         monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", original_latest)

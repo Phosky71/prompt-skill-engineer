@@ -407,6 +407,86 @@ MIGRATIONS: tuple[Migration, ...] = (
             "ALTER TABLE skill_proposals ADD COLUMN base_content_hash TEXT",
         ),
     ),
+    Migration(
+        version=7,
+        description="skill suites, immutable suite versions, reviews, impacts and change sets",
+        statements=(
+            """
+            CREATE TABLE skill_suites (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                description TEXT NOT NULL DEFAULT '',
+                version INTEGER NOT NULL CHECK (version > 0),
+                status TEXT NOT NULL CHECK (
+                    status IN ('draft', 'active', 'archived')
+                ),
+                definition_json TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX idx_skill_suites_updated ON skill_suites(updated_at)",
+            """
+            CREATE TABLE skill_suite_versions (
+                id TEXT PRIMARY KEY,
+                suite_id TEXT NOT NULL REFERENCES skill_suites(id) ON DELETE CASCADE,
+                version INTEGER NOT NULL CHECK (version > 0),
+                definition_json TEXT NOT NULL,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                UNIQUE (suite_id, version)
+            )
+            """,
+            "CREATE INDEX idx_skill_suite_versions_suite "
+            "ON skill_suite_versions(suite_id, version)",
+            """
+            CREATE TABLE skill_suite_reviews (
+                id TEXT PRIMARY KEY,
+                suite_id TEXT NOT NULL REFERENCES skill_suites(id) ON DELETE CASCADE,
+                suite_version INTEGER NOT NULL CHECK (suite_version > 0),
+                verdict TEXT NOT NULL CHECK (
+                    verdict IN ('ready', 'warnings', 'blocked')
+                ),
+                findings_json TEXT NOT NULL DEFAULT '[]',
+                created_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX idx_skill_suite_reviews_suite "
+            "ON skill_suite_reviews(suite_id, suite_version)",
+            """
+            CREATE TABLE skill_suite_impacts (
+                id TEXT PRIMARY KEY,
+                suite_id TEXT NOT NULL REFERENCES skill_suites(id) ON DELETE CASCADE,
+                suite_version INTEGER NOT NULL CHECK (suite_version > 0),
+                report_json TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX idx_skill_suite_impacts_suite "
+            "ON skill_suite_impacts(suite_id, suite_version)",
+            """
+            CREATE TABLE skill_suite_changes (
+                id TEXT PRIMARY KEY,
+                suite_id TEXT NOT NULL REFERENCES skill_suites(id) ON DELETE CASCADE,
+                base_suite_version INTEGER NOT NULL CHECK (base_suite_version > 0),
+                target_suite_version INTEGER,
+                items_json TEXT NOT NULL DEFAULT '[]',
+                impact_json TEXT,
+                status TEXT NOT NULL CHECK (
+                    status IN (
+                        'proposed', 'accepted', 'applying', 'applied',
+                        'failed', 'reverted'
+                    )
+                ),
+                error_message TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX idx_skill_suite_changes_suite "
+            "ON skill_suite_changes(suite_id, created_at)",
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1].version

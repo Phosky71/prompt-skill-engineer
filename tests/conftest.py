@@ -34,6 +34,10 @@ from pse.application.skill_optimizer.ports import OptimizerRepositories
 from pse.application.skill_optimizer.prompt_loader import load_optimizer_templates
 from pse.application.skill_optimizer.quality import AnalysisLimits
 from pse.application.skill_optimizer.service import SkillOptimizerService
+from pse.application.suite.config import SuiteConfig
+from pse.application.suite.ports import SuiteRepositories
+from pse.application.suite.prompt_loader import load_suite_templates
+from pse.application.suite.service import SuiteArchitectService
 from pse.infrastructure.database import Database, apply_migrations
 from pse.infrastructure.logging import reset_logging
 from pse.infrastructure.repositories.interview_sqlite import build_interview_repositories
@@ -43,6 +47,7 @@ from pse.infrastructure.repositories.skill_optimizer_sqlite import (
 )
 from pse.infrastructure.repositories.skill_sqlite import build_skill_repositories
 from pse.infrastructure.repositories.sqlite import build_sqlite_repositories
+from pse.infrastructure.repositories.suite_sqlite import build_suite_repositories
 from pse.infrastructure.settings import Settings
 from pse.intelligence.interview_model import ProviderInterviewModel
 from pse.intelligence.prompt_model import ProviderPromptModel
@@ -316,6 +321,52 @@ async def optimizer_service(
             max_repair_attempts=settings.skill_max_repair_attempts,
             max_optimization_iterations=settings.skill_max_optimization_iterations,
             max_context_chars=settings.skill_analysis_max_context_chars,
+        ),
+    )
+    try:
+        yield service
+    finally:
+        await model.aclose()
+
+
+@pytest_asyncio.fixture
+async def suite_repositories(
+    database: Database,
+) -> AsyncIterator[SuiteRepositories]:
+    yield build_suite_repositories(database)
+
+
+@pytest_asyncio.fixture
+async def suite_service(
+    settings: Settings,
+    database: Database,
+    repositories: Repositories,
+    interview_repositories: InterviewRepositories,
+    skill_repositories: SkillRepositories,
+    optimizer_repositories: OptimizerRepositories,
+    suite_repositories: SuiteRepositories,
+    artifact_store: ArtifactStore,
+) -> AsyncIterator[SuiteArchitectService]:
+    model = ProviderPromptModel(FakeProvider(ProviderConfig(name="fake")))
+    service = SuiteArchitectService(
+        repositories=repositories,
+        interview_repositories=interview_repositories,
+        skill_repositories=skill_repositories,
+        optimizer_repositories=optimizer_repositories,
+        suite_repositories=suite_repositories,
+        transactions=database,
+        artifact_store=artifact_store,
+        model=model,
+        skill_templates=load_skill_templates(),
+        suite_templates=load_suite_templates(),
+        config=SuiteConfig(
+            language=settings.interview_language,
+            max_members=settings.suite_max_members,
+            max_dependencies=settings.suite_max_dependencies,
+            high_in_degree=settings.suite_high_in_degree,
+            responsibility_threshold=settings.suite_responsibility_threshold,
+            max_context_chars=settings.suite_analysis_max_context_chars,
+            max_repair_attempts=settings.skill_max_repair_attempts,
         ),
     )
     try:

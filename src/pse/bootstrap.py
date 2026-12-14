@@ -36,6 +36,10 @@ from pse.application.skill_optimizer.ports import OptimizerRepositories
 from pse.application.skill_optimizer.prompt_loader import load_optimizer_templates
 from pse.application.skill_optimizer.quality import AnalysisLimits
 from pse.application.skill_optimizer.service import SkillOptimizerService
+from pse.application.suite.config import SuiteConfig
+from pse.application.suite.ports import SuiteRepositories
+from pse.application.suite.prompt_loader import load_suite_templates
+from pse.application.suite.service import SuiteArchitectService
 from pse.domain.errors import PersistenceError, PSEError
 from pse.infrastructure.database.connection import Database
 from pse.infrastructure.database.migrations import apply_migrations
@@ -47,6 +51,7 @@ from pse.infrastructure.repositories.skill_optimizer_sqlite import (
 )
 from pse.infrastructure.repositories.skill_sqlite import build_skill_repositories
 from pse.infrastructure.repositories.sqlite import build_sqlite_repositories
+from pse.infrastructure.repositories.suite_sqlite import build_suite_repositories
 from pse.infrastructure.settings import Settings
 from pse.intelligence.interview_model import ProviderInterviewModel
 from pse.intelligence.prompt_model import ProviderPromptModel
@@ -66,6 +71,7 @@ class ApplicationContext:
     prompt_repositories: PromptRepositories
     skill_repositories: SkillRepositories
     optimizer_repositories: OptimizerRepositories
+    suite_repositories: SuiteRepositories
     artifact_store: ArtifactStore
     session_service: SessionRecoveryService
     interview_service: InterviewService
@@ -81,6 +87,7 @@ class ApplicationContext:
     skill_model: PromptModel | None
     skill_model_error: str | None
     optimizer_service: SkillOptimizerService
+    suite_service: SuiteArchitectService
     schema_version: int
     log_path: Path
     reconcile_report: ReconcileReport
@@ -134,6 +141,7 @@ async def startup(settings: Settings) -> ApplicationContext:
         prompt_repositories = build_prompt_repositories(database)
         skill_repositories = build_skill_repositories(database)
         optimizer_repositories = build_optimizer_repositories(database)
+        suite_repositories = build_suite_repositories(database)
         artifact_store = ArtifactStore(repositories, database, settings.artifacts_dir)
         reconcile_report = await artifact_store.reconcile()
         session_service = SessionRecoveryService(repositories.sessions, repositories.specifications)
@@ -249,6 +257,28 @@ async def startup(settings: Settings) -> ApplicationContext:
             ),
         )
         await optimizer_service.reconcile()
+        suite_service = SuiteArchitectService(
+            repositories=repositories,
+            interview_repositories=interview_repositories,
+            skill_repositories=skill_repositories,
+            optimizer_repositories=optimizer_repositories,
+            suite_repositories=suite_repositories,
+            transactions=database,
+            artifact_store=artifact_store,
+            model=skill_model,
+            skill_templates=skill_templates,
+            suite_templates=load_suite_templates(),
+            config=SuiteConfig(
+                language=settings.interview_language,
+                max_members=settings.suite_max_members,
+                max_dependencies=settings.suite_max_dependencies,
+                high_in_degree=settings.suite_high_in_degree,
+                responsibility_threshold=settings.suite_responsibility_threshold,
+                max_context_chars=settings.suite_analysis_max_context_chars,
+                max_repair_attempts=settings.skill_max_repair_attempts,
+            ),
+        )
+        await suite_service.reconcile()
         interview_service = InterviewService(
             repositories=repositories,
             interview_repositories=interview_repositories,
@@ -285,6 +315,7 @@ async def startup(settings: Settings) -> ApplicationContext:
         prompt_repositories=prompt_repositories,
         skill_repositories=skill_repositories,
         optimizer_repositories=optimizer_repositories,
+        suite_repositories=suite_repositories,
         artifact_store=artifact_store,
         session_service=session_service,
         interview_service=interview_service,
@@ -300,6 +331,7 @@ async def startup(settings: Settings) -> ApplicationContext:
         skill_model=skill_model,
         skill_model_error=skill_model_error,
         optimizer_service=optimizer_service,
+        suite_service=suite_service,
         schema_version=schema_version,
         log_path=log_path,
         reconcile_report=reconcile_report,

@@ -18,6 +18,7 @@ from pse.interface.screens.prompt_engineering import (
     SkillCreationScreen,
 )
 from pse.interface.screens.settings import SettingsScreen
+from pse.interface.screens.suite_management import SuiteManagementScreen
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,7 +47,7 @@ MENU_ITEMS: tuple[MenuItem, ...] = (
     MenuItem(
         "Skill Suite Management",
         "Gestionar dependencias, contratos y validación de una suite.",
-        True,
+        False,
     ),
     MenuItem(
         "Project Knowledge",
@@ -82,8 +83,7 @@ class MainMenuScreen(Screen[None]):
                 markup=False,
             )
             yield Static(
-                "Fase 6 · optimización de skills importadas. "
-                "Selecciona una sección con ↑/↓ y Enter.",
+                "Fase 7 · suites de skills. Selecciona una sección con ↑/↓ y Enter.",
                 id="menu-subtitle",
                 markup=False,
             )
@@ -123,6 +123,8 @@ class MainMenuScreen(Screen[None]):
             self.app.push_screen(SkillCreationScreen(self._app_context))
         elif item.name == "Skill Optimization":
             self.app.push_screen(SkillOptimizationScreen(self._app_context))
+        elif item.name == "Skill Suite Management":
+            self.app.push_screen(SuiteManagementScreen(self._app_context))
         elif item.name == "History & Versions":
             self.app.push_screen(HistoryScreen(self._app_context))
         else:

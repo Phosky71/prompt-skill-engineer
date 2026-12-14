@@ -157,6 +157,12 @@ class SkillImportError(SkillOptimizerError):
     )
 
 
+class SuiteError(PSEError):
+    """A skill suite is invalid, missing or cannot be applied."""
+
+    default_user_message = "La suite de skills no pudo completar la operación."
+
+
 class PromptArtifactEditedError(PromptError):
     """The canonical prompt file was edited outside the application."""
 

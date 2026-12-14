@@ -101,6 +101,11 @@ class Settings(BaseSettings):
     skill_import_max_depth: int = Field(default=6, ge=1, le=12)
     skill_redundancy_threshold: float = Field(default=0.9, ge=0.5, le=1.0)
     skill_analysis_max_context_chars: int = Field(default=60_000, ge=1_000, le=200_000)
+    suite_max_members: int = Field(default=200, ge=1, le=2_000)
+    suite_max_dependencies: int = Field(default=1_000, ge=1, le=10_000)
+    suite_high_in_degree: int = Field(default=4, ge=1, le=100)
+    suite_responsibility_threshold: float = Field(default=0.82, ge=0.5, le=1.0)
+    suite_analysis_max_context_chars: int = Field(default=60_000, ge=1_000, le=200_000)
 
     @field_validator("data_dir", "database_path", "artifacts_dir", "logs_dir", mode="before")
     @classmethod
@@ -256,6 +261,11 @@ class Settings(BaseSettings):
             ("Importación: profundidad", str(self.skill_import_max_depth)),
             ("Umbral de redundancia", f"{self.skill_redundancy_threshold:g}"),
             ("Contexto de análisis", str(self.skill_analysis_max_context_chars)),
+            ("Suite: miembros máximos", str(self.suite_max_members)),
+            ("Suite: dependencias máximas", str(self.suite_max_dependencies)),
+            ("Suite: grado de entrada alto", str(self.suite_high_in_degree)),
+            ("Suite: umbral de responsabilidad", f"{self.suite_responsibility_threshold:g}"),
+            ("Suite: contexto de análisis", str(self.suite_analysis_max_context_chars)),
             (
                 "Archivo de configuración",
                 str(config_file) if config_file is not None else "(no encontrado)",

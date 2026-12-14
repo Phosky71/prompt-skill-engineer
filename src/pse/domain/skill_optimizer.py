@@ -50,6 +50,7 @@ class SkillImportReport(DomainModel):
     description: str = Field(default="", max_length=4_000)
     files: tuple[SkillImportFile, ...] = ()
     warnings: tuple[str, ...] = ()
+    secret_warnings: tuple[str, ...] = ()
     total_bytes: int = Field(default=0, ge=0)
     max_files: int = Field(gt=0)
     max_file_bytes: int = Field(gt=0)

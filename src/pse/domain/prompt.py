@@ -47,6 +47,10 @@ class FindingCategory(StrEnum):
     DEPENDENCY = "dependency"
     RESPONSIBILITY = "responsibility"
     IMPROVEMENT = "improvement"
+    CONVENTION = "convention"
+    CONTRACT = "contract"
+    SUITE = "suite"
+    IMPACT = "impact"
 
 
 class FindingSeverity(StrEnum):

@@ -303,3 +303,39 @@ async def test_export_with_explicit_original_confirmation_changes_copy_only(
     )
     assert exported.files_written >= 2
     assert _hash_tree(source) != before
+
+
+@pytest.mark.asyncio
+async def test_nested_frontmatter_is_preserved_through_optimization(
+    optimizer_service: SkillOptimizerService, tmp_path: Path
+) -> None:
+    source = tmp_path / "nested-frontmatter"
+    source.mkdir()
+    frontmatter = (
+        "---\n"
+        "name: Nested frontmatter\n"
+        "description: Skill con metadata anidada y campos de portabilidad.\n"
+        "metadata:\n"
+        "  opencode/autoinvoke: false\n"
+        "  owner: platform-team\n"
+        "disable-model-invocation: false\n"
+        "license: MIT\n"
+        "compatibility: opencode\n"
+        "---\n"
+    )
+    body = "\n## Instructions\n\nRevisa cada cambio y registra los riesgos encontrados.\n"
+    (source / "SKILL.md").write_text(frontmatter + body, encoding="utf-8")
+    imported = await optimizer_service.import_skill(source)
+    analysis = await optimizer_service.analyze(imported.session_id)
+    assert analysis.review_id is not None
+    proposals = await optimizer_service.create_proposals(analysis.review_id)
+    assert proposals
+    await optimizer_service.decide_proposal(proposals[0].id, accept=True, confirm_high_impact=True)
+    await optimizer_service.apply_accepted(imported.generation_id)
+    target = tmp_path / "nested-export"
+    await optimizer_service.export_skill(imported.session_id, target)
+    exported = (target / "SKILL.md").read_text(encoding="utf-8")
+    assert exported.startswith(frontmatter)
+    assert "opencode/autoinvoke: false" in exported
+    assert "license: MIT" in exported
+    assert "compatibility: opencode" in exported

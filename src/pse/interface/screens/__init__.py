@@ -23,6 +23,11 @@ from pse.interface.screens.prompt_engineering import (
 from pse.interface.screens.prompt_workspace import PromptWorkspaceScreen
 from pse.interface.screens.settings import SettingsScreen
 from pse.interface.screens.skill_workspace import SkillWorkspaceScreen
+from pse.interface.screens.suite_management import (
+    SuiteDefinitionEditorScreen,
+    SuiteManagementScreen,
+    SuiteWorkspaceScreen,
+)
 
 __all__ = [
     "ArtifactVersionsScreen",
@@ -40,6 +45,9 @@ __all__ = [
     "SkillCreationScreen",
     "SkillOptimizationScreen",
     "SkillWorkspaceScreen",
+    "SuiteDefinitionEditorScreen",
+    "SuiteManagementScreen",
+    "SuiteWorkspaceScreen",
     "VersionContentScreen",
     "VersionDiffScreen",
 ]

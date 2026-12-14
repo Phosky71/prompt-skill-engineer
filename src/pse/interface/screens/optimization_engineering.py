@@ -241,6 +241,8 @@ class ImportSkillScreen(Screen[None]):
             lines.append(f"OMITIDO {item.path}: {item.reason}")
         for warning in report.warnings:
             lines.append(f"AVISO: {warning}")
+        for warning in report.secret_warnings:
+            lines.append(f"SEGURIDAD: {warning}")
         self.query_one("#import-report", Static).update("\n".join(lines))
 
     def _set_busy(self, busy: bool, message: str = "") -> None:
