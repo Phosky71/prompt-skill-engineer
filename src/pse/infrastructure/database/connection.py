@@ -16,9 +16,21 @@ from typing import Self
 import aiosqlite
 
 from pse.domain.errors import PersistenceError
+from pse.infrastructure.permissions import restrict_file
 
 BUSY_TIMEOUT_LITERAL = "PRAGMA busy_timeout = 5000"
 CONNECT_TIMEOUT_SECONDS = 10.0
+
+
+def _connect_failure(path: Path, error: BaseException) -> PersistenceError:
+    detail = str(error)
+    lowered = detail.lower()
+    if "malformed" in lowered or "not a database" in lowered or "corrupt" in lowered:
+        return PersistenceError(
+            f"The SQLite database at {path} is corrupted or is not a PSE database: "
+            f"{detail}. No data was changed. Restore a backup or run `pse doctor`."
+        )
+    return PersistenceError(f"Could not configure SQLite database {path}: {detail}")
 
 
 class Database:
@@ -53,9 +65,52 @@ class Database:
                 row = await cursor.fetchone()
             if row is None or int(row[0]) != 1:
                 raise PersistenceError("SQLite foreign key enforcement could not be enabled")
+            async with connection.execute("PRAGMA quick_check(1)") as cursor:
+                check = await cursor.fetchone()
+            if check is None or str(check[0]) != "ok":
+                raise PersistenceError(
+                    f"The SQLite database at {path} failed its integrity check: "
+                    f"{check[0] if check else 'no result'}. No data was changed. "
+                    "Restore a backup or run `pse doctor`."
+                )
         except (sqlite3.Error, OSError) as exc:
             await connection.close()
-            raise PersistenceError(f"Could not configure SQLite database {path}: {exc}") from exc
+            raise _connect_failure(path, exc) from exc
+        except BaseException:
+            await connection.close()
+            raise
+        restrict_file(path)
+        return cls(connection)
+
+    @classmethod
+    async def connect_read_only(cls, path: Path) -> Self:
+        """Open an existing database without creating or writing anything."""
+        if not path.is_file():
+            raise PersistenceError(f"Database file does not exist: {path}")
+        try:
+            connection = await aiosqlite.connect(
+                f"{path.as_uri()}?mode=ro",
+                uri=True,
+                timeout=CONNECT_TIMEOUT_SECONDS,
+                isolation_level=None,
+            )
+        except (OSError, sqlite3.Error) as exc:
+            raise _connect_failure(path, exc) from exc
+        connection.row_factory = sqlite3.Row
+        try:
+            await connection.execute(BUSY_TIMEOUT_LITERAL)
+            await connection.execute("PRAGMA query_only = ON")
+            await connection.execute("PRAGMA foreign_keys = ON")
+            async with connection.execute("PRAGMA quick_check(1)") as cursor:
+                check = await cursor.fetchone()
+            if check is None or str(check[0]) != "ok":
+                raise PersistenceError(
+                    f"The SQLite database at {path} failed its integrity check: "
+                    f"{check[0] if check else 'no result'}. No data was changed."
+                )
+        except (sqlite3.Error, OSError) as exc:
+            await connection.close()
+            raise _connect_failure(path, exc) from exc
         except BaseException:
             await connection.close()
             raise
@@ -96,6 +151,16 @@ class Database:
                 return cursor.rowcount
         except sqlite3.Error as exc:
             raise PersistenceError(f"SQLite write failed: {exc}") from exc
+
+    async def execute_many(self, sql: str, rows: Sequence[Sequence[object]]) -> int:
+        """Execute one statement for many parameter rows inside the caller's scope."""
+        if not rows:
+            return 0
+        try:
+            async with self._connection.executemany(sql, [tuple(row) for row in rows]) as cursor:
+                return cursor.rowcount
+        except sqlite3.Error as exc:
+            raise PersistenceError(f"SQLite bulk write failed: {exc}") from exc
 
     async def fetch_one(self, sql: str, parameters: Sequence[object] = ()) -> sqlite3.Row | None:
         try:

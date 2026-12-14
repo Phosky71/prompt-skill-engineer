@@ -6,6 +6,7 @@ its background thread belong to the same loop that uses them.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from dataclasses import dataclass
 from pathlib import Path
@@ -45,8 +46,13 @@ from pse.application.suite.ports import SuiteRepositories
 from pse.application.suite.prompt_loader import load_suite_templates
 from pse.application.suite.service import SuiteArchitectService
 from pse.domain.errors import PersistenceError, PSEError
+from pse.infrastructure.backups import pre_migration_backup
 from pse.infrastructure.database.connection import Database
-from pse.infrastructure.database.migrations import apply_migrations
+from pse.infrastructure.database.migrations import (
+    LATEST_SCHEMA_VERSION,
+    apply_migrations,
+    current_schema_version,
+)
 from pse.infrastructure.logging import configure_logging
 from pse.infrastructure.repositories.interview_sqlite import build_interview_repositories
 from pse.infrastructure.repositories.knowledge_sqlite import build_knowledge_repositories
@@ -142,7 +148,30 @@ async def startup(settings: Settings) -> ApplicationContext:
     assert settings.artifacts_dir is not None
     database = await Database.connect(settings.database_path)
     try:
-        schema_version = await apply_migrations(database)
+        current_version = await current_schema_version(database)
+        backup_path: Path | None = None
+        try:
+            backup_path = await asyncio.to_thread(
+                pre_migration_backup, settings, current_version, LATEST_SCHEMA_VERSION
+            )
+        except PSEError as exc:
+            logger.error("Refusing to migrate without a backup: %s", exc)
+            raise
+        if backup_path is not None:
+            logger.info(
+                "Pre-migration backup created from schema %s: %s",
+                current_version,
+                backup_path,
+            )
+        try:
+            schema_version = await apply_migrations(database)
+        except PSEError:
+            if backup_path is not None:
+                logger.error(
+                    "Migration failed; the pre-migration backup is available at %s",
+                    backup_path,
+                )
+            raise
         repositories = build_sqlite_repositories(database)
         interview_repositories = build_interview_repositories(database)
         prompt_repositories = build_prompt_repositories(database)

@@ -523,3 +523,91 @@ async def test_migration_from_phase_seven_adds_knowledge_tables(
         monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations)
         monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", original_latest)
         await db.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("source_version", list(range(1, 9)))
+async def test_migration_from_every_schema_preserves_seed_data(
+    source_version: int,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    settings = _settings(tmp_path)
+    settings.ensure_directories()
+    assert settings.database_path is not None
+    db = await Database.connect(settings.database_path)
+    original_migrations = migrations_module.MIGRATIONS
+    original_latest = migrations_module.LATEST_SCHEMA_VERSION
+    try:
+        monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations[:source_version])
+        monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", source_version)
+        assert await migrations_module.apply_migrations(db) == source_version
+
+        await db.execute(
+            "INSERT INTO projects (id, name, description, created_at, updated_at) "
+            "VALUES ('seed-project', 'Semilla', '', '2024-01-01', '2024-01-01')"
+        )
+        await db.execute(
+            "INSERT INTO sessions (id, project_id, title, status, created_at, updated_at) "
+            "VALUES ('seed-session', 'seed-project', 'Sesión', 'active', "
+            "'2024-01-01', '2024-01-01')"
+        )
+        await db.execute(
+            "INSERT INTO artifacts (id, project_id, session_id, kind, title, relative_path, "
+            "current_version, created_at, updated_at) "
+            "VALUES ('seed-artifact', 'seed-project', 'seed-session', 'prompt', 'Semilla', "
+            "'prompts/seed.md', 1, '2024-01-01', '2024-01-01')"
+        )
+        await db.execute(
+            "INSERT INTO artifact_versions "
+            "(id, artifact_id, version_number, relative_path, content_hash, note, created_at) "
+            "VALUES ('seed-version', 'seed-artifact', 1, 'prompts/seed.md', ?, '', '2024-01-01')",
+            ("a" * 64,),
+        )
+
+        monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations)
+        monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", original_latest)
+        assert await migrations_module.apply_migrations(db) == original_latest
+        assert await migrations_module.apply_migrations(db) == original_latest
+
+        project = await db.fetch_one("SELECT name FROM projects WHERE id = 'seed-project'")
+        assert project is not None and project["name"] == "Semilla"
+        artifact = await db.fetch_one(
+            "SELECT current_version FROM artifacts WHERE id = 'seed-artifact'"
+        )
+        assert artifact is not None and int(artifact["current_version"]) == 1
+        integrity = await db.fetch_one("PRAGMA integrity_check")
+        assert integrity is not None and str(integrity[0]) == "ok"
+        foreign = await db.fetch_all("PRAGMA foreign_key_check")
+        assert foreign == []
+        versions = await db.fetch_all("SELECT version FROM schema_migrations ORDER BY version")
+        assert [int(row["version"]) for row in versions] == list(range(1, original_latest + 1))
+    finally:
+        monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations)
+        monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", original_latest)
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_newer_schema_is_rejected_without_modifying_the_database(
+    tmp_path: Path,
+) -> None:
+    settings = _settings(tmp_path)
+    settings.ensure_directories()
+    assert settings.database_path is not None
+    db = await Database.connect(settings.database_path)
+    try:
+        await apply_migrations(db)
+        await db.execute(
+            "INSERT INTO schema_migrations (version, description, applied_at) "
+            "VALUES (?, 'future', '2024-01-01')",
+            (LATEST_SCHEMA_VERSION + 1,),
+        )
+        before = settings.database_path.read_bytes()
+        with pytest.raises(MigrationError, match="newer"):
+            await apply_migrations(db)
+        assert settings.database_path.read_bytes() == before
+        rows = await db.fetch_all("SELECT version FROM schema_migrations ORDER BY version")
+        assert int(rows[-1]["version"]) == LATEST_SCHEMA_VERSION + 1
+    finally:
+        await db.close()

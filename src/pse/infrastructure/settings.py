@@ -30,6 +30,7 @@ from pydantic_settings import (
 
 from pse.domain.errors import ConfigurationError
 from pse.domain.redaction import mask_secret
+from pse.infrastructure.permissions import restrict_directory
 
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
 
@@ -119,6 +120,8 @@ class Settings(BaseSettings):
     knowledge_search_max_candidates: int = Field(default=5_000, ge=100, le=20_000)
     knowledge_duplicate_similarity: float = Field(default=0.9, ge=0.5, le=1.0)
     knowledge_use_fts: bool = True
+    backup_before_migration: bool = True
+    backup_keep: int = Field(default=5, ge=1, le=100)
 
     @field_validator("data_dir", "database_path", "artifacts_dir", "logs_dir", mode="before")
     @classmethod
@@ -227,12 +230,14 @@ class Settings(BaseSettings):
                 ) from exc
             if not directory.is_dir():
                 raise ConfigurationError(f"Configured path is not a directory: {directory}")
+            restrict_directory(directory)
         try:
             self.database_path.parent.mkdir(parents=True, exist_ok=True)
         except OSError as exc:
             raise ConfigurationError(
                 f"Cannot create database directory {self.database_path.parent}: {exc}"
             ) from exc
+        restrict_directory(self.database_path.parent)
         if self.database_path.exists() and self.database_path.is_dir():
             raise ConfigurationError(
                 f"The database path points to a directory: {self.database_path}"
@@ -284,6 +289,8 @@ class Settings(BaseSettings):
             ("Conocimiento: tokens estimados", str(self.knowledge_context_max_tokens)),
             ("Conocimiento: importación máxima", str(self.knowledge_import_max_files)),
             ("Conocimiento: FTS5", "sí" if self.knowledge_use_fts else "no"),
+            ("Backup antes de migrar", "sí" if self.backup_before_migration else "no"),
+            ("Backups conservados", str(self.backup_keep)),
             (
                 "Archivo de configuración",
                 str(config_file) if config_file is not None else "(no encontrado)",
@@ -291,9 +298,11 @@ class Settings(BaseSettings):
         )
 
 
-def load_settings() -> Settings:
+def load_settings(*, data_dir: Path | None = None) -> Settings:
     """Build settings, translating pydantic errors into the PSE hierarchy."""
     try:
+        if data_dir is not None:
+            return Settings(data_dir=data_dir)
         return Settings()
     except ValidationError as exc:
         details = "; ".join(

@@ -8,6 +8,7 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 from pse.domain.redaction import redact_text
+from pse.infrastructure.permissions import restrict_directory, restrict_file
 from pse.infrastructure.settings import Settings
 
 LOG_FILE_NAME = "pse.log"
@@ -39,6 +40,7 @@ def configure_logging(settings: Settings) -> Path:
     """
     assert settings.logs_dir is not None
     settings.logs_dir.mkdir(parents=True, exist_ok=True)
+    restrict_directory(settings.logs_dir)
     log_path = settings.logs_dir / LOG_FILE_NAME
 
     logger = logging.getLogger("pse")
@@ -59,6 +61,7 @@ def configure_logging(settings: Settings) -> Path:
     )
     file_handler.setFormatter(formatter)
     logger.addHandler(file_handler)
+    restrict_file(log_path)
 
     if settings.log_console:
         console_handler = logging.StreamHandler(stream=sys.stderr)

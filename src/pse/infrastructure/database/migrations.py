@@ -759,6 +759,20 @@ MIGRATIONS: tuple[Migration, ...] = (
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1].version
 
 
+async def current_schema_version(database: Database) -> int:
+    """Read the applied schema version without applying migrations."""
+    row = await database.fetch_one(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations'"
+    )
+    if row is None:
+        return 0
+    rows = await database.fetch_all("SELECT version FROM schema_migrations ORDER BY version")
+    versions = [int(item["version"]) for item in rows]
+    if versions and versions != list(range(1, len(versions) + 1)):
+        raise MigrationError(f"schema_migrations contains gaps or unexpected versions: {versions}")
+    return versions[-1] if versions else 0
+
+
 async def apply_migrations(database: Database) -> int:
     """Apply pending migrations and return the current schema version."""
     try:
