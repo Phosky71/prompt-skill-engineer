@@ -11,6 +11,7 @@ from textual.widgets import Footer, Header, Label, ListItem, ListView, Static
 
 from pse.bootstrap import ApplicationContext
 from pse.interface.screens.history import HistoryScreen
+from pse.interface.screens.knowledge_management import KnowledgeManagementScreen
 from pse.interface.screens.optimization_engineering import SkillOptimizationScreen
 from pse.interface.screens.pending import PendingScreen
 from pse.interface.screens.prompt_engineering import (
@@ -52,7 +53,7 @@ MENU_ITEMS: tuple[MenuItem, ...] = (
     MenuItem(
         "Project Knowledge",
         "Conservar objetivos, requisitos, decisiones y contexto del proyecto.",
-        True,
+        False,
     ),
     MenuItem(
         "History & Versions",
@@ -83,7 +84,7 @@ class MainMenuScreen(Screen[None]):
                 markup=False,
             )
             yield Static(
-                "Fase 7 · suites de skills. Selecciona una sección con ↑/↓ y Enter.",
+                "Fase 8 · conocimiento por proyecto. Selecciona una sección con ↑/↓ y Enter.",
                 id="menu-subtitle",
                 markup=False,
             )
@@ -125,6 +126,8 @@ class MainMenuScreen(Screen[None]):
             self.app.push_screen(SkillOptimizationScreen(self._app_context))
         elif item.name == "Skill Suite Management":
             self.app.push_screen(SuiteManagementScreen(self._app_context))
+        elif item.name == "Project Knowledge":
+            self.app.push_screen(KnowledgeManagementScreen(self._app_context))
         elif item.name == "History & Versions":
             self.app.push_screen(HistoryScreen(self._app_context))
         else:

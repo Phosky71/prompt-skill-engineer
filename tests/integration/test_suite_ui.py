@@ -62,15 +62,22 @@ async def test_suite_management_full_ui_flow(settings: Settings, tmp_path: Path)
         await _wait_until(pilot, lambda: isinstance(app.screen, SuiteWorkspaceScreen))
         workspace = app.screen
         await asyncio.wait_for(workspace.ready.wait(), timeout=5)
-        await pilot.press("i")
         await pilot.pause()
-        assert "No hay propuestas" in str(
-            workspace.query_one("#prompt-workspace-status").renderable
+        await pilot.press("i")
+        await _wait_until(
+            pilot,
+            lambda: (
+                "No hay propuestas"
+                in str(workspace.query_one("#prompt-workspace-status").renderable)
+            ),
         )
         await pilot.press("c")
-        await pilot.pause()
-        assert "No hay propuestas" in str(
-            workspace.query_one("#prompt-workspace-status").renderable
+        await _wait_until(
+            pilot,
+            lambda: (
+                "No hay propuestas"
+                in str(workspace.query_one("#prompt-workspace-status").renderable)
+            ),
         )
         await pilot.press("e")
         await pilot.pause()

@@ -17,6 +17,10 @@ from pse.application.interview.prompt_loader import (
     InterviewPromptTemplates,
     load_interview_prompts,
 )
+from pse.application.knowledge.config import KnowledgeConfig
+from pse.application.knowledge.ports import KnowledgeRepositories
+from pse.application.knowledge.prompt_loader import load_knowledge_templates
+from pse.application.knowledge.service import ProjectKnowledgeService
 from pse.application.ports import Repositories
 from pse.application.prompt_generation.config import PromptGenerationConfig
 from pse.application.prompt_generation.ports import PromptModel, PromptRepositories
@@ -45,6 +49,7 @@ from pse.infrastructure.database.connection import Database
 from pse.infrastructure.database.migrations import apply_migrations
 from pse.infrastructure.logging import configure_logging
 from pse.infrastructure.repositories.interview_sqlite import build_interview_repositories
+from pse.infrastructure.repositories.knowledge_sqlite import build_knowledge_repositories
 from pse.infrastructure.repositories.prompt_sqlite import build_prompt_repositories
 from pse.infrastructure.repositories.skill_optimizer_sqlite import (
     build_optimizer_repositories,
@@ -72,6 +77,7 @@ class ApplicationContext:
     skill_repositories: SkillRepositories
     optimizer_repositories: OptimizerRepositories
     suite_repositories: SuiteRepositories
+    knowledge_repositories: KnowledgeRepositories
     artifact_store: ArtifactStore
     session_service: SessionRecoveryService
     interview_service: InterviewService
@@ -88,6 +94,7 @@ class ApplicationContext:
     skill_model_error: str | None
     optimizer_service: SkillOptimizerService
     suite_service: SuiteArchitectService
+    knowledge_service: ProjectKnowledgeService
     schema_version: int
     log_path: Path
     reconcile_report: ReconcileReport
@@ -142,6 +149,9 @@ async def startup(settings: Settings) -> ApplicationContext:
         skill_repositories = build_skill_repositories(database)
         optimizer_repositories = build_optimizer_repositories(database)
         suite_repositories = build_suite_repositories(database)
+        knowledge_repositories = build_knowledge_repositories(
+            database, use_fts=settings.knowledge_use_fts
+        )
         artifact_store = ArtifactStore(repositories, database, settings.artifacts_dir)
         reconcile_report = await artifact_store.reconcile()
         session_service = SessionRecoveryService(repositories.sessions, repositories.specifications)
@@ -279,6 +289,36 @@ async def startup(settings: Settings) -> ApplicationContext:
             ),
         )
         await suite_service.reconcile()
+        knowledge_service = ProjectKnowledgeService(
+            repositories=repositories,
+            interview_repositories=interview_repositories,
+            suite_repositories=suite_repositories,
+            knowledge_repositories=knowledge_repositories,
+            transactions=database,
+            artifact_store=artifact_store,
+            model=prompt_model,
+            templates=load_knowledge_templates(),
+            provider_name=settings.ai_provider,
+            model_name=settings.ai_model,
+            config=KnowledgeConfig(
+                language=settings.interview_language,
+                max_entries_per_project=settings.knowledge_max_entries,
+                max_entry_content_chars=settings.knowledge_entry_max_chars,
+                max_import_files=settings.knowledge_import_max_files,
+                max_import_file_bytes=settings.knowledge_import_max_file_bytes,
+                max_import_total_bytes=settings.knowledge_import_max_total_bytes,
+                max_import_depth=settings.knowledge_import_max_depth,
+                default_budget_chars=settings.knowledge_context_max_chars,
+                default_budget_tokens=settings.knowledge_context_max_tokens,
+                max_context_entries=settings.knowledge_context_max_entries,
+                max_context_item_chars=settings.knowledge_context_item_max_chars,
+                max_search_candidates=settings.knowledge_search_max_candidates,
+                duplicate_similarity=settings.knowledge_duplicate_similarity,
+                use_fts=settings.knowledge_use_fts,
+                max_ai_repair_attempts=settings.skill_max_repair_attempts,
+            ),
+        )
+        await knowledge_service.reconcile()
         interview_service = InterviewService(
             repositories=repositories,
             interview_repositories=interview_repositories,
@@ -316,6 +356,7 @@ async def startup(settings: Settings) -> ApplicationContext:
         skill_repositories=skill_repositories,
         optimizer_repositories=optimizer_repositories,
         suite_repositories=suite_repositories,
+        knowledge_repositories=knowledge_repositories,
         artifact_store=artifact_store,
         session_service=session_service,
         interview_service=interview_service,
@@ -332,6 +373,7 @@ async def startup(settings: Settings) -> ApplicationContext:
         skill_model_error=skill_model_error,
         optimizer_service=optimizer_service,
         suite_service=suite_service,
+        knowledge_service=knowledge_service,
         schema_version=schema_version,
         log_path=log_path,
         reconcile_report=reconcile_report,

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Coroutine
 from pathlib import Path
+from uuid import UUID
 
 from textual.app import ComposeResult
 from textual.binding import Binding
@@ -162,6 +163,12 @@ class ImportSkillScreen(Screen[None]):
                 id="import-path",
             )
             yield Static(
+                "Contexto de proyecto (ID de paquete aprobado, opcional)",
+                classes="field-label",
+                markup=False,
+            )
+            yield Input(placeholder="ID de paquete aprobado", id="knowledge-package")
+            yield Static(
                 "Ctrl+I genera la vista previa sin guardar nada; Ctrl+S importa.",
                 id="new-status",
                 markup=False,
@@ -216,6 +223,18 @@ class ImportSkillScreen(Screen[None]):
                 OptimizationWorkspaceScreen,
             )
 
+            package_raw = self.query_one("#knowledge-package", Input).value.strip()
+            if package_raw:
+                try:
+                    package_id = UUID(package_raw)
+                    await self._app_context.knowledge_service.attach_to_session(
+                        result.session_id, package_id
+                    )
+                    await self._app_context.knowledge_service.record_artifact_usage(
+                        package_id, result.artifact_id, kind="skill"
+                    )
+                except Exception as error:
+                    self._report(error)
             self.app.switch_screen(
                 OptimizationWorkspaceScreen(self._app_context, result.session_id)
             )

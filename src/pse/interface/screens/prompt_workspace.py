@@ -198,11 +198,25 @@ class PromptWorkspaceScreen(Screen[None]):
             self._report(error)
         else:
             await self._load()
+            await self._record_context_usage()
             self.query_one("#prompt-workspace-status", Static).update(
                 "Prompt generado y validado. Revisa el informe o pulsa V."
             )
         finally:
             self._set_busy(False)
+
+    async def _record_context_usage(self) -> None:
+        if self._workspace is None or self._workspace.generation is None:
+            return
+        artifact_id = self._workspace.generation.artifact_id
+        if artifact_id is None:
+            return
+        try:
+            await self._app_context.knowledge_service.record_session_artifact(
+                self._session_id, artifact_id, kind="prompt"
+            )
+        except Exception as error:
+            logger.warning("Could not record knowledge usage: %s", type(error).__name__)
 
     async def _review(self) -> None:
         if self._workspace is None or self._workspace.generation is None:

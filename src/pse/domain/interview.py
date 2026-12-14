@@ -120,6 +120,7 @@ class Contradiction(DomainModel):
     session_id: UUID
     dimension: str = Field(min_length=1, max_length=80)
     item_ids: tuple[UUID, ...] = Field(min_length=2)
+    knowledge_entry_id: UUID | None = None
     description: NonEmptyText
     status: ContradictionStatus = ContradictionStatus.OPEN
     resolution: DescriptionText | None = None

@@ -106,6 +106,19 @@ class Settings(BaseSettings):
     suite_high_in_degree: int = Field(default=4, ge=1, le=100)
     suite_responsibility_threshold: float = Field(default=0.82, ge=0.5, le=1.0)
     suite_analysis_max_context_chars: int = Field(default=60_000, ge=1_000, le=200_000)
+    knowledge_max_entries: int = Field(default=5_000, ge=1, le=50_000)
+    knowledge_entry_max_chars: int = Field(default=200_000, ge=1_000, le=1_000_000)
+    knowledge_import_max_files: int = Field(default=50, ge=1, le=1_000)
+    knowledge_import_max_file_bytes: int = Field(default=1_000_000, ge=1_000, le=20_000_000)
+    knowledge_import_max_total_bytes: int = Field(default=10_000_000, ge=1_000, le=100_000_000)
+    knowledge_import_max_depth: int = Field(default=4, ge=1, le=12)
+    knowledge_context_max_chars: int = Field(default=12_000, ge=500, le=200_000)
+    knowledge_context_max_tokens: int = Field(default=3_000, ge=100, le=50_000)
+    knowledge_context_max_entries: int = Field(default=50, ge=1, le=500)
+    knowledge_context_item_max_chars: int = Field(default=4_000, ge=200, le=100_000)
+    knowledge_search_max_candidates: int = Field(default=5_000, ge=100, le=20_000)
+    knowledge_duplicate_similarity: float = Field(default=0.9, ge=0.5, le=1.0)
+    knowledge_use_fts: bool = True
 
     @field_validator("data_dir", "database_path", "artifacts_dir", "logs_dir", mode="before")
     @classmethod
@@ -266,6 +279,11 @@ class Settings(BaseSettings):
             ("Suite: grado de entrada alto", str(self.suite_high_in_degree)),
             ("Suite: umbral de responsabilidad", f"{self.suite_responsibility_threshold:g}"),
             ("Suite: contexto de análisis", str(self.suite_analysis_max_context_chars)),
+            ("Conocimiento: entradas máximas", str(self.knowledge_max_entries)),
+            ("Conocimiento: presupuesto de contexto", str(self.knowledge_context_max_chars)),
+            ("Conocimiento: tokens estimados", str(self.knowledge_context_max_tokens)),
+            ("Conocimiento: importación máxima", str(self.knowledge_import_max_files)),
+            ("Conocimiento: FTS5", "sí" if self.knowledge_use_fts else "no"),
             (
                 "Archivo de configuración",
                 str(config_file) if config_file is not None else "(no encontrado)",

@@ -204,6 +204,7 @@ class SpecificationItem(DomainModel):
     provenance: Provenance
     confidence: float | None = Field(default=None, ge=0.0, le=1.0)
     source_turn_id: UUID | None = None
+    knowledge_entry_id: UUID | None = None
     rationale: DescriptionText | None = None
     created_at: UTCDateTime = Field(default_factory=utc_now)
     updated_at: UTCDateTime = Field(default_factory=utc_now)

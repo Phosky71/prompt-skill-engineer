@@ -12,8 +12,8 @@ from pse.domain.errors import PSEError
 from pse.infrastructure.settings import Settings
 from pse.interface.app import PSEApp
 from pse.interface.screens.error import ErrorScreen
+from pse.interface.screens.knowledge_management import KnowledgeManagementScreen
 from pse.interface.screens.main_menu import MENU_ITEMS, MainMenuScreen
-from pse.interface.screens.pending import PendingScreen
 from pse.interface.screens.settings import SettingsScreen
 
 EXPECTED_LABELS = [
@@ -21,7 +21,7 @@ EXPECTED_LABELS = [
     "Skill Creation · disponible",
     "Skill Optimization · disponible",
     "Skill Suite Management · disponible",
-    "Project Knowledge · pendiente",
+    "Project Knowledge · disponible",
     "History & Versions · disponible",
     "Settings · disponible",
 ]
@@ -58,7 +58,7 @@ async def test_menu_has_seven_sections_in_order(settings: Settings) -> None:
 
 
 @pytest.mark.asyncio
-async def test_keyboard_navigation_opens_pending_screen(settings: Settings) -> None:
+async def test_keyboard_navigation_opens_project_knowledge(settings: Settings) -> None:
     app = PSEApp(settings)
     async with app.run_test(size=(120, 32)) as pilot:
         await _started(app, pilot)
@@ -66,12 +66,9 @@ async def test_keyboard_navigation_opens_pending_screen(settings: Settings) -> N
         assert menu.index == 0
         await pilot.press("down", "down", "down", "down", "enter")
         await pilot.pause()
-        assert isinstance(app.screen, PendingScreen)
-        assert app.screen.query_one("#pending-title", Static).renderable == "Project Knowledge"
-        assert app.screen.query_one("#pending-badge", Static).renderable == "PENDIENTE"
-        assert "no está implementada" in str(
-            app.screen.query_one("#pending-status", Static).renderable
-        )
+        assert isinstance(app.screen, KnowledgeManagementScreen)
+        await asyncio.wait_for(app.screen.ready.wait(), timeout=5)
+        assert "Project Knowledge" in str(app.screen.query_one("#pe-title", Static).renderable)
         await pilot.press("escape")
         await pilot.pause()
         assert isinstance(app.screen, MainMenuScreen)
@@ -94,7 +91,7 @@ async def test_settings_screen_masks_secrets(settings: Settings) -> None:
         body = app.screen.query_one("#settings-body", Static).renderable
         assert "Clave de API: ***" in body.plain
         assert secret not in body.plain
-        assert "Esquema SQLite: 7" in body.plain
+        assert "Esquema SQLite: 8" in body.plain
         await pilot.press("escape")
         await pilot.pause()
         assert isinstance(app.screen, MainMenuScreen)
@@ -219,4 +216,12 @@ def test_menu_items_are_unique_and_ordered() -> None:
         "History & Versions",
         "Settings",
     ]
-    assert [item.pending for item in MENU_ITEMS] == [False, False, False, False, True, False, False]
+    assert [item.pending for item in MENU_ITEMS] == [
+        False,
+        False,
+        False,
+        False,
+        False,
+        False,
+        False,
+    ]

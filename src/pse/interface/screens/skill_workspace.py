@@ -202,6 +202,8 @@ class SkillWorkspaceScreen(Screen[None]):
                 exit_on_error=False,
                 name="skill-worker",
             )
+        else:
+            coroutine.close()
 
     def _report(self, error: Exception) -> None:
         from pse.interface.app import PSEApp
@@ -217,11 +219,25 @@ class SkillWorkspaceScreen(Screen[None]):
             self._report(error)
         else:
             await self._load()
+            await self._record_context_usage()
             self.query_one("#prompt-workspace-status", Static).update(
                 "Skill generada y validada. Pulsa V para revisar."
             )
         finally:
             self._set_busy(False)
+
+    async def _record_context_usage(self) -> None:
+        if self._workspace is None or self._workspace.generation is None:
+            return
+        artifact_id = self._workspace.generation.artifact_id
+        if artifact_id is None:
+            return
+        try:
+            await self._app_context.knowledge_service.record_session_artifact(
+                self._session_id, artifact_id, kind="skill"
+            )
+        except Exception as error:
+            logger.warning("Could not record knowledge usage: %s", type(error).__name__)
 
     async def _review(self) -> None:
         if self._workspace is None or self._workspace.generation is None:

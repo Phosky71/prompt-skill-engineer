@@ -707,6 +707,7 @@ async def test_skill_creation_full_ui_flow(
         )
         await pilot.press("ctrl+a")
         await pilot.press("ctrl+d")
+        await asyncio.sleep(0.5)
         await pilot.pause()
         assert app.context is not None
 

@@ -108,3 +108,28 @@ def test_skill_pipelines_never_execute_generated_or_imported_content() -> None:
                 if isinstance(node.func, ast.Attribute) and node.func.attr in dangerous_attrs:
                     violations.append(f"{file}: .{node.func.attr} call")
     assert violations == []
+
+
+def test_knowledge_content_is_never_executed_and_only_context_service_calls_model() -> None:
+    package_root = Path(pse.__file__).parent / "application" / "knowledge"
+    dangerous_calls = {"exec", "eval", "compile", "__import__"}
+    dangerous_attrs = {"system", "popen", "Popen", "run", "call", "check_output"}
+    violations: list[str] = []
+    for file in package_root.rglob("*.py"):
+        source = file.read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import) and any(
+                alias.name == "subprocess" for alias in node.names
+            ):
+                violations.append(f"{file}: subprocess import")
+            if isinstance(node, ast.ImportFrom) and node.module == "subprocess":
+                violations.append(f"{file}: subprocess import")
+            if isinstance(node, ast.Call):
+                if isinstance(node.func, ast.Name) and node.func.id in dangerous_calls:
+                    violations.append(f"{file}: {node.func.id} call")
+                if isinstance(node.func, ast.Attribute) and node.func.attr in dangerous_attrs:
+                    violations.append(f"{file}: .{node.func.attr} call")
+        if file.name != "service_context.py" and "self._call_model(" in source:
+            violations.append(f"{file}: provider call outside the context privacy gate")
+    assert violations == []

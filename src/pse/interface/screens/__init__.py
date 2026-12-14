@@ -7,6 +7,10 @@ from pse.interface.screens.history import (
     VersionContentScreen,
     VersionDiffScreen,
 )
+from pse.interface.screens.knowledge_management import (
+    KnowledgeManagementScreen,
+    KnowledgeProjectEditorScreen,
+)
 from pse.interface.screens.main_menu import MainMenuScreen
 from pse.interface.screens.optimization_engineering import (
     ImportSkillScreen,
@@ -35,6 +39,8 @@ __all__ = [
     "HistoryScreen",
     "ImportSkillScreen",
     "InterviewScreen",
+    "KnowledgeManagementScreen",
+    "KnowledgeProjectEditorScreen",
     "MainMenuScreen",
     "NewInterviewScreen",
     "OptimizationWorkspaceScreen",

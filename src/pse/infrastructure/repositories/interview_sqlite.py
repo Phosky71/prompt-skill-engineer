@@ -275,13 +275,17 @@ class SqliteContradictionRepository:
         await _write(
             self._database,
             "INSERT INTO interview_contradictions "
-            "(id, session_id, dimension, item_ids_json, description, status, resolution, "
-            "source_turn_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "(id, session_id, dimension, item_ids_json, knowledge_entry_id, description, "
+            "status, resolution, source_turn_id, created_at, updated_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 str(contradiction.id),
                 str(contradiction.session_id),
                 contradiction.dimension,
                 _json([str(item_id) for item_id in contradiction.item_ids]),
+                str(contradiction.knowledge_entry_id)
+                if contradiction.knowledge_entry_id is not None
+                else None,
                 contradiction.description,
                 contradiction.status.value,
                 contradiction.resolution,
@@ -304,10 +308,14 @@ class SqliteContradictionRepository:
         changed = await _write(
             self._database,
             "UPDATE interview_contradictions SET dimension = ?, item_ids_json = ?, "
-            "description = ?, status = ?, resolution = ?, updated_at = ? WHERE id = ?",
+            "knowledge_entry_id = ?, description = ?, status = ?, resolution = ?, "
+            "updated_at = ? WHERE id = ?",
             (
                 contradiction.dimension,
                 _json([str(item_id) for item_id in contradiction.item_ids]),
+                str(contradiction.knowledge_entry_id)
+                if contradiction.knowledge_entry_id is not None
+                else None,
                 contradiction.description,
                 contradiction.status.value,
                 contradiction.resolution,

@@ -266,6 +266,12 @@ class NewInterviewScreen(Screen[None]):
                 soft_wrap=True,
                 tab_behavior="focus",
             )
+            yield Static(
+                "Contexto de proyecto (ID de paquete aprobado, opcional)",
+                classes="field-label",
+                markup=False,
+            )
+            yield Input(placeholder="ID de paquete aprobado", id="knowledge-package")
             yield LoadingIndicator(id="new-activity")
             yield Static(
                 "Ctrl+S Iniciar · Esc Volver · Q Salir",
@@ -302,6 +308,30 @@ class NewInterviewScreen(Screen[None]):
                 idea=idea,
                 kind=self._kind,
             )
+            package_raw = self.query_one("#knowledge-package", Input).value.strip()
+            knowledge_note = ""
+            if package_raw:
+                try:
+                    package_id = UUID(package_raw)
+                    await self._app_context.knowledge_service.attach_to_session(
+                        result.snapshot.session.id, package_id
+                    )
+                    added = await self._app_context.knowledge_service.prefill_specification(
+                        result.snapshot.session.id, package_id
+                    )
+                    contradictions = (
+                        await self._app_context.knowledge_service.detect_contradictions(
+                            result.snapshot.session.id
+                        )
+                    )
+                except Exception as error:
+                    self._report(error)
+                    knowledge_note = "La sesión se creó, pero el contexto no se pudo adjuntar."
+                else:
+                    knowledge_note = (
+                        f"Contexto de proyecto adjunto: {len(added)} inferencia(s), "
+                        f"{len(contradictions)} contradicción(es) abiertas."
+                    )
         except Exception as error:
             self._working = False
             self.query_one("#new-activity", LoadingIndicator).display = False
@@ -312,6 +342,8 @@ class NewInterviewScreen(Screen[None]):
             return
         self._working = False
         self.query_one("#new-activity", LoadingIndicator).display = False
+        if knowledge_note:
+            self.query_one("#new-status", Static).update(knowledge_note)
         self.app.switch_screen(
             InterviewScreen(
                 self._app_context,
@@ -359,6 +391,10 @@ class InterviewScreen(Screen[None]):
         self._worker: Worker[None] | None = None
         self.ready = asyncio.Event()
 
+    @property
+    def session_id(self) -> UUID:
+        return self._session_id
+
     def compose(self) -> ComposeResult:
         yield Header()
         with Vertical(id="interview-panel"):
@@ -374,6 +410,7 @@ class InterviewScreen(Screen[None]):
                 id="interview-provider",
                 markup=False,
             )
+            yield Static("Contexto de proyecto: no adjunto", id="interview-knowledge", markup=False)
             with Horizontal(id="interview-layout"):
                 with VerticalScroll(id="conversation-scroll"):
                     yield Static("Cargando entrevista…", id="conversation", markup=False)
@@ -405,11 +442,18 @@ class InterviewScreen(Screen[None]):
     async def _load(self) -> None:
         try:
             snapshot = await self._service.resume(self._session_id)
+            session_context = await self._app_context.knowledge_service.context_for_session(
+                self._session_id
+            )
         except Exception as error:
             self._report(error)
             self.ready.set()
             return
         self._apply(snapshot)
+        if session_context is not None and session_context.package_id is not None:
+            self.query_one("#interview-knowledge", Static).update(
+                f"Contexto de proyecto: paquete {session_context.package_id} adjunto."
+            )
         self.ready.set()
 
     def _apply(self, snapshot: InterviewSnapshot) -> None:

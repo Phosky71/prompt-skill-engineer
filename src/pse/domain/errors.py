@@ -163,6 +163,32 @@ class SuiteError(PSEError):
     default_user_message = "La suite de skills no pudo completar la operación."
 
 
+class KnowledgeError(PSEError):
+    """Project knowledge is invalid, missing or cannot complete an operation."""
+
+    default_user_message = "El conocimiento del proyecto no pudo completar la operación."
+
+
+class KnowledgeValidationError(KnowledgeError):
+    """Knowledge input failed deterministic validation."""
+
+
+class KnowledgeNotFoundError(KnowledgeError):
+    """A knowledge entity or referenced target does not exist."""
+
+
+class KnowledgePrivacyError(KnowledgeError):
+    """A provider send was blocked by the knowledge privacy policy."""
+
+
+class KnowledgeImportError(KnowledgeError):
+    """Documentation import failed or produced an invalid report."""
+
+
+class KnowledgeExportError(KnowledgeError):
+    """Knowledge export could not be published or verified."""
+
+
 class PromptArtifactEditedError(PromptError):
     """The canonical prompt file was edited outside the application."""
 

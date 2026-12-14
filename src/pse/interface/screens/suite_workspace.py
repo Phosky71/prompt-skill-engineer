@@ -117,6 +117,9 @@ class SuiteWorkspaceScreen(Screen[None]):
             with VerticalScroll(id="review-view-scroll"):
                 yield Static("", id="review-view", markup=False)
             yield Input(placeholder="Directorio de exportación", id="export-path")
+            yield Input(
+                placeholder="ID de paquete de contexto aprobado (opcional)", id="knowledge-package"
+            )
             yield LoadingIndicator(id="prompt-activity")
             yield Static(
                 "V Validar · A Añadir miembro · E Editar JSON · I Impacto · "
@@ -294,6 +297,17 @@ class SuiteWorkspaceScreen(Screen[None]):
                 self._report(error)
         else:
             await self._load()
+            package_raw = self.query_one("#knowledge-package", Input).value.strip()
+            if package_raw:
+                try:
+                    await self._app_context.knowledge_service.record_usage(
+                        UUID(package_raw),
+                        target_kind="skill_suite",
+                        target_id=self._suite_id,
+                        purpose="suite_apply",
+                    )
+                except Exception as error:
+                    self._report(error)
             self.query_one("#prompt-workspace-status", Static).update(
                 "Conjunto aplicado y suite revalidada."
             )

@@ -15,6 +15,10 @@ from pse.application.interview.prompt_loader import (
     InterviewPromptTemplates,
     load_interview_prompts,
 )
+from pse.application.knowledge.config import KnowledgeConfig
+from pse.application.knowledge.ports import KnowledgeRepositories
+from pse.application.knowledge.prompt_loader import load_knowledge_templates
+from pse.application.knowledge.service import ProjectKnowledgeService
 from pse.application.ports import Repositories
 from pse.application.prompt_generation.config import PromptGenerationConfig
 from pse.application.prompt_generation.ports import PromptRepositories
@@ -41,6 +45,7 @@ from pse.application.suite.service import SuiteArchitectService
 from pse.infrastructure.database import Database, apply_migrations
 from pse.infrastructure.logging import reset_logging
 from pse.infrastructure.repositories.interview_sqlite import build_interview_repositories
+from pse.infrastructure.repositories.knowledge_sqlite import build_knowledge_repositories
 from pse.infrastructure.repositories.prompt_sqlite import build_prompt_repositories
 from pse.infrastructure.repositories.skill_optimizer_sqlite import (
     build_optimizer_repositories,
@@ -367,6 +372,57 @@ async def suite_service(
             responsibility_threshold=settings.suite_responsibility_threshold,
             max_context_chars=settings.suite_analysis_max_context_chars,
             max_repair_attempts=settings.skill_max_repair_attempts,
+        ),
+    )
+    try:
+        yield service
+    finally:
+        await model.aclose()
+
+
+@pytest_asyncio.fixture
+async def knowledge_repositories(
+    database: Database,
+) -> AsyncIterator[KnowledgeRepositories]:
+    yield build_knowledge_repositories(database, use_fts=True)
+
+
+@pytest_asyncio.fixture
+async def knowledge_service(
+    settings: Settings,
+    database: Database,
+    repositories: Repositories,
+    interview_repositories: InterviewRepositories,
+    suite_repositories: SuiteRepositories,
+    knowledge_repositories: KnowledgeRepositories,
+    artifact_store: ArtifactStore,
+) -> AsyncIterator[ProjectKnowledgeService]:
+    model = ProviderPromptModel(FakeProvider(ProviderConfig(name="fake")))
+    service = ProjectKnowledgeService(
+        repositories=repositories,
+        interview_repositories=interview_repositories,
+        suite_repositories=suite_repositories,
+        knowledge_repositories=knowledge_repositories,
+        transactions=database,
+        artifact_store=artifact_store,
+        model=model,
+        templates=load_knowledge_templates(),
+        provider_name="fake",
+        model_name=settings.ai_model,
+        config=KnowledgeConfig(
+            max_entries_per_project=settings.knowledge_max_entries,
+            max_entry_content_chars=settings.knowledge_entry_max_chars,
+            max_import_files=settings.knowledge_import_max_files,
+            max_import_file_bytes=settings.knowledge_import_max_file_bytes,
+            max_import_total_bytes=settings.knowledge_import_max_total_bytes,
+            max_import_depth=settings.knowledge_import_max_depth,
+            default_budget_chars=settings.knowledge_context_max_chars,
+            default_budget_tokens=settings.knowledge_context_max_tokens,
+            max_context_entries=settings.knowledge_context_max_entries,
+            max_context_item_chars=settings.knowledge_context_item_max_chars,
+            max_search_candidates=settings.knowledge_search_max_candidates,
+            duplicate_similarity=settings.knowledge_duplicate_similarity,
+            use_fts=settings.knowledge_use_fts,
         ),
     )
     try:
