@@ -25,8 +25,11 @@ from pse.application.skill_architect.ports import (
 from pse.application.skill_architect.schemas import SkillGenerationOutput
 from pse.application.skill_architect.service_base import (
     SkillServiceBase,
-    _canonical,
-    _sha256,
+)
+from pse.application.skill_manifest import (
+    build_skill_manifest,
+    canonical_json,
+    sha256_text,
 )
 from pse.domain.errors import (
     ArtifactIntegrityError,
@@ -90,7 +93,7 @@ class SkillGenerationOperations(SkillServiceBase):
             state=state,
             pending_closure=pending_closure,
         )
-        manifest = self._manifest(output.skill_id, output.name, output.description, files)
+        manifest = build_skill_manifest(output.skill_id, output.name, output.description, files)
         generation = SkillGeneration(
             session_id=session.id,
             project_id=session.project_id,
@@ -102,8 +105,8 @@ class SkillGenerationOperations(SkillServiceBase):
             description=output.description,
             sections=sections,
             files=files,
-            spec_snapshot_hash=_sha256(_canonical(state.model_dump(mode="json"))),
-            expected_content_hash=_sha256(manifest),
+            spec_snapshot_hash=sha256_text(canonical_json(state.model_dump(mode="json"))),
+            expected_content_hash=sha256_text(manifest),
         )
         await self._repos.generations.add(generation)
         try:
@@ -162,7 +165,7 @@ class SkillGenerationOperations(SkillServiceBase):
             user = Template(self._templates.generation_user).safe_substitute(
                 title=self._escape(session.title),
                 closed_with_pending="yes" if pending_closure else "no",
-                specification=self._escape(_canonical(state.model_dump(mode="json"))),
+                specification=self._escape(canonical_json(state.model_dump(mode="json"))),
                 sections=json.dumps(
                     [
                         {
@@ -239,7 +242,7 @@ class SkillGenerationOperations(SkillServiceBase):
             SkillFile(
                 path="SKILL.md",
                 content=self._render_skill_markdown(output.name, output.description, sections),
-                sha256=_sha256(
+                sha256=sha256_text(
                     self._render_skill_markdown(output.name, output.description, sections)
                 ),
                 kind=SkillFileKind.DOCUMENT,
@@ -263,7 +266,7 @@ class SkillGenerationOperations(SkillServiceBase):
                 SkillFile(
                     path=safe_path,
                     content=resource.content,
-                    sha256=_sha256(resource.content),
+                    sha256=sha256_text(resource.content),
                     kind=kind,
                 )
             )

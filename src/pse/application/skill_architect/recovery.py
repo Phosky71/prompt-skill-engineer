@@ -6,6 +6,9 @@ from pydantic import TypeAdapter
 
 from pse.application.artifacts import StoredVersion
 from pse.application.skill_architect.service_base import SkillServiceBase
+from pse.application.skill_manifest import (
+    parse_skill_manifest,
+)
 from pse.domain.models import (
     utc_now,
 )
@@ -43,7 +46,7 @@ class SkillRecoveryOperations(SkillServiceBase):
             if current.version.content_hash != generation.expected_content_hash:
                 await self._mark_failed(generation)
                 continue
-            files, _ = self._parse_manifest(current.content)
+            files, _ = parse_skill_manifest(current.content)
             await self._repos.generations.update(
                 generation.model_copy(
                     update={
@@ -87,7 +90,7 @@ class SkillRecoveryOperations(SkillServiceBase):
                 )
                 continue
             assert iteration_current is not None
-            files, _ = self._parse_manifest(iteration_current.content)
+            files, _ = parse_skill_manifest(iteration_current.content)
             async with self._transactions.transaction():
                 await self._repos.iterations.update(
                     iteration.model_copy(

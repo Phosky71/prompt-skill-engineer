@@ -13,11 +13,14 @@ from pse.application.skill_architect.config import SkillArchitectConfig
 from pse.application.skill_architect.ports import SkillRepositories
 from pse.application.skill_architect.prompt_loader import SkillTemplates
 from pse.application.skill_architect.service import SkillArchitectService
+from pse.application.skill_manifest import (
+    parse_skill_manifest,
+)
 from pse.application.skill_optimizer.ports import OptimizerRepositories
 from pse.application.suite.config import SuiteConfig
 from pse.application.suite.ports import SuiteRepositories, SuiteSkillSnapshot
 from pse.application.suite.prompt_loader import SuiteTemplates
-from pse.domain.errors import SuiteError
+from pse.domain.errors import PSEError, SuiteError
 from pse.domain.skill import SkillFile
 from pse.domain.suite import (
     SuiteChangeItem,
@@ -153,14 +156,14 @@ class SuiteServiceBase:
                     )
                 else:
                     stored = await self._artifact_store.get_current(artifact_id)
-            except Exception:
+            except (PSEError, OSError):
                 logger.warning(
                     "Could not read suite member artifact version for %s",
                     member.skill_id,
                     exc_info=True,
                 )
                 continue
-            files, _ = self._skill_service._parse_manifest(stored.content)
+            files, _ = parse_skill_manifest(stored.content)
             files = overrides.get(member.skill_id, files)
             available: list[int] = []
             offset = 0

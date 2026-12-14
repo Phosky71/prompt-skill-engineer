@@ -21,7 +21,13 @@ from pse.application.suite.ports import SuiteRepositories
 from pse.application.suite.prompt_loader import load_suite_templates
 from pse.application.suite.service import SuiteArchitectService
 from pse.application.suite.service_base import SuiteServiceBase
-from pse.domain.errors import PSEError, SuiteError
+from pse.domain.errors import (
+    ArtifactIntegrityError,
+    PersistenceError,
+    PromptValidationError,
+    PSEError,
+    SuiteError,
+)
 from pse.domain.models import ArtifactKind
 from pse.domain.skill import SkillGeneration, SkillGenerationStatus
 from pse.domain.suite import (
@@ -260,7 +266,7 @@ async def test_suite_impact_missing_inputs_and_replacements(
     original = service_impact.apply_skill_replacements
 
     def broken(generation: object, proposals: object) -> object:
-        raise RuntimeError("replacement failed")
+        raise PromptValidationError("replacement failed")
 
     monkeypatch.setattr(service_impact, "apply_skill_replacements", broken)
     try:
@@ -386,7 +392,7 @@ async def test_suite_impact_rollback_and_reconcile_failure(
     change = await suite_service.create_change_set(added.suite.id, (item,))
 
     async def broken_update(suite: object) -> bool:
-        raise RuntimeError("transaction failed")
+        raise PersistenceError("transaction failed")
 
     monkeypatch.setattr(suite_repositories.suites, "update", broken_update)
     with pytest.raises(SuiteError, match="rolled back"):
@@ -408,7 +414,7 @@ async def test_suite_impact_rollback_and_reconcile_failure(
     await suite_repositories.changes.update(applying)
 
     async def broken_revert(*args: object, **kwargs: object) -> object:
-        raise RuntimeError("revert failed")
+        raise ArtifactIntegrityError("revert failed")
 
     monkeypatch.setattr(artifact_store, "revert_version", broken_revert)
     await suite_service.reconcile()
@@ -790,3 +796,30 @@ async def test_suite_impact_rolls_back_suite_and_proposals_after_late_failure(
     from pse.domain.prompt import ProposalStatus
 
     assert proposal.status is ProposalStatus.ACCEPTED
+
+
+@pytest.mark.asyncio
+async def test_suite_narrowed_catches_propagate_unexpected_errors(
+    suite_service: SuiteArchitectService,
+    optimizer_service: SkillOptimizerService,
+    artifact_store: ArtifactStore,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    imported, added = await _suite_with_member(suite_service, optimizer_service, "Unexpected")
+    item = await _accepted_item(optimizer_service, imported, added.suite.members[0].skill_id)
+
+    def unexpected(generation: object, proposals: object) -> object:
+        raise RuntimeError("unexpected bug")
+
+    monkeypatch.setattr(service_impact, "apply_skill_replacements", unexpected)
+    with pytest.raises(RuntimeError, match="unexpected bug"):
+        await suite_service.analyze_impact(added.suite.id, (item,))
+    monkeypatch.undo()
+
+    async def unexpected_read(*args: object, **kwargs: object) -> object:
+        raise RuntimeError("unexpected read")
+
+    monkeypatch.setattr(artifact_store, "get_current", unexpected_read)
+    with pytest.raises(RuntimeError, match="unexpected read"):
+        await SuiteServiceBase.snapshots(suite_service, added.suite)
+    monkeypatch.undo()

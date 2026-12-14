@@ -16,7 +16,11 @@ from pse.application.skill_architect.ports import (
 )
 from pse.application.skill_architect.service_base import (
     SkillServiceBase,
-    _sha256,
+)
+from pse.application.skill_manifest import (
+    build_skill_manifest,
+    parse_skill_manifest,
+    sha256_text,
 )
 from pse.domain.errors import (
     ArtifactIntegrityError,
@@ -65,14 +69,14 @@ class SkillOptimizationOperations(SkillServiceBase):
         if len(iterations) >= self._config.max_optimization_iterations:
             raise PromptValidationError("Se alcanzó el límite de iteraciones de skill")
         files, sections = self._apply_replacements(generation, accepted)
-        manifest = self._manifest(
+        manifest = build_skill_manifest(
             generation.skill_id, generation.name, generation.description, files
         )
         iteration = PromptIteration(
             generation_id=generation.id,
             number=max((item.number for item in iterations), default=0) + 1,
             proposal_ids=tuple(proposal.id for proposal in accepted),
-            expected_content_hash=_sha256(manifest),
+            expected_content_hash=sha256_text(manifest),
         )
         await self._repos.iterations.add(iteration)
         try:
@@ -159,7 +163,7 @@ class SkillOptimizationOperations(SkillServiceBase):
             )
         except Exception as error:
             raise PromptValidationError("No se pudo adoptar la edición manual") from error
-        files, payload = self._parse_manifest(version.content)
+        files, payload = parse_skill_manifest(version.content)
         parsed = parse_skill_sections(
             next(file.content for file in files if file.path == "SKILL.md")
         )
@@ -197,7 +201,7 @@ class SkillOptimizationOperations(SkillServiceBase):
         if generation is None or generation.artifact_id is None:
             raise PromptValidationError("No hay una skill generada para exportar")
         current = await self._current(generation.artifact_id, generation)
-        files, _ = self._parse_manifest(current.content)
+        files, _ = parse_skill_manifest(current.content)
         target = Path(destination).expanduser()
         if not target.is_absolute():
             target = Path.cwd() / target
@@ -219,7 +223,7 @@ class SkillOptimizationOperations(SkillServiceBase):
                 path.write_bytes(file.content.encode("utf-8"))
                 if not path.resolve().is_relative_to(temp_root.resolve()):
                     raise PromptValidationError("Ruta de recurso fuera del destino")
-                if _sha256(path.read_bytes().decode("utf-8")) != file.sha256:
+                if sha256_text(path.read_bytes().decode("utf-8")) != file.sha256:
                     raise PromptValidationError("Hash de archivo exportado no coincide")
             if target.exists():
                 backup = parent / f".pse-skill-backup-{uuid4().hex}"

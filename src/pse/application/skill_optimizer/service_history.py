@@ -6,6 +6,9 @@ import difflib
 from uuid import UUID
 
 from pse.application.skill_architect.linter import parse_skill_sections
+from pse.application.skill_manifest import (
+    parse_skill_manifest,
+)
 from pse.application.skill_optimizer.ports import OptimizerWorkspace
 from pse.application.skill_optimizer.service_base import SkillOptimizerBase
 from pse.domain.errors import SkillImportError
@@ -23,8 +26,8 @@ class SkillHistoryOperations(SkillOptimizerBase):
         if artifact_id is None:
             raise SkillImportError("The imported artifact is missing")
         original = await self._artifact_store.read_version(artifact_id, 1)
-        before, before_payload = self._skill_service._parse_manifest(original.content)
-        after, after_payload = self._skill_service._parse_manifest(context.current.content)
+        before, before_payload = parse_skill_manifest(original.content)
+        after, after_payload = parse_skill_manifest(context.current.content)
         before_by_path = {file.path: file.content for file in before}
         after_by_path = {file.path: file.content for file in after}
         chunks: list[str] = []
@@ -81,7 +84,7 @@ class SkillHistoryOperations(SkillOptimizerBase):
                 "No se pudo adoptar la edición manual",
                 user_message="No se pudo adoptar la edición manual del manifiesto.",
             ) from error
-        files, payload = self._skill_service._parse_manifest(version.content)
+        files, payload = parse_skill_manifest(version.content)
         parsed = parse_skill_sections(
             next(file.content for file in files if file.path == "SKILL.md")
         )

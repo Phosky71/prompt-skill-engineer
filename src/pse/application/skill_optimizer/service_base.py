@@ -20,6 +20,9 @@ from pse.application.skill_architect.linter import parse_skill_sections
 from pse.application.skill_architect.ports import SkillRepositories
 from pse.application.skill_architect.prompt_loader import SkillTemplates
 from pse.application.skill_architect.service import SkillArchitectService
+from pse.application.skill_manifest import (
+    parse_skill_manifest,
+)
 from pse.application.skill_optimizer.config import SkillOptimizerConfig
 from pse.application.skill_optimizer.ports import (
     OptimizerRepositories,
@@ -164,7 +167,7 @@ class SkillOptimizerBase:
                 ):
                     external_edit = True
                 if not external_edit:
-                    files, _ = self._skill_service._parse_manifest(current.content)
+                    files, _ = parse_skill_manifest(current.content)
                     generation = generation.model_copy(update={"files": files})
                     skill_md = next(
                         (file.content for file in files if file.path == "SKILL.md"),
@@ -213,7 +216,7 @@ class SkillOptimizerBase:
                 user_message="La copia importada está incompleta.",
             )
         current = await self._current(generation)
-        files, _ = self._skill_service._parse_manifest(current.content)
+        files, _ = parse_skill_manifest(current.content)
         skill_md = next(
             (file.content for file in files if file.path == "SKILL.md"),
             "",
@@ -376,7 +379,7 @@ class SkillOptimizerBase:
             and current.version.content_hash != generation.expected_content_hash
         ):
             return False
-        files, _ = self._skill_service._parse_manifest(current.content)
+        files, _ = parse_skill_manifest(current.content)
         await self._skill_repos.generations.update(
             generation.model_copy(
                 update={

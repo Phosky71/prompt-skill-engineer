@@ -25,6 +25,7 @@ from pse.application.skill_architect.ports import SkillRepositories
 from pse.application.skill_architect.prompt_loader import load_skill_templates
 from pse.application.skill_architect.schemas import SkillGenerationOutput
 from pse.application.skill_architect.service import SkillArchitectService
+from pse.application.skill_manifest import parse_skill_manifest
 from pse.domain.errors import (
     ArtifactIntegrityError,
     PromptArtifactEditedError,
@@ -590,7 +591,7 @@ async def test_skill_load_model_and_manifest_errors(
     with pytest.raises(PromptModelError, match="transport"):
         await transport._call_model("system", "user")
     with pytest.raises(PromptValidationError, match="manifiesto"):
-        none_model._parse_manifest("{}")
+        parse_skill_manifest("{}")
 
 
 @pytest.mark.asyncio
@@ -653,9 +654,9 @@ async def test_skill_service_container_errors(
         await skill_service.export_skill(uuid4(), tmp_path / "none")
 
     with pytest.raises(PromptValidationError):
-        skill_service._parse_manifest("not json")
+        parse_skill_manifest("not json")
     with pytest.raises(PromptValidationError):
-        skill_service._parse_manifest('{"format":"bad"}')
+        parse_skill_manifest('{"format":"bad"}')
 
     transport = _service(
         settings=settings,
@@ -797,11 +798,11 @@ async def test_skill_validation_pending_uncovered_scripts_and_manifest_edges(
         ],
     }
     with pytest.raises(PromptValidationError, match="SKILL.md"):
-        skill_service._parse_manifest(json.dumps(payload))
+        parse_skill_manifest(json.dumps(payload))
     payload["files"][0]["path"] = "SKILL.md"
     payload["files"][0]["sha256"] = "a" * 64
     with pytest.raises(PromptValidationError, match="hash"):
-        skill_service._parse_manifest(json.dumps(payload))
+        parse_skill_manifest(json.dumps(payload))
     assert skill_service._feedback(RuntimeError("boom")) == "boom"
 
 

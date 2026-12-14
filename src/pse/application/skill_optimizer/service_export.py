@@ -5,6 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 from uuid import UUID
 
+from pse.application.skill_manifest import (
+    parse_skill_manifest,
+)
 from pse.application.skill_optimizer.service_base import SkillOptimizerBase
 from pse.domain.errors import SkillImportError
 from pse.domain.models import utc_now
@@ -47,7 +50,7 @@ class SkillExportOperations(SkillOptimizerBase):
         self, session_id: UUID, destination: str | Path
     ) -> tuple[int, tuple[str, ...]]:
         context = await self._context(session_id)
-        files, _ = self._skill_service._parse_manifest(context.current.content)
+        files, _ = parse_skill_manifest(context.current.content)
         target = Path(destination).expanduser().resolve()
         mismatches: list[str] = []
         checked = 0

@@ -7,10 +7,14 @@ from uuid import UUID
 
 from pse.application.skill_architect.linter import parse_skill_sections
 from pse.application.skill_architect.replacements import apply_skill_replacements
+from pse.application.skill_manifest import (
+    build_skill_manifest,
+    parse_skill_manifest,
+)
 from pse.application.suite.analysis import analyze_suite, impact_classification
 from pse.application.suite.graph import build_graph, direct, transitive
 from pse.application.suite.service_base import SuiteServiceBase
-from pse.domain.errors import SuiteError
+from pse.domain.errors import PromptValidationError, PSEError, SuiteError
 from pse.domain.models import Provenance, utc_now
 from pse.domain.prompt import (
     FindingCategory,
@@ -109,7 +113,7 @@ class SuiteImpactOperations(SuiteServiceBase):
                 )
                 continue
             current = await self._artifact_store.get_current(generation.artifact_id)
-            files, _ = self._skill_service._parse_manifest(current.content)
+            files, _ = parse_skill_manifest(current.content)
             proposals = [
                 proposal
                 for proposal in await self._skill_repos.proposals.list_for_generation(generation.id)
@@ -127,7 +131,7 @@ class SuiteImpactOperations(SuiteServiceBase):
                 continue
             try:
                 new_files, _ = apply_skill_replacements(generation, proposals)
-            except Exception as error:
+            except PromptValidationError as error:
                 findings.append(
                     SuiteFinding(
                         category=FindingCategory.IMPACT,
@@ -249,7 +253,7 @@ class SuiteImpactOperations(SuiteServiceBase):
             if not proposals:
                 raise SuiteError("A coordinated change has no accepted proposals")
             files, _ = apply_skill_replacements(generation, proposals)
-            manifest = self._skill_service._manifest(
+            manifest = build_skill_manifest(
                 generation.skill_id,
                 generation.name,
                 generation.description,
@@ -394,6 +398,8 @@ class SuiteImpactOperations(SuiteServiceBase):
                         applied_proposals.append(proposal.id)
             return await self.workspace(suite.id)
         except Exception as error:
+            # Any failure after the first immutable write must be compensated;
+            # the original exception is re-raised as a normalized SuiteError.
             for generation, before_version in reversed(saved):
                 if generation.artifact_id is not None:
                     try:
@@ -403,7 +409,7 @@ class SuiteImpactOperations(SuiteServiceBase):
                             author="PSE",
                             note="Rollback of interrupted suite change.",
                         )
-                    except Exception:
+                    except (PSEError, OSError):
                         logger.exception(
                             "Could not roll back suite artifact version during failure"
                         )
@@ -413,7 +419,7 @@ class SuiteImpactOperations(SuiteServiceBase):
                         await self._repos.suites.update(suite)
                         if suite_version_added:
                             await self._repos.versions.delete(suite.id, suite.version + 1)
-                except Exception:
+                except (PSEError, OSError):
                     logger.exception("Could not roll back the suite definition during failure")
             for proposal_id in applied_proposals:
                 try:
@@ -427,7 +433,7 @@ class SuiteImpactOperations(SuiteServiceBase):
                                 }
                             )
                         )
-                except Exception:
+                except (PSEError, OSError):
                     logger.exception(
                         "Could not restore proposal %s after failed suite change",
                         proposal_id,
@@ -461,7 +467,7 @@ class SuiteImpactOperations(SuiteServiceBase):
                             author="PSE",
                             note="Recovery rollback of suite change.",
                         )
-                    except Exception:
+                    except (PSEError, OSError):
                         logger.exception(
                             "Could not roll back interrupted suite change during recovery"
                         )

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 from collections.abc import Sequence
 from uuid import UUID, uuid4
@@ -27,12 +26,14 @@ from pse.application.skill_architect.ports import (
     SkillWorkspace,
 )
 from pse.application.skill_architect.prompt_loader import SkillTemplates
+from pse.application.skill_manifest import (
+    parse_skill_manifest,
+)
 from pse.domain.errors import (
     ArtifactIntegrityError,
     PromptArtifactEditedError,
     PromptModelError,
     PromptStateError,
-    PromptValidationError,
     PSEError,
 )
 from pse.domain.interview import InterviewSession
@@ -58,17 +59,6 @@ from pse.domain.skill import (
 )
 
 _ARTIFACT_PATH = TypeAdapter(ArtifactPath)
-
-
-def _sha256(value: str) -> str:
-    return hashlib.sha256(value.encode("utf-8")).hexdigest()
-
-
-def _canonical(payload: object) -> str:
-    return json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-
-
-"""Shared state, reads and deterministic helpers for Skill Architect."""
 
 
 class SkillServiceBase:
@@ -126,7 +116,7 @@ class SkillServiceBase:
                     if current.version.content_hash != generation.content_hash:
                         external_edit = True
                 if not external_edit:
-                    files, _ = self._parse_manifest(current.content)
+                    files, _ = parse_skill_manifest(current.content)
                     content = next(
                         (file.content for file in files if file.path == "SKILL.md"),
                         "",
@@ -245,47 +235,6 @@ class SkillServiceBase:
         review = PromptReview(id=report_id, generation_id=generation.id, findings=normalized)
         await self._repos.reviews.add(review)
         return review
-
-    def _manifest(
-        self,
-        skill_id: str,
-        name: str,
-        description: str,
-        files: tuple[SkillFile, ...],
-    ) -> str:
-        return _canonical(
-            {
-                "format": "pse-skill-manifest",
-                "format_version": 1,
-                "skill_id": skill_id,
-                "name": name,
-                "description": description,
-                "files": [
-                    {
-                        "path": file.path,
-                        "content": file.content,
-                        "sha256": file.sha256,
-                        "kind": file.kind.value,
-                    }
-                    for file in files
-                ],
-            }
-        )
-
-    def _parse_manifest(self, content: str) -> tuple[tuple[SkillFile, ...], dict[str, object]]:
-        try:
-            payload = json.loads(content)
-            if payload.get("format") != "pse-skill-manifest":
-                raise ValueError("unknown manifest format")
-            files = tuple(SkillFile.model_validate(item) for item in payload["files"])
-        except (json.JSONDecodeError, KeyError, TypeError, ValidationError, ValueError) as error:
-            raise PromptValidationError("El manifiesto de skill no es válido") from error
-        if not files or not any(file.path == "SKILL.md" for file in files):
-            raise PromptValidationError("El manifiesto no contiene SKILL.md")
-        for file in files:
-            if _sha256(file.content) != file.sha256:
-                raise PromptValidationError("El hash de un archivo no coincide")
-        return files, payload
 
     def _render_skill_markdown(
         self, name: str, description: str, sections: Sequence[SkillSection]

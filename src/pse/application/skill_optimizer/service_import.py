@@ -6,6 +6,9 @@ from pathlib import Path
 from uuid import UUID, uuid4
 
 from pse.application.skill_architect.linter import parse_skill_sections
+from pse.application.skill_manifest import (
+    build_skill_manifest,
+)
 from pse.application.skill_optimizer.importer import ScannedSkill, scan_skill
 from pse.application.skill_optimizer.service_base import SkillOptimizerBase
 from pse.domain.errors import SkillImportError
@@ -123,9 +126,7 @@ class SkillImportOperations(SkillOptimizerBase):
         )
         files = self._files_from_scan(scanned)
         sections = self._sections_from_files(files)
-        manifest = self._skill_service._manifest(
-            scanned.skill_id, scanned.name, scanned.description, files
-        )
+        manifest = build_skill_manifest(scanned.skill_id, scanned.name, scanned.description, files)
         generation = SkillGeneration(
             session_id=session.id,
             project_id=project.id,
@@ -236,9 +237,7 @@ class SkillImportOperations(SkillOptimizerBase):
             )
         files = self._files_from_scan(scanned)
         sections = self._sections_from_files(files)
-        manifest = self._skill_service._manifest(
-            scanned.skill_id, scanned.name, scanned.description, files
-        )
+        manifest = build_skill_manifest(scanned.skill_id, scanned.name, scanned.description, files)
         version = await self._artifact_store.save_version(
             generation.artifact_id,
             manifest,

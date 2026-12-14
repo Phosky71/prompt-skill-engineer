@@ -85,6 +85,8 @@ class SuiteExportOperations(SuiteServiceBase):
                 target.rename(backup)
             temp_root.rename(target)
         except Exception:
+            # Publication is compensated for any failure: restore the backup
+            # and remove the temporary directory before re-raising the error.
             if backup is not None and backup.exists() and not target.exists():
                 backup.rename(target)
             shutil.rmtree(temp_root, ignore_errors=True)

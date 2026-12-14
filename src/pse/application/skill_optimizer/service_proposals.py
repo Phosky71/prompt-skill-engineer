@@ -6,6 +6,10 @@ import re
 from uuid import UUID
 
 from pse.application.skill_architect.replacements import apply_skill_replacements
+from pse.application.skill_manifest import (
+    build_skill_manifest,
+    parse_skill_manifest,
+)
 from pse.application.skill_optimizer.frontmatter import parse_frontmatter
 from pse.application.skill_optimizer.ports import (
     OptimizerApplyResult,
@@ -50,7 +54,7 @@ class SkillProposalOperations(SkillOptimizerBase):
         if generation is None:
             raise SkillImportError("The imported generation does not exist")
         current = await self._current(generation)
-        files, _ = self._skill_service._parse_manifest(current.content)
+        files, _ = parse_skill_manifest(current.content)
         generation = generation.model_copy(update={"files": files})
         existing = await self._skill_repos.proposals.list_for_report(review.id)
         known = {
@@ -238,7 +242,7 @@ class SkillProposalOperations(SkillOptimizerBase):
         if generation is None or generation.artifact_id is None:
             raise SkillImportError("La skill importada no tiene manifiesto")
         current = await self._current(generation)
-        files, _ = self._skill_service._parse_manifest(current.content)
+        files, _ = parse_skill_manifest(current.content)
         generation = generation.model_copy(update={"files": files})
         accepted = [
             proposal
@@ -324,7 +328,7 @@ class SkillProposalOperations(SkillOptimizerBase):
             raise SkillImportError("La skill importada no tiene manifiesto")
         artifact_id = generation.artifact_id
         current = await self._current(generation)
-        files, _ = self._skill_service._parse_manifest(current.content)
+        files, _ = parse_skill_manifest(current.content)
         generation = generation.model_copy(update={"files": files})
         preview = await self.preview_apply(generation.id)
         if proposal_ids is not None:
@@ -378,7 +382,7 @@ class SkillProposalOperations(SkillOptimizerBase):
         iterations = await self._skill_repos.iterations.list_for_generation(generation.id)
         if len(iterations) >= self._config.max_optimization_iterations:
             raise SkillImportError("Se alcanzó el límite de iteraciones")
-        manifest = self._skill_service._manifest(
+        manifest = build_skill_manifest(
             generation.skill_id, generation.name, generation.description, preview.files
         )
         iteration = PromptIteration(

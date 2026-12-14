@@ -14,7 +14,9 @@ from pse.application.skill_architect.config import (
 )
 from pse.application.skill_architect.service_base import (
     SkillServiceBase,
-    _canonical,
+)
+from pse.application.skill_manifest import (
+    canonical_json,
 )
 from pse.domain.errors import (
     PromptModelError,
@@ -75,7 +77,7 @@ class SkillReviewOperations(SkillServiceBase):
         last_error = ""
         for _ in range(self._config.max_repair_attempts + 1):
             user = Template(self._templates.review_user).safe_substitute(
-                specification=self._escape(_canonical(state.model_dump(mode="json"))),
+                specification=self._escape(canonical_json(state.model_dump(mode="json"))),
                 files=self._escape(json.dumps(files, ensure_ascii=False)),
                 required_sections=json.dumps(required_skill_sections(state), ensure_ascii=False),
                 repair_note=(
