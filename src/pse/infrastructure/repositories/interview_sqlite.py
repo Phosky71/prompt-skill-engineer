@@ -120,12 +120,12 @@ class SqliteInterviewSessionRepository:
         return await _page(
             self._database,
             Session,
-            "SELECT s.id, s.project_id, s.title, s.kind, s.role, s.status, "
+            "SELECT s.id, s.project_id, s.title, s.kind, s.role, s.status, "  # noqa: S608
             "s.created_at, s.updated_at "
             "FROM sessions s INNER JOIN interview_sessions i ON i.session_id = s.id "
-            f"{where} ORDER BY s.created_at, s.id",
-            "SELECT COUNT(*) AS total FROM sessions s "
-            f"INNER JOIN interview_sessions i ON i.session_id = s.id {where}",
+            f"{where} ORDER BY s.created_at, s.id",  # noqa: S608 (fixed fragments; values are bound)
+            "SELECT COUNT(*) AS total FROM sessions s "  # noqa: S608
+            f"INNER JOIN interview_sessions i ON i.session_id = s.id {where}",  # noqa: S608 (fixed fragments; values are bound)
             parameters,
             limit=limit,
             offset=offset,

@@ -349,8 +349,8 @@ class SqliteKnowledgeEntryRepository:
         where, parameters = self._filters(project_id, filters, include_deleted)
         return await _page(
             self._database,
-            f"SELECT * FROM knowledge_entries WHERE {where} ORDER BY updated_at DESC, id",
-            f"SELECT COUNT(*) AS total FROM knowledge_entries WHERE {where}",
+            f"SELECT * FROM knowledge_entries WHERE {where} ORDER BY updated_at DESC, id",  # noqa: S608 (fixed fragments; values are bound)
+            f"SELECT COUNT(*) AS total FROM knowledge_entries WHERE {where}",  # noqa: S608 (fixed fragments; values are bound)
             parameters,
             _entry,
             limit=limit,
@@ -366,7 +366,7 @@ class SqliteKnowledgeEntryRepository:
     ) -> tuple[KnowledgeEntry, ...]:
         where, parameters = self._filters(project_id, None, include_deleted)
         rows = await self._database.fetch_all(
-            f"SELECT * FROM knowledge_entries WHERE {where} LIMIT ?",
+            f"SELECT * FROM knowledge_entries WHERE {where} LIMIT ?",  # noqa: S608 (fixed fragments; values are bound)
             (*parameters, min(limit, 20_000)),
         )
         return tuple(_entry(row) for row in rows)
@@ -376,7 +376,7 @@ class SqliteKnowledgeEntryRepository:
             return ()
         placeholders = ",".join("?" for _ in entry_ids)
         rows = await self._database.fetch_all(
-            f"SELECT * FROM knowledge_entries WHERE id IN ({placeholders})",
+            f"SELECT * FROM knowledge_entries WHERE id IN ({placeholders})",  # noqa: S608 (fixed fragments; values are bound)
             tuple(str(entry_id) for entry_id in entry_ids),
         )
         return tuple(_entry(row) for row in rows)
@@ -949,7 +949,7 @@ class SqliteKnowledgeSearchIndex:
         try:
             rows = await self._database.fetch_all(
                 "SELECT entry_id FROM knowledge_fts WHERE project_id = ? "
-                "AND knowledge_fts MATCH ? LIMIT ?",
+                "AND knowledge_fts MATCH ? LIMIT ?",  # noqa: S608 (fixed fragments; values are bound)
                 (str(project_id), query, min(limit, 20_000)),
             )
         except PersistenceError:
@@ -969,7 +969,7 @@ class SqliteKnowledgeSearchIndex:
             pattern = f"%{token}%"
             parameters.extend((pattern, pattern, pattern))
         rows = await self._database.fetch_all(
-            "SELECT entry_id FROM knowledge_search WHERE project_id = ? AND "
+            "SELECT entry_id FROM knowledge_search WHERE project_id = ? AND "  # noqa: S608 (fixed fragments; values are bound)
             + " AND ".join(clauses)
             + " LIMIT ?",
             (*parameters, min(limit, 20_000)),
@@ -981,7 +981,7 @@ class SqliteKnowledgeSearchIndex:
             return {}
         placeholders = ",".join("?" for _ in entry_ids)
         rows = await self._database.fetch_all(
-            f"SELECT entry_id, title, content, tags FROM knowledge_search "
+            f"SELECT entry_id, title, content, tags FROM knowledge_search "  # noqa: S608
             f"WHERE entry_id IN ({placeholders})",
             tuple(str(entry_id) for entry_id in entry_ids),
         )
