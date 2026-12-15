@@ -2,6 +2,14 @@
 
 Todos los cambios relevantes del proyecto se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el versionado semántico.
 
+## [Unreleased]
+
+### Cambiado
+
+- Inventario de runners (solo lectura, 2026-12-15): GitHub devuelve 0 runners autoalojados para el repositorio y la cuenta no tiene organizaciones accesibles; Gitea tiene 0 runners de repositorio, 0 de organización y 1 de instancia (`operiasystems-runner`, online, etiquetas `ubuntu-latest` y `operia-trusted`); en el equipo local no se encontraron servicios, procesos ni directorios típicos de runner. Sin migración ni instalación (`INSTALAR_RUNNER_WINDOWS=no`); sin cambios de versión ni de código empaquetado.
+- Limpieza documental y de tests: retiradas referencias obsoletas a etiquetas de runner y configuraciones del remoto anterior; historial y CHANGELOG conservan el registro histórico.
+- Run `150` del tag histórico `v0.8.1` (workflow anterior) sigue en cola: la API de Gitea 1.27.3 no expone cancelación y `DELETE` rechaza runs no terminados; queda documentado como pendiente de actualización o intervención externa.
+
 ## [0.8.2] - 2026-12-15
 
 ### Añadido (Fase 10 y migración a Gitea)

@@ -8,8 +8,8 @@ skills. El estado vive en SQLite y los artefactos son archivos normales y
 editables. No es un servicio web ni depende de un agente externo para arrancar.
 
 - Repositorio: remoto privado en Gitea (URL interna solo en la configuración
-  local de Git; sin URL pública); el remoto GitHub anterior se conserva
-  localmente como `github-archive` sin push nuevo
+  local de Git; sin URL pública); el remoto anterior se conserva localmente
+  como `github-archive` sin push nuevo
 - Versión: **0.8.2** · tag anotado **v0.8.2** pendiente de creación tras la CI
   de Gitea en verde; tag `v0.8.1` existente en `2554dc7` (historial no reescrito)
 - Licencia: **MIT** (Antonio Juan González-Conde Abril, 2026)
@@ -17,16 +17,16 @@ editables. No es un servicio web ni depende de un agente externo para arrancar.
 - Esquema SQLite vigente: **8**
 - Lenguaje: Python **3.11-3.14**
 - Comando: `pse` (`src/pse/interface/app.py:main`)
-- CI remota: **Gitea Actions** (`.gitea/workflows/ci.yml`), runner Linux
-  `ubuntu-latest` (etiquetas disponibles: `ubuntu-latest` y `operia-trusted`);
-  sin runners Windows ni macOS en Gitea
+- CI remota: **Gitea Actions** (`.gitea/workflows/ci.yml`), runner de instancia
+  `operiasystems-runner` online con etiquetas `ubuntu-latest` y `operia-trusted`
+  (0 runners de repositorio/org); sin runners Windows ni macOS en Gitea
 
 ## Estado actual
 
 La **Fase 9.1 - Licencia MIT, respaldos completos, cobertura y Textual** está
 implementada. La **Fase 10 - Preparación de lanzamiento y primera CI remota**
 quedó completada en GitHub, pero su CI fue bloqueada por límite de gasto y el
-remoto se conserva localmente como `github-archive`. La **Fase 11 - Migración a
+remoto se conserva localmente como `github-archive`, sin uso actual. La **Fase 11 - Migración a
 Gitea y versión 0.8.2** migró el remoto activo a Gitea 1.27.3 (privado), adaptó
 la CI a `.gitea/workflows/ci.yml` con runner Linux, retiró las URLs de GitHub
 de metadatos/README y subió la versión a 0.8.2. El historial no se reescribió.
@@ -51,8 +51,8 @@ Todas las secciones del menú principal están disponibles.
 
 ## Cambios recientes
 
-- Fase 11 (migración a Gitea y versión 0.8.2): bundle de seguridad verificado; remoto Gitea privado configurado localmente como `origin` (sin URL interna en archivos versionados); CI movida a `.gitea/workflows/ci.yml` con runner `ubuntu-latest`, acciones fijadas por SHA, audit, build y clean-install; eliminado `.github/workflows/ci.yml`; versión 0.8.2 en `src/pse/__init__.py` y `uv.lock`; `[project.urls]` retirado y README con enlaces relativos; notas renombradas a `docs/RELEASE_NOTES_0.8.2.md`; historial no reescrito.
-- Fase 10 (remoto completado, después archivado): commits `dcc267d` (CI con acciones Node 24 fijadas por SHA, job `audit` con `pip-audit==2.10.1`, instalación limpia de wheel/sdist, tests de regresión, ADR-047/048 y corrección de doble carga de pantallas), `c2d3497` (`.gitattributes` LF para Windows) y `2554dc7` (esperas deterministas a workers en el test de Knowledge UI); remoto GitHub archivado localmente como `github-archive` por bloqueo de CI por límite de gasto; sin publicación ni cambio de visibilidad.
+- Fase 11 (migración a Gitea y versión 0.8.2): bundle de seguridad verificado; remoto Gitea privado configurado localmente como `origin` (sin URL interna en archivos versionados); CI movida a `.gitea/workflows/ci.yml` con runner de instancia `operiasystems-runner` (etiquetas `ubuntu-latest`/`operia-trusted`), acciones fijadas por SHA, audit, build y clean-install; workflow duplicado anterior eliminado; versión 0.8.2 en `src/pse/__init__.py` y `uv.lock`; `[project.urls]` retirado y README con enlaces relativos; notas renombradas a `docs/RELEASE_NOTES_0.8.2.md`; historial no reescrito.
+- Fase 10 (remoto completado, después archivado): commits `dcc267d` (CI con acciones Node 24 fijadas por SHA, job `audit` con `pip-audit==2.10.1`, instalación limpia de wheel/sdist, tests de regresión, ADR-047/048 y corrección de doble carga de pantallas), `c2d3497` (`.gitattributes` LF para Windows) y `2554dc7` (esperas deterministas a workers en el test de Knowledge UI); remoto anterior archivado localmente como `github-archive` por bloqueo de CI por límite de gasto; sin publicación ni cambio de visibilidad.
 - Fase 9.1 (commits locales de la sesión): licencia MIT, respaldos completos ZIP con manifiesto y restauración recuperable, compatibilidad legacy/--db-only, cobertura ≥96 %, Textual 8.2.8 y versión 0.8.1.
 - Fase 9 (commits `7f2619e`, `faf835e`, `7dddaad`, `0289e01`, `9259c72`, `ada592e`, `0306e08`): `pse doctor`, backups de base, recursos empaquetados, instalación limpia, estabilidad de tests, CI endurecida y documentación de usuario.
 - Corrección de una carrera real en Project Knowledge: recargas concurrentes dejaban el listado sin selección y Archivar/Eliminar inertes.
@@ -72,7 +72,8 @@ Todas las secciones del menú principal están disponibles.
 - Respaldos completos: ida y vuelta con datos de todas las fases, 40 tests de respaldo (ida y vuelta y adversariales), volumen de 1.000 artefactos, concurrencia, zip-slip/zip bombs, esquema futuro y recuperación de interrupción.
 - `pip-audit` (2.10.1) sin vulnerabilidades conocidas; `actionlint 1.7.12` sin errores sobre el workflow Gitea.
 - Workflow Gitea con acciones fijadas por SHA, runner `ubuntu-latest`, job de auditoría y smoke de wheel/sdist; `tests/test_ci_workflow.py` y empaquetado en verde.
-- CI histórica de GitHub (remoto `github-archive`, bloqueada después por límite de gasto): ejecuciones `49540576898` y `49541230024` en verde con matriz Linux/Windows/macOS; no es la CI activa.
+- Inventario de runners (2026-12-15): GitHub devuelve 0 runners autoalojados en el repositorio y la cuenta no tiene organizaciones accesibles; en el equipo local no hay servicios, procesos ni directorios típicos de runner; Gitea tiene 0 runners de repositorio, 0 de organización y 1 de instancia (`operiasystems-runner`, online, etiquetas `ubuntu-latest` y `operia-trusted`). Sin migración ni instalación (`INSTALAR_RUNNER_WINDOWS=no`).
+- CI histórica del remoto anterior archivada localmente como `github-archive`, bloqueada después por límite de gasto; no es la CI activa.
 
 ## Trabajo activo y pendientes
 
@@ -94,6 +95,9 @@ Todas las secciones del menú principal están disponibles.
 - Decisión sobre el correo de autoría `ceo@operiasystems.com` presente en el
   historial antes de un eventual cambio a visibilidad pública; no se reescribió
   el historial.
+- Run `150` del tag histórico `v0.8.1` sigue en cola: la API de Gitea 1.27.3 no
+  expone cancelación de runs y `DELETE` rechaza runs no terminados; requiere
+  actualización de Gitea o intervención externa.
 
 ## Problemas conocidos y deuda técnica
 
@@ -102,8 +106,10 @@ Todas las secciones del menú principal están disponibles.
 - CI de Gitea limitada a Linux: solo existe un runner online con etiquetas
   `ubuntu-latest` y `operia-trusted`; no hay runners Windows/macOS. La caché de
   `setup-uv` está desactivada para evitar dependencias no verificadas.
-- El remoto GitHub anterior se conserva localmente como `github-archive` y su CI
+- El remoto anterior se conserva localmente como `github-archive` y su CI
   quedó bloqueada por límite de gasto; no se usa ni se hace push a él.
+- Run `150` del tag histórico `v0.8.1` permanece en cola por limitación de la API
+  de Gitea 1.27.3 (sin endpoint de cancelación; `DELETE` exige run terminado).
 - Migraciones sin checksum; una migración aplicada y editada no se detecta.
 - El cifrado de respaldos y el salvamento de un estado actual ya inconsistente quedan fuera de alcance (documentados en `PENDING.md`).
 
@@ -129,7 +135,7 @@ Detalle completo en [`DECISIONS.md`](DECISIONS.md).
 
 ## Próximos pasos
 
-1. Completar la CI de Gitea en verde y crear/subir el tag anotado `v0.8.2` tras esa verificación.
+1. Retirar el run `150` del tag histórico `v0.8.1` cuando se actualice Gitea o mediante intervención externa autorizada (la API 1.27.3 no permite cancelar/borrar runs en cola).
 2. Decidir y autorizar una URL pública, la publicación en PyPI/GitHub Releases y la visibilidad pública.
 3. Antes de hacer público el historial, decidir sobre el correo de autoría `ceo@operiasystems.com` (sin reescribirlo sin autorización expresa).
 4. Añadir runners Windows/macOS en Gitea si se desea validar esos sistemas en la CI activa (requiere configuración externa no autorizada aquí).

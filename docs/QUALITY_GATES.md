@@ -71,28 +71,18 @@ Fecha de validación: 2026-12-15.
 - `pip-audit` (2.10.1): **sin vulnerabilidades conocidas**. `actionlint 1.7.12`: **sin errores**.
 - Textual 8.2.8 en toda la matriz; evaluación aislada 1.0.0 vs 8.2.8 documentada en ADR-046.
 - Verificación real de Reflection Beam: **no realizada** por ausencia de `PSE_AI_API_KEY`/`REFLECTION_API_KEY`; comando listo y probado con dobles.
-- CI: workflow endurecido y validado localmente en esta fase; la primera ejecución remota se completó en verde en Fase 10 (`49540576898` y `49541230024`).
+- CI: workflow endurecido y validado localmente en esta fase; la ejecución remota histórica quedó archivada al migrar la CI a Gitea (Fase 11).
 
 Los porcentajes y conteos deben actualizarse cuando cambie la suite.
 
-## Resultado histórico de Fase 10 (CI de GitHub, archivada)
+## Resultado histórico de Fase 10 (remoto anterior archivado)
 
 Fecha de validación: 2026-12-15.
 
-Nota: el remoto GitHub quedó archivado localmente como `github-archive` y su CI fue bloqueada por límite de gasto; la CI activa es Gitea (ver sección siguiente).
-
-- `pytest -q -n 4` (orden aleatorio): **567 passed** (0 failed, 0 skipped) en la matriz 3.11–3.14.
-- Cobertura: **96,11 %** (`source = ["pse"]`, 14241 statements, 554 missing; medida con 3.14 y `--cov-fail-under=95`, margen +1,11 puntos).
-- Estabilidad: **19 ejecuciones** (10 en 3.14 y 3 en cada una de 3.11, 3.12 y 3.13), 0 fallos, con orden aleatorio y `-n 4`.
-- `ruff check .`: **All checks passed**; `ruff format --check .`: **296 files already formatted**; `mypy src`: **Success** (164 source files).
-- `uv lock --check`: **verde** (proyecto 0.8.1, Textual 8.2.8).
-- `tests/test_ci_workflow.py`: acciones fijadas por SHA completo, runner Gitea permitido, permisos de solo lectura y `persist-credentials: false`; `tests/test_packaging.py` verifica que el sdist incluye `.gitea/workflows/ci.yml` y no `.github/workflows/ci.yml`.
-- Wheel y sdist finales instalados limpiamente en 3.11–3.14 (8/8) con `pse --version`, smoke headless y `pse doctor`; `uv tool install` verificado en un entorno aislado.
-- CI: acciones `checkout` v7.0.1, `setup-uv` v10.4.2, `upload-artifact` v7.0.2 y `download-artifact` v8.0.2 fijadas por SHA completo; job `audit` con `pip-audit==2.10.1`; instalación limpia de wheel y sdist en la matriz; `actionlint 1.7.12` sin errores.
-- `pip-audit` (2.10.1): **sin vulnerabilidades conocidas**.
-- Primeras ejecuciones remotas en el repositorio privado `Phosky71/prompt-skill-engineer`: **verdes** en `main` (run `49540576898`) y en el tag anotado `v0.8.1` (run `49541230024`, commit `2554dc7`); matriz 12/12, audit, build y clean-install 12/12; `reflection` omitido por ser opt-in.
-- Correcciones descubiertas en la CI remota: `.gitattributes` con `* text=auto eol=lf` para evitar CRLF en Windows (commit `c2d3497`) y esperas deterministas a workers en el test de Knowledge UI para evitar la cancelación intermitente observada en Ubuntu 3.11 (commit `2554dc7`).
-- Publicación en PyPI/GitHub Releases, cambio a visibilidad pública, verificación real de Reflection Beam y decisión sobre el correo de autoría en el historial: **pendientes** de autorización, claves o decisión del usuario.
+La CI del remoto anterior quedó bloqueada por límite de gasto de la cuenta y su
+remoto se conserva localmente como `github-archive`, sin uso actual. La
+validación local de aquella fase está registrada en el historial de Git y en el
+CHANGELOG; la CI activa es Gitea.
 
 ## Resultado de la migración a Gitea y versión 0.8.2
 
@@ -102,11 +92,12 @@ Fecha de validación: 2026-12-15.
 - `pytest -q -n 4` (orden aleatorio): **568 passed** en la matriz local 3.11–3.14.
 - Cobertura: **96,11 %** (`source = ["pse"]`, 14241 statements, 554 missing; medida con 3.14).
 - `ruff check .` **OK**; `ruff format --check .` **OK**; `mypy src` **OK**; `uv lock --check` **OK**.
-- Workflow Gitea `.gitea/workflows/ci.yml`: único workflow; runner `ubuntu-latest` (etiquetas descubiertas `ubuntu-latest` y `operia-trusted`), Python 3.11–3.14, acciones fijadas por SHA, `actionlint` sin errores; `.github/workflows/ci.yml` eliminado.
+- Workflow Gitea `.gitea/workflows/ci.yml`: único workflow; runner de instancia `operiasystems-runner` online con etiquetas `ubuntu-latest` y `operia-trusted`; Python 3.11–3.14, acciones fijadas por SHA, `actionlint` sin errores; workflow duplicado anterior eliminado.
+- Inventario de runners: `gh api` devuelve 0 runners autoalojados en el repositorio y la cuenta no tiene organizaciones accesibles; en Gitea hay 0 runners de repositorio, 0 de organización y 1 de instancia (`operiasystems-runner`, online, etiquetas `ubuntu-latest` y `operia-trusted`); en el equipo local no se encontraron servicios, procesos ni directorios típicos de runner. No había runner autoalojado de GitHub que migrar y `INSTALAR_RUNNER_WINDOWS` es `no`; no se instaló ningún runner nuevo.
 - `tests/test_ci_workflow.py` actualizado a `.gitea/workflows/ci.yml`; `tests/test_packaging.py` verifica el workflow en el sdist.
 - `[project.urls]` vacío y README con enlaces relativos; wheel/sdist validados con `twine check` efímero; `METADATA` sin `Project-URL`, URLs internas ni correos.
 - Instalación limpia de wheel y sdist en 3.11–3.14 (8/8) con `pse --version`, smoke headless y `pse doctor`.
-- **Limitaciones:** Gitea solo tiene runner Linux (`ubuntu-latest`); Windows se prueba localmente y macOS no queda verificado en la nueva CI. El remoto GitHub anterior se conserva localmente como `github-archive` sin push nuevo. No hay URL pública configurada. Reflection Beam no está verificado en vivo por ausencia de clave. Los respaldos no están cifrados. El historial no se reescribió y conserva el correo de autoría pendiente de decisión.
+- **Limitaciones:** Gitea solo tiene el runner de instancia Linux (`operiasystems-runner`, etiqueta usada `ubuntu-latest`); Windows se prueba localmente y macOS no queda verificado en la nueva CI. El remoto anterior se conserva localmente como `github-archive` sin push nuevo. No hay URL pública configurada. Reflection Beam no está verificado en vivo por ausencia de clave. Los respaldos no están cifrados. El historial no se reescribió y conserva el correo de autoría pendiente de decisión.
 
 ## Supuestos de plataforma
 
@@ -121,4 +112,4 @@ Fecha de validación: 2026-12-15.
   mantengan idénticos en Windows, Linux y macOS.
 - Solo Windows se ejecuta localmente. La CI activa de Gitea valida Linux
   (`ubuntu-latest`); Windows y macOS no tienen runner en Gitea y no se verifican
-  en la nueva CI (la ejecución histórica de GitHub quedó archivada).
+  en la nueva CI (la ejecución histórica del remoto anterior quedó archivada).

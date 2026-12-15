@@ -452,23 +452,23 @@ por una API eliminada).
 
 **Estado:** Aceptada.
 
-La CI usa runners explícitos (`ubuntu-24.04`, `windows-2025` y `macos-15`) y
-acciones fijadas por SHA completo verificado contra las etiquetas oficiales de
-sus repositorios, con la etiqueta de versión como comentario. Las referencias se
-actualizaron a las versiones estables que usan Node 24: `actions/checkout`
+La CI activa de Gitea usa el runner explícito `ubuntu-latest` y acciones
+fijadas por SHA completo verificado contra las etiquetas oficiales de sus
+repositorios, con la etiqueta de versión como comentario. Las referencias se
+mantienen en las versiones estables que usan Node 24: `actions/checkout`
 `v7.0.1`, `astral-sh/setup-uv` `v10.4.2`, `actions/upload-artifact` `v7.0.2` y
 `actions/download-artifact` `v8.0.2`. Todas las comprobaciones de `checkout`
-desactivan `persist-credentials`; `setup-uv` usa caché `auto`, que evita cachés
-en eventos sensibles; `download-artifact` v8 falla ante un digest incorrecto.
-Se añadió un job `audit` con `pip-audit==2.10.1` sobre el entorno bloqueado y la
-instalación limpia valida tanto wheel como sdist. `tests/test_ci_workflow.py`
-impide volver a referencias mutables o a `permissions` de escritura.
+desactivan `persist-credentials`; `setup-uv` usa caché desactivada
+(`enable-cache: false`) para evitar dependencias externas no verificadas;
+`download-artifact` v8 falla ante un digest incorrecto. Se añadió un job
+`audit` con `pip-audit==2.10.1` sobre el entorno bloqueado y la instalación
+limpia valida tanto wheel como sdist. `tests/test_ci_workflow.py` impide volver
+a referencias mutables o a `permissions` de escritura.
 
 **Alternativas descartadas:** mantener etiquetas mayores (`@v4`, `@v6`) permite
 que un cambio de la acción altere la CI sin revisión; conservar versiones con
-Node 20 deja fuera correcciones de seguridad y la protección de
-`pull_request_target`; usar `-latest` en los runners hace que el sistema
-operativo cambie sin quedar registrado en el repositorio.
+Node 20 deja fuera correcciones de seguridad; usar expresiones complejas en
+`runs-on` no está soportado por Gitea y reduce la portabilidad.
 
 ## ADR-048: Evitar la doble carga inicial al reanudar pantallas
 

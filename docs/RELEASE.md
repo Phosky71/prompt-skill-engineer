@@ -2,7 +2,7 @@
 
 Este documento describe cómo construir, verificar e instalar PSE sin publicar
 nada. El repositorio remoto privado en Gitea está configurado localmente como
-`origin` y no tiene URL pública versionada; el antiguo remoto GitHub se conserva
+`origin` y no tiene URL pública versionada; el remoto anterior se conserva
 localmente como `github-archive`, sin push nuevo y con su CI bloqueada por límite
 de gasto. El tag anotado `v0.8.1` existe en el historial no reescrito
 (`2554dc7`); `v0.8.2` se prepara para crearse solo cuando la CI de Gitea esté en
@@ -111,9 +111,8 @@ Para desinstalar: `uv tool uninstall prompt-skill-engineer`.
 ## 5. CI
 
 `.gitea/workflows/ci.yml` es el único workflow de CI. Gitea 1.27.3 lee
-`.gitea/workflows/`; se eliminó `.github/workflows/ci.yml` para evitar un
-duplicado ejecutable y `.github` se retiró de la lista de empaquetado. El
-workflow incluye:
+`.gitea/workflows/`; se retiró el workflow duplicado anterior y su carpeta de la
+lista de empaquetado. El workflow incluye:
 
 - runner real `ubuntu-latest` (etiquetas descubiertas en Gitea: `ubuntu-latest`
   y `operia-trusted`, pertenecientes al único runner online) y matriz Python
@@ -147,10 +146,18 @@ cualificadas desde GitHub por defecto según la documentación de 1.27.3; el
 runner debe tener acceso a esa descarga. El workflow se valida localmente con
 `actionlint` y `tests/test_ci_workflow.py`.
 
-**Limitaciones por sistema operativo:** solo existe runner Linux en Gitea.
-Windows y macOS no están en la matriz; Windows se prueba localmente y macOS no
-queda verificado en esta CI. La CI histórica de GitHub (Linux/Windows/macOS)
-quedó bloqueada por límite de gasto y su remoto se conserva localmente como
+**Inventario de runners:** en GitHub no hay runners autoalojados (`gh api`
+devolvió 0 en el repositorio y la cuenta no tiene organizaciones accesibles); en
+el equipo local no se encontraron servicios, procesos ni directorios típicos de
+runner; en Gitea hay 0 runners de repositorio, 0 de organización y 1 de
+instancia (`operiasystems-runner`, online, etiquetas `ubuntu-latest` y
+`operia-trusted`). No había runner autoalojado que migrar y no se instaló ningún
+runner nuevo.
+
+**Limitaciones por sistema operativo:** solo existe runner Linux de instancia en
+Gitea. Windows y macOS no están en la matriz; Windows se prueba localmente y
+macOS no queda verificado en esta CI. La CI histórica del remoto anterior quedó
+bloqueada por límite de gasto y su remoto se conserva localmente como
 `github-archive`, sin uso actual.
 
 ## 6. Respaldo y restauración
@@ -203,8 +210,9 @@ quedó bloqueada por límite de gasto y su remoto se conserva localmente como
 - [x] Wheel y sdist instalados en las cuatro versiones, smoke OK.
 - [x] `uv tool install` verificado.
 - [x] Acciones de CI fijadas por SHA y workflow Gitea validado localmente con `actionlint` y test de regresión.
-- [x] CI migrada a `.gitea/workflows/ci.yml`; `.github/workflows/ci.yml` eliminado y `.github` retirado del sdist.
-- [x] Remoto Gitea privado configurado localmente como `origin`; remoto GitHub anterior conservado como `github-archive` sin push nuevo.
+- [x] CI migrada a `.gitea/workflows/ci.yml`; workflow duplicado anterior eliminado y retirado del sdist.
+- [x] Remoto Gitea privado configurado localmente como `origin`; remoto anterior conservado como `github-archive` sin push nuevo.
+- [x] Inventario de runners verificado: 0 runners autoalojados en GitHub; 1 runner de instancia en Gitea (`ubuntu-latest`/`operia-trusted`); sin migración ni instalación (`INSTALAR_RUNNER_WINDOWS=no`); referencias obsoletas retiradas de docs y tests.
 - [x] Versión 0.8.2 en la única fuente y `uv.lock` regenerado; notas de versión en `docs/RELEASE_NOTES_0.8.2.md`.
 - [x] `[project.urls]` retirado y README con enlaces relativos; sin URL interna ni URL pública en archivos versionados.
 - [x] Job de auditoría `pip-audit` y smoke de wheel/sdist configurados en el workflow Gitea.
