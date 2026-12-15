@@ -81,7 +81,8 @@ def test_sdist_contains_sources_and_no_build_junk(tmp_path: Path) -> None:
     assert "pyproject.toml" in relative
     assert "README.md" in relative
     assert "LICENSE" in relative
-    assert ".github/workflows/ci.yml" in relative
+    assert ".gitea/workflows/ci.yml" in relative
+    assert ".github/workflows/ci.yml" not in relative
     assert "MIT License" in (PROJECT_ROOT / "LICENSE").read_text(encoding="utf-8")
     assert not [name for name in names if _forbidden(name)]
     assert "dist/" not in relative
@@ -93,7 +94,7 @@ def test_version_has_a_single_source() -> None:
     assert project["dynamic"] == ["version"]
     assert "version" not in project
     assert pyproject["tool"]["hatch"]["version"]["path"] == "src/pse/__init__.py"
-    assert pse.__version__ == "0.8.1"
+    assert pse.__version__ == "0.8.2"
 
 
 def test_package_metadata_matches_runtime_version() -> None:

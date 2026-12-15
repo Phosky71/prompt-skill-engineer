@@ -3,11 +3,17 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-WORKFLOW = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "ci.yml"
+ROOT = Path(__file__).resolve().parents[1]
+WORKFLOW = ROOT / ".gitea" / "workflows" / "ci.yml"
 
 
 def _workflow_text() -> str:
     return WORKFLOW.read_text(encoding="utf-8")
+
+
+def test_workflow_lives_only_in_gitea_directory() -> None:
+    assert WORKFLOW.is_file()
+    assert not (ROOT / ".github" / "workflows" / "ci.yml").exists()
 
 
 def test_workflow_actions_are_pinned_to_full_commit_shas() -> None:
@@ -22,11 +28,15 @@ def test_workflow_actions_are_pinned_to_full_commit_shas() -> None:
         )
 
 
-def test_workflow_uses_least_privilege_and_pinned_runners() -> None:
+def test_workflow_uses_least_privilege_and_gitea_runner() -> None:
     text = _workflow_text()
     assert re.search(r"(?m)^permissions:\n  contents: read$", text)
     assert not re.search(r"(?mi)^\s+[a-z-]+:\s*write\s*$", text)
-    assert "-latest" not in text, "runner labels must be pinned to explicit images"
+    runs_on = re.findall(r"(?m)^\s*runs-on:\s*(.+?)\s*$", text)
+    assert runs_on
+    assert set(runs_on) == {"ubuntu-latest"}
+    assert "windows-" not in text.lower()
+    assert "macos-" not in text.lower()
     checkout_steps = [
         step for step in re.split(r"(?m)^\s{6}- name:", text) if "actions/checkout@" in step
     ]
