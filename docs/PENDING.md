@@ -4,16 +4,18 @@
 
 Todo lo que sigue está fuera de la Fase 10 y no debe implementarse de forma anticipada. Ver `ROADMAP.md`.
 
-- Publicación en PyPI/GitHub, remoto y ejecución real de la CI.
+- Publicación en PyPI/GitHub Releases y cambio a visibilidad pública: no autorizados.
 - Verificación real de Reflection: no hay clave en el entorno.
 - Importación de conocimiento desde ZIP, URL, PDF u otros binarios.
 - Embeddings, recuperación vectorial y sincronización multiusuario (fuera de alcance).
 
-## Fase 10: pendientes de lanzamiento y CI remota
+## Fase 10: estado de lanzamiento y CI remota
 
-- La preparación local está completa: acciones fijadas por SHA, runners explícitos, auditoría de dependencias en CI y smoke de wheel/sdist. Falta autorización expresa y parámetros del remoto para crear o configurar el repositorio, hacer push y ejecutar la CI real en Linux/macOS.
-- Publicación en PyPI/GitHub Releases: sin autorización ni credenciales; no se creó workflow de publicación.
-- Verificación real con Reflection Beam: sin `PSE_AI_API_KEY` ni `REFLECTION_API_KEY` en el entorno.
+- Completado: repositorio remoto privado `Phosky71/prompt-skill-engineer`, `origin`, `main` y tag anotado `v0.8.1` (commit `2554dc7`); acciones fijadas por SHA, runners explícitos, auditoría de dependencias y smoke de wheel/sdist. Primera CI remota en verde en `main` (run `49540576898`) y en el tag `v0.8.1` (run `49541230024`).
+- Pendiente: publicación en PyPI/GitHub Releases; sin autorización, credenciales ni workflow de publicación.
+- Pendiente: cambio de visibilidad a pública; no autorizado, el repositorio sigue privado.
+- Pendiente: verificación real con Reflection Beam; sin `PSE_AI_API_KEY` ni `REFLECTION_API_KEY` en el entorno.
+- Pendiente: decidir sobre el correo de autoría `ceo@operiasystems.com` presente en el historial antes de un eventual cambio a visibilidad pública; no se reescribe historial publicado sin autorización expresa.
 
 ## Fase 9.1: pendientes de infraestructura
 
@@ -24,7 +26,6 @@ Todo lo que sigue está fuera de la Fase 10 y no debe implementarse de forma ant
 
 ## Fase 9: pendientes de infraestructura
 
-- La CI con Linux/macOS sigue sin ejecutarse en remoto; solo Windows está probado localmente.
 - La cuarentena de secretos embebidos en skills importadas sigue requiriendo una política de producto.
 - Migraciones sin checksum de contenido: una migración ya aplicada y editada no se detecta.
 - Firma de binarios, instaladores nativos y actualizaciones automáticas quedan fuera de alcance.
@@ -98,7 +99,7 @@ Detalle y fuentes en `REFLECTION_BEAM.md`.
 | Elemento | Impacto | Plan |
 |---|---|---|
 | Hook privado `App._handle_exception`, ahora encapsulado | Podría cambiar en Textual 2.x | El contrato está aislado en `textual_compat.py`; test falla explícitamente. Revisar al actualizar. |
-| CI preparada pero no ejecutada en remoto | Acciones fijadas por SHA, runners explícitos, auditoría y `actionlint` en verde; no hay evidencia de GitHub Actions real | Validar en un remoto autorizado; no se hizo push. Linux/macOS sin probar localmente. |
+| Correo de autoría en el historial | Todos los commits usan `ceo@operiasystems.com`; sería visible si el repositorio pasara a público | Decidir antes de cambiar la visibilidad; no reescribir historial publicado sin autorización expresa. |
 | Cambios de imágenes de runner | Runners fijados a `ubuntu-24.04`, `windows-2025` y `macos-15`; GitHub puede retirarlos con el tiempo | Actualizar las etiquetas y documentar el cambio antes de que caduquen. |
 | Versiones append-only, sin delete | No se puede purgar historial por API | Decisión deliberada; si se necesita, diseñar archivado/purga con auditoría. |
 | Lock de escritura solo por proceso | Dos procesos podrían competir por el mismo artefacto | SQLite/unique detectan conflictos; evaluar lock de sistema o single-instance. |
@@ -106,7 +107,7 @@ Detalle y fuentes en `REFLECTION_BEAM.md`.
 | Contenido UTF-8 en memoria | Archivos muy grandes consumen memoria | Streaming/lectura acotada en una fase posterior. |
 | Migraciones sin checksum | Una migración ya aplicada editada no se detecta | Analizar checksums/inmutabilidad estricta. |
 | Listados limitados a 200 | No cubren datasets enormes en una sola página | La UI pagina; si hace falta, cursor keyset. |
-| Distribución sin publicar | Wheel y sdist listos y probados localmente; falta publicación autorizada | Publicar con autorización expresa y verificar instalación desde el índice. |
+| Distribución sin publicar | Wheel y sdist listos y probados localmente y en CI remota; falta publicación autorizada en PyPI/GitHub Releases | Publicar con autorización expresa y verificar instalación desde el índice. |
 | Sin tests de terminal físico | El pilot headless no cubre ANSI/terminfo real | Smoke manual en terminales objetivo. |
 | Sin consentimiento de envío de contexto | La entrevista envía un contexto acotado al proveedor configurado | Añadir visualización del contexto exacto y confirmación explícita antes de conectar proveedores reales. |
 | Proveedor fake con guion fijo para entrevista | La demo se estanca si se alarga | Mantenerlo como herramienta de tests; la generación/revisión usan respuestas derivadas de la especificación y guiones por escenario. |

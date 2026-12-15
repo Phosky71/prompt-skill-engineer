@@ -11,15 +11,22 @@ Todos los cambios relevantes del proyecto se documentan aquí. El formato sigue 
 - Job `audit` con `pip-audit==2.10.1` sobre el entorno bloqueado.
 - Instalación limpia del wheel y del sdist en toda la matriz, con versión, smoke headless y `pse doctor`.
 - `tests/test_ci_workflow.py` para impedir referencias mutables, runners `-latest`, permisos de escritura o credenciales persistidas; el sdist incluye `.github/`.
+- Repositorio remoto privado `Phosky71/prompt-skill-engineer` creado, `origin` configurado, `main` publicado y tag anotado `v0.8.1` subido (apunta a `2554dc7`).
+- Primera CI remota en verde en `main` (run `49540576898`) y en el tag `v0.8.1` (run `49541230024`): matriz Linux/Windows/macOS × Python 3.11-3.14, cobertura, audit, build y clean-install de wheel/sdist.
 - ADR-047 y ADR-048; actualización de `docs/RELEASE.md`, `QUALITY_GATES.md`, `PENDING.md`, `ROADMAP.md` y `project-state.md`.
 
 ### Corregido (Fase 10)
 
 - Doble carga inicial de pantallas al recibir `ScreenResume` en Textual 8: `ResumeReloadMixin` ignora la reanudación inicial y solo recarga tras una suspensión real, evitando que la segunda carga sobrescriba el estado de una acción del usuario (timeouts intermitentes de UI detectados en la matriz de Python 3.12).
+- CI remota en Windows: `.gitattributes` fija `* text=auto eol=lf` para evitar que los fixtures Markdown se conviertan a CRLF y rompan las comprobaciones de contenido.
+- CI remota en Ubuntu 3.11: el test de Knowledge UI sustituye pausas fijas por esperas deterministas a la finalización de workers, evitando cancelaciones intermitentes.
 
 ### Pendiente (Fase 10)
 
-- Primera ejecución real de la CI en un remoto autorizado (Linux/macOS) y publicación en PyPI/GitHub Releases; sin autorización ni credenciales en el entorno.
+- Publicación en PyPI y GitHub Releases: no autorizada y sin credenciales; no existe workflow de publicación.
+- Visibilidad pública del repositorio: no autorizada; el repositorio sigue privado.
+- Verificación real de Reflection Beam: `PSE_AI_API_KEY` y `REFLECTION_API_KEY` ausentes.
+- Correo de autoría en el historial: los commits usan `ceo@operiasystems.com`; decidir antes de un eventual cambio a visibilidad pública, sin reescribir historial publicado.
 
 ## [0.8.1] - 2026-12-15
 

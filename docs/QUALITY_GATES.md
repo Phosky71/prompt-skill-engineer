@@ -71,11 +71,11 @@ Fecha de validación: 2026-12-15.
 - `pip-audit` (2.10.1): **sin vulnerabilidades conocidas**. `actionlint 1.7.12`: **sin errores**.
 - Textual 8.2.8 en toda la matriz; evaluación aislada 1.0.0 vs 8.2.8 documentada en ADR-046.
 - Verificación real de Reflection Beam: **no realizada** por ausencia de `PSE_AI_API_KEY`/`REFLECTION_API_KEY`; comando listo y probado con dobles.
-- CI: workflow endurecido y validado localmente; **no ejecutado en remoto**; Linux/macOS sin probar localmente.
+- CI: workflow endurecido y validado localmente en esta fase; la primera ejecución remota se completó en verde en Fase 10 (`49540576898` y `49541230024`).
 
 Los porcentajes y conteos deben actualizarse cuando cambie la suite.
 
-## Resultado registrado de Fase 10 (preparación local)
+## Resultado registrado de Fase 10
 
 Fecha de validación: 2026-12-15.
 
@@ -86,9 +86,11 @@ Fecha de validación: 2026-12-15.
 - `uv lock --check`: **verde** (proyecto 0.8.1, Textual 8.2.8).
 - `tests/test_ci_workflow.py`: acciones fijadas por SHA completo, runners explícitos, permisos de solo lectura y `persist-credentials: false`; `tests/test_packaging.py` verifica que el sdist incluye `.github/workflows/ci.yml`.
 - Wheel y sdist finales instalados limpiamente en 3.11–3.14 (8/8) con `pse --version`, smoke headless y `pse doctor`; `uv tool install` verificado en un entorno aislado.
-- CI: acciones `checkout` v7.0.1, `setup-uv` v10.4.2, `upload-artifact` v7.0.2 y `download-artifact` v8.0.2 fijadas por SHA; job `audit` con `pip-audit==2.10.1`; instalación limpia de wheel y sdist en la matriz; `actionlint 1.7.12` sin errores.
+- CI: acciones `checkout` v7.0.1, `setup-uv` v10.4.2, `upload-artifact` v7.0.2 y `download-artifact` v8.0.2 fijadas por SHA completo; job `audit` con `pip-audit==2.10.1`; instalación limpia de wheel y sdist en la matriz; `actionlint 1.7.12` sin errores.
 - `pip-audit` (2.10.1): **sin vulnerabilidades conocidas**.
-- Primera ejecución real de la CI en GitHub Actions, push, publicación y verificación real de Reflection Beam: **no realizadas** por falta de autorización expresa, parámetros del remoto y credenciales.
+- Primeras ejecuciones remotas en el repositorio privado `Phosky71/prompt-skill-engineer`: **verdes** en `main` (run `49540576898`) y en el tag anotado `v0.8.1` (run `49541230024`, commit `2554dc7`); matriz 12/12, audit, build y clean-install 12/12; `reflection` omitido por ser opt-in.
+- Correcciones descubiertas en la CI remota: `.gitattributes` con `* text=auto eol=lf` para evitar CRLF en Windows (commit `c2d3497`) y esperas deterministas a workers en el test de Knowledge UI para evitar la cancelación intermitente observada en Ubuntu 3.11 (commit `2554dc7`).
+- Publicación en PyPI/GitHub Releases, cambio a visibilidad pública, verificación real de Reflection Beam y decisión sobre el correo de autoría en el historial: **pendientes** de autorización, claves o decisión del usuario.
 
 ## Supuestos de plataforma
 
@@ -99,6 +101,7 @@ Fecha de validación: 2026-12-15.
   perfil y `chmod` es un no-op deliberado.
 - Los tests de enlaces simbólicos inyectan el escenario; crear symlinks reales en
   Windows requiere privilegios que la CI no garantiza.
-- Git normaliza finales de línea; el código y los tests no dependen de CRLF/LF.
-- Solo Windows se ha ejecutado localmente. Linux y macOS quedan pendientes de la
-  primera ejecución remota de la CI.
+- `.gitattributes` fija `* text=auto eol=lf` para que los fixtures y el código se
+  mantengan idénticos en Windows, Linux y macOS.
+- Solo Windows se ha ejecutado localmente; Linux y macOS se validaron en la CI
+  remota en verde (runs `49540576898` y `49541230024`).

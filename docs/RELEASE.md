@@ -1,9 +1,11 @@
 # Proceso de lanzamiento
 
 Este documento describe cómo construir, verificar e instalar PSE sin publicar
-nada. La publicación en PyPI, GitHub Releases o cualquier servicio remoto
-requiere **autorización expresa del usuario**; este repositorio no configura
-remotos ni credenciales de publicación.
+nada. El repositorio remoto privado `Phosky71/prompt-skill-engineer` ya está
+configurado como `origin`, `main` está publicado y el tag anotado `v0.8.1`
+apunta a `2554dc7`. La publicación en PyPI o GitHub Releases sigue requiriendo
+**autorización expresa del usuario**; no hay credenciales de publicación ni
+workflow de publicación configurados.
 
 ## 1. Verificaciones previas
 
@@ -128,10 +130,13 @@ acciones fijadas por SHA completo verificado contra las etiquetas oficiales:
 
 Todas las acciones usan Node 24; `checkout` no persiste credenciales
 (`persist-credentials: false`), `setup-uv` usa caché `auto` y `uv` está fijado a
-`0.13.14`. Se validó localmente con `actionlint 1.7.12`; **la primera ejecución
-en un remoto sigue pendiente de autorización expresa**. Solo Windows está
-probado localmente; Linux y macOS (y la instalación del sdist en la matriz)
-quedan pendientes de esa primera ejecución real.
+`0.13.14`. El workflow se validó localmente con `actionlint 1.7.12` y se ejecutó
+en el remoto privado: la primera CI quedó en verde en `main` (run
+`49540576898`) y en el tag `v0.8.1` (run `49541230024`), cubriendo Linux, Windows
+y macOS, Python 3.11-3.14, cobertura, auditoría de dependencias, build e
+instalación limpia de wheel/sdist. El tag `v0.8.1` apunta a `2554dc7`; los
+commits de documentación posteriores avanzan `main` sin mover el tag. Solo
+Windows se ejecutó localmente; Linux y macOS se validaron en la CI remota.
 
 ## 6. Respaldo y restauración
 
@@ -174,26 +179,28 @@ quedan pendientes de esa primera ejecución real.
 
 ## 7. Checklist de lanzamiento
 
-- [ ] `git status` limpio y commits revisados.
+- [x] `git status` limpio y commits revisados.
 - [x] `uv lock --check` en verde.
-- [x] Matriz local 3.11–3.14 en verde (567 tests por versión).
+- [x] Matriz local 3.11-3.14 en verde (567 tests por versión).
 - [x] Criterio de estabilidad cumplido (19 ejecuciones, 0 fallos).
 - [x] Cobertura ≥95 % (96,11 %).
 - [x] ruff, format y mypy en verde.
 - [x] `tests/test_packaging.py` y `tests/test_ci_workflow.py` en verde.
 - [x] Wheel y sdist instalados en las cuatro versiones, smoke OK.
 - [x] `uv tool install` verificado.
-- [x] Acciones de CI fijadas por SHA, runners explícitos y workflow validado con `actionlint`; limitaciones de CI documentadas.
-- [x] Job de auditoría `pip-audit` y smoke de wheel/sdist configurados y validados localmente.
+- [x] Acciones de CI fijadas por SHA, runners explícitos y workflow validado con `actionlint`.
+- [x] Repositorio remoto privado `Phosky71/prompt-skill-engineer`, `origin`, `main` y tag anotado `v0.8.1` publicados.
+- [x] Primera ejecución de CI remota en verde en `main` (`49540576898`) y en el tag `v0.8.1` (`49541230024`): matriz 12/12, audit, build y clean-install 12/12.
+- [x] Job de auditoría `pip-audit` y smoke de wheel/sdist ejecutados en la CI remota.
 - [x] `pse doctor` sin secretos y en modo lectura.
 - [x] Backups, rotación y restauración probados.
 - [x] Licencia MIT decidida, añadida y verificada en wheel/sdist.
-- [ ] Primera ejecución de CI en remoto (Linux/macOS) y validación de la matriz.
-- [ ] Autorización explícita para publicar o configurar remoto.
+- [ ] Autorización explícita para publicar en PyPI/GitHub Releases o cambiar la visibilidad a pública.
 - [ ] Tras publicar: verificar instalación desde el índice y anunciar cambios.
 
 ## 8. Qué no hace este proceso
 
-No publica, no firma binarios, no crea instaladores nativos, no configura
-remotos, no sube artefactos a servicios externos y no ejecuta la verificación
-real de Reflection sin clave y consentimiento explícito.
+No publica en PyPI ni GitHub Releases, no cambia la visibilidad del repositorio,
+no firma binarios, no crea instaladores nativos, no sube artefactos a servicios
+externos y no ejecuta la verificación real de Reflection sin clave y
+consentimiento explícito.

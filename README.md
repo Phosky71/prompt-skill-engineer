@@ -11,6 +11,9 @@ red para arrancar.
 - Contenido importado o almacenado tratado siempre como **datos**: nunca se ejecuta.
 - El conocimiento solo llega a un proveedor mediante un **paquete de contexto
   previsualizado y aprobado**.
+- Repositorio remoto **privado**: <https://github.com/Phosky71/prompt-skill-engineer>.
+  Tag anotado **v0.8.1** y primera CI remota en verde (runs `49540576898` en
+  `main` y `49541230024` en el tag).
 
 ## Instalación
 
@@ -263,11 +266,13 @@ uv build
 ```
 
 La suite no usa red ni credenciales. Los tests de TUI usan el pilot headless de
-Textual (rango probado `textual>=8.2.8,<9.0`). La matriz local cubre 3.11–3.14;
+Textual (rango probado `textual>=8.2.8,<9.0`). La matriz local cubre 3.11-3.14;
 la CI de GitHub Actions añade Linux, Windows y macOS con runners explícitos,
 acciones fijadas por SHA, build, auditoría de dependencias (`pip-audit`) e
-instalación limpia de wheel y sdist. El workflow no se ha ejecutado en un
-remoto desde este entorno.
+instalación limpia de wheel y sdist. La primera ejecución remota quedó en verde
+en `main` (run `49540576898`) y en el tag `v0.8.1` (run `49541230024`). El
+repositorio remoto es privado; la publicación en PyPI/GitHub Releases y el
+cambio a visibilidad pública siguen pendientes de autorización expresa.
 
 ## Documentación
 

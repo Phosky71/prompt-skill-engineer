@@ -12,8 +12,8 @@ El contrato de ejecución denomina **Fase 1 — cimentación técnica** a la bas
 - **Fase 6 del contrato** = "Phase 4 - Import and Skill Optimizer". **Completada.**
 - **Fase 7 del contrato** = "Phase 5 - Skill Suite Architect". **Completada.**
 - **Fase 8 del contrato** = "Phase 6 - Knowledge and lifecycle". **Completada en su alcance de conocimiento por proyecto.**
-- **Fase 9 y 9.1 del contrato** = endurecimiento, empaquetado, respaldos completos, licencia MIT y actualización de Textual. **Completadas** (CI remota y verificación real de proveedores siguen pendientes de autorización/clave).
-- **Fase 10 del contrato** = preparación de lanzamiento y primera CI remota. **Preparación local completada**; ejecución remota y publicación pendientes de autorización expresa y parámetros del remoto.
+- **Fase 9 y 9.1 del contrato** = endurecimiento, empaquetado, respaldos completos, licencia MIT y actualización de Textual. **Completadas**; la CI remota se completó en Fase 10.
+- **Fase 10 del contrato** = preparación de lanzamiento y primera CI remota. **Repositorio privado, `main`, tag `v0.8.1` y primera CI remota en verde completados**; publicación en PyPI/GitHub Releases, visibilidad pública, Reflection real y correo de autoría siguen pendientes de autorización/decisión.
 
 ## Phase 0 — Repository foundation — COMPLETADA
 
@@ -174,16 +174,19 @@ Criterios de aceptación verificados en `docs/QUALITY_GATES.md` y en el informe 
 - [x] Cobertura 96,10 % (margen +1,10 sobre el umbral de 95 %), tests adversariales de respaldo y volumen.
 - [x] Evaluación aislada de Textual 8.2.8 en 3.11–3.14 y actualización de rango con shim de tests.
 - [x] Versión 0.8.1, documentación y `uv.lock` coherentes.
-- [ ] Publicación, remoto y ejecución real de la CI: decisión del usuario (Fase 10).
+- [x] Remoto privado, ejecución real de CI y tag `v0.8.1` (Fase 10).
+- [ ] Publicación en PyPI/GitHub Releases y visibilidad pública: pendientes de autorización (Fase 10).
 
-## Fase 10 - Preparación de lanzamiento y primera ejecución de CI remota - PARCIAL
+## Fase 10 - Preparación de lanzamiento y primera ejecución de CI remota - REMOTO COMPLETADO
 
 - [x] Acciones de CI actualizadas a versiones Node 24 y fijadas por SHA completo verificado contra etiquetas oficiales.
 - [x] Runners explícitos (`ubuntu-24.04`, `windows-2025`, `macos-15`), `persist-credentials: false` y permisos de solo lectura.
 - [x] Job de auditoría con `pip-audit==2.10.1` e instalación limpia de wheel y sdist en la matriz.
 - [x] Test de regresión del workflow, sdist con `.github/` y documentación de lanzamiento actualizada.
-- [ ] Primera ejecución real de CI en remoto y validación de Linux/macOS: pendiente de autorización expresa y parámetros del remoto.
-- [ ] Publicación en PyPI/GitHub Releases: pendiente de decisión y autorización del usuario.
+- [x] Repositorio remoto privado `Phosky71/prompt-skill-engineer`, `origin`, `main` y tag anotado `v0.8.1` (commit `2554dc7`).
+- [x] Primera CI remota en verde en `main` (`49540576898`) y en el tag `v0.8.1` (`49541230024`), validando Linux, Windows y macOS en Python 3.11-3.14; correcciones de CRLF en Windows y de esperas de workers en el test de Knowledge UI.
+- [ ] Publicación en PyPI/GitHub Releases y cambio a visibilidad pública: pendientes de autorización del usuario.
+- [ ] Verificación real con Reflection Beam (sin clave) y decisión sobre el correo de autoría `ceo@operiasystems.com` antes de publicar el historial.
 
 ## Política
 
