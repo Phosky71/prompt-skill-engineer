@@ -50,6 +50,13 @@ dev = [
 [project.scripts]
 pse = "pse.interface.app:main"
 
+[project.urls]
+Homepage = "https://github.com/Phosky71/prompt-skill-engineer"
+Repository = "https://github.com/Phosky71/prompt-skill-engineer"
+Issues = "https://github.com/Phosky71/prompt-skill-engineer/issues"
+Documentation = "https://github.com/Phosky71/prompt-skill-engineer/tree/main/docs"
+Changelog = "https://github.com/Phosky71/prompt-skill-engineer/blob/main/docs/CHANGELOG.md"
+
 [tool.hatch.version]
 path = "src/pse/__init__.py"
 
