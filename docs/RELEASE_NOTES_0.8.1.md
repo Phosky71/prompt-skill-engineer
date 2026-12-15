@@ -138,8 +138,8 @@ código de terceros.
   headless.
 - **Estado de publicación:** 0.8.1 no está publicada en PyPI ni en GitHub
   Releases; el repositorio remoto es privado y no se ha cambiado su visibilidad.
-  La publicación y la decisión sobre el correo de autoría en el historial
-  (`ceo@operiasystems.com`) quedan pendientes de autorización/decisión.
+  La publicación y la decisión sobre el correo de autoría en el historial quedan
+  pendientes de autorización/decisión.
 - **Otras limitaciones documentadas:** las migraciones no llevan checksum de
   contenido; el bloqueo de escritura es por proceso; no hay firma de binarios ni
   instaladores nativos; la reimportación del Markdown exportado y de suites
