@@ -60,6 +60,12 @@ def test_wheel_contains_every_runtime_resource(tmp_path: Path) -> None:
     assert f"Version: {pse.__version__}" in metadata
     assert "Requires-Python: >=3.11" in metadata
     assert "pse = pse.interface.app:main" in entry_points
+    assert any(name.endswith(".dist-info/licenses/LICENSE") for name in names), (
+        "LICENSE must be shipped inside wheel metadata"
+    )
+    assert "License-Expression: MIT" in metadata
+    assert "License-File: LICENSE" in metadata
+    assert "Classifier: License ::" not in metadata
 
 
 def test_sdist_contains_sources_and_no_build_junk(tmp_path: Path) -> None:
@@ -74,6 +80,8 @@ def test_sdist_contains_sources_and_no_build_junk(tmp_path: Path) -> None:
         assert f"src/pse/{resource}" in relative
     assert "pyproject.toml" in relative
     assert "README.md" in relative
+    assert "LICENSE" in relative
+    assert "MIT License" in (PROJECT_ROOT / "LICENSE").read_text(encoding="utf-8")
     assert not [name for name in names if _forbidden(name)]
     assert "dist/" not in relative
 
@@ -84,7 +92,7 @@ def test_version_has_a_single_source() -> None:
     assert project["dynamic"] == ["version"]
     assert "version" not in project
     assert pyproject["tool"]["hatch"]["version"]["path"] == "src/pse/__init__.py"
-    assert pse.__version__ == "0.8.0"
+    assert pse.__version__ == "0.8.1"
 
 
 def test_package_metadata_matches_runtime_version() -> None:

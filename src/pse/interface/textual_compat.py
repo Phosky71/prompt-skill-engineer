@@ -1,9 +1,10 @@
 """Containment for Textual's private exception hook.
 
-Textual 1.x sends unhandled handler exceptions to ``App._handle_exception``,
-which exits by default. There is no verified public replacement in the pinned
-1.x line, so the project keeps the hook in this module only. The contract test
-fails with an actionable message if a Textual upgrade changes the hook.
+Textual 8.x still routes unhandled handler exceptions through the private
+``App._handle_exception`` method (it exists in the tested 8.2.8 line as well as
+in the previously pinned 1.x line). There is no verified public replacement, so
+the project keeps the hook in this module only. The contract test fails with an
+actionable message if a Textual upgrade changes the hook.
 """
 
 from __future__ import annotations

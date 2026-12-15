@@ -8,7 +8,8 @@ dynamic = ["version"]
 description = "Local-first terminal application for prompt and skill engineering"
 readme = "README.md"
 requires-python = ">=3.11"
-# License pending user decision. When chosen, add `license = { file = "LICENSE" }`.
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "Operia" }]
 keywords = ["prompts", "skills", "textual", "sqlite", "local-first"]
 classifiers = [
@@ -25,7 +26,7 @@ classifiers = [
   "Typing :: Typed",
 ]
 dependencies = [
-  "textual>=1.0,<2.0",
+  "textual>=8.2.8,<9.0",
   "pydantic>=2.7,<3.0",
   "pydantic-settings>=2.2,<3.0",
   "httpx>=0.27,<1.0",
@@ -63,6 +64,7 @@ include = [
   "/config",
   "/scripts",
   "/README.md",
+  "/LICENSE",
   "/pyproject.toml",
   "/uv.lock",
   "/.env.example",
