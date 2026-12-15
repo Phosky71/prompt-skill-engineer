@@ -26,10 +26,11 @@ from textual.worker import Worker
 from pse.application.skill_optimizer.importer import ScannedSkill
 from pse.application.skill_optimizer.ports import SkillImportSummary
 from pse.bootstrap import ApplicationContext
+from pse.interface.screens.lifecycle import ResumeReloadMixin
 from pse.interface.screens.optimization_workspace import _optimizer_provider_label
 
 
-class SkillOptimizationScreen(Screen[None]):
+class SkillOptimizationScreen(ResumeReloadMixin, Screen[None]):
     """List imported skills and open their optimizer workspace."""
 
     BINDINGS = [
@@ -67,7 +68,8 @@ class SkillOptimizationScreen(Screen[None]):
         await self._load()
 
     async def on_screen_resume(self) -> None:
-        await self._load()
+        if self._consume_resume_reload():
+            await self._load()
 
     async def _load(self) -> None:
         try:

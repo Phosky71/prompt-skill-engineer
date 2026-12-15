@@ -28,6 +28,7 @@ from textual.worker import Worker
 from pse.application.skill_architect.ports import SkillWorkspace
 from pse.bootstrap import ApplicationContext
 from pse.domain.prompt import PromptProposal
+from pse.interface.screens.lifecycle import ResumeReloadMixin
 from pse.interface.screens.prompt_engineering import _provider_label
 from pse.interface.screens.workspace_common import diff_text, proposal_label, review_text
 
@@ -56,7 +57,7 @@ def _review_text(workspace: SkillWorkspace) -> Text:
     return text
 
 
-class SkillWorkspaceScreen(Screen[None]):
+class SkillWorkspaceScreen(ResumeReloadMixin, Screen[None]):
     """Generate, review, optimize, export and inspect a portable skill."""
 
     BINDINGS = [
@@ -124,7 +125,8 @@ class SkillWorkspaceScreen(Screen[None]):
         await self._load()
 
     async def on_screen_resume(self) -> None:
-        await self._load()
+        if self._consume_resume_reload():
+            await self._load()
 
     async def _load(self) -> None:
         try:

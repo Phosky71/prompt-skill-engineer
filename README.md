@@ -263,9 +263,11 @@ uv build
 ```
 
 La suite no usa red ni credenciales. Los tests de TUI usan el pilot headless de
-Textual (rango probado `textual>=8.2.8,<9.0`). La matriz local cubre 3.11–3.14; la CI de GitHub Actions añade Linux,
-Windows y macOS, build e instalación limpia. El workflow no se ha ejecutado en
-un remoto desde este entorno.
+Textual (rango probado `textual>=8.2.8,<9.0`). La matriz local cubre 3.11–3.14;
+la CI de GitHub Actions añade Linux, Windows y macOS con runners explícitos,
+acciones fijadas por SHA, build, auditoría de dependencias (`pip-audit`) e
+instalación limpia de wheel y sdist. El workflow no se ha ejecutado en un
+remoto desde este entorno.
 
 ## Documentación
 

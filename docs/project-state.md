@@ -17,7 +17,7 @@ editables. No es un servicio web ni depende de un agente externo para arrancar.
 
 ## Estado actual
 
-La **Fase 9.1 — Licencia MIT, respaldos completos, cobertura y Textual** está implementada. Sobre las fases anteriores, la aplicación cubre:
+La **Fase 9.1 — Licencia MIT, respaldos completos, cobertura y Textual** está implementada. La **Fase 10 — Preparación de lanzamiento y primera ejecución de CI remota** tiene completada la preparación local (workflow, acciones fijadas por SHA, runners explícitos, auditoría y documentación); la primera ejecución en remoto y la publicación quedan pendientes de autorización expresa y parámetros del remoto. Sobre las fases anteriores, la aplicación cubre:
 
 1. Prompt Architect: entrevista, generación, linter, revisión IA, propuestas,
    aplicación atómica y exportación.
@@ -35,6 +35,7 @@ Todas las secciones del menú principal están disponibles.
 
 ## Cambios recientes
 
+- Fase 10 (preparación local): CI con acciones Node 24 fijadas por SHA, runners explícitos, job `audit` con `pip-audit==2.10.1`, instalación limpia de wheel y sdist, tests de regresión del workflow y de la carga inicial de pantallas, ADR-047 y ADR-048. La ejecución en remoto no se ha realizado.
 - Fase 9.1 (commits locales de la sesión): licencia MIT, respaldos completos ZIP con manifiesto y restauración recuperable, compatibilidad legacy/--db-only, cobertura ≥96 %, Textual 8.2.8 y versión 0.8.1.
 - Fase 9 (commits `7f2619e`, `faf835e`, `7dddaad`, `0289e01`, `9259c72`, `ada592e`, `0306e08`): `pse doctor`, backups de base, recursos empaquetados, instalación limpia, estabilidad de tests, CI endurecida y documentación de usuario.
 - Corrección de una carrera real en Project Knowledge: recargas concurrentes dejaban el listado sin selección y Archivar/Eliminar inertes.
@@ -44,15 +45,16 @@ Todas las secciones del menú principal están disponibles.
 
 ## Validación registrada
 
-- **564 tests** pasados en Python 3.11, 3.12, 3.13 y 3.14; 0 fallos y 0 omitidos.
-- Cobertura global: **96,10 %** (14212 statements, 554 missing; medida con 3.14).
+- **567 tests** pasados en Python 3.11, 3.12, 3.13 y 3.14; 0 fallos y 0 omitidos.
+- Cobertura global: **96,11 %** (14241 statements, 554 missing; medida con 3.14).
 - `ruff check .`, `ruff format --check .` y `mypy src` en verde.
 - `uv lock --check` en verde (proyecto 0.8.1, Textual 8.2.8).
 - Estabilidad de Fase 9.1: 19 ejecuciones con orden aleatorio y 4 workers, 0 fallos.
 - Migraciones desde cada esquema 1–8 con integridad y claves foráneas; rechazo de esquema futuro y corrupción.
 - Wheel y sdist (con `LICENSE` en `.dist-info/licenses/LICENSE` y sdist) instalados limpiamente en 3.11–3.14, con smoke headless y `pse doctor`.
 - Respaldos completos: ida y vuelta con datos de todas las fases, 40 tests de respaldo (ida y vuelta y adversariales), volumen de 1.000 artefactos, concurrencia, zip-slip/zip bombs, esquema futuro y recuperación de interrupción.
-- `pip-audit` sin vulnerabilidades conocidas; `actionlint` sin errores.
+- `pip-audit` (2.10.1) sin vulnerabilidades conocidas; `actionlint 1.7.12` sin errores.
+- Workflow de CI con acciones fijadas por SHA, runners explícitos, job de auditoría y smoke de wheel/sdist; `tests/test_ci_workflow.py` y empaquetado en verde. Sin ejecución remota.
 
 ## Trabajo activo y pendientes
 
@@ -69,8 +71,9 @@ Todas las secciones del menú principal están disponibles.
 
 - `apply_change_set` concentra preparación, escritura y compensación; está
   cubierto por tests de fallo, pero es el punto más delicado del dominio.
-- CI de GitHub Actions endurecida y validada con `actionlint`, pero no ejecutada
-  en remoto; Linux/macOS no se han probado localmente.
+- CI de GitHub Actions preparada, con acciones fijadas por SHA y validada con
+  `actionlint`, pero no ejecutada en remoto; Linux/macOS no se han probado
+  localmente.
 - Migraciones sin checksum; una migración aplicada y editada no se detecta.
 - El cifrado de respaldos y el salvamento de un estado actual ya inconsistente quedan fuera de alcance (documentados en `PENDING.md`).
 
@@ -89,13 +92,15 @@ Todas las secciones del menú principal están disponibles.
 - **ADR-044:** licencia MIT.
 - **ADR-045:** respaldo completo ZIP con manifiesto y restauración recuperable.
 - **ADR-046:** actualización a Textual 8.2.8 con shim de tests.
+- **ADR-047:** acciones de CI fijadas por SHA, runners explícitos y auditoría en CI.
+- **ADR-048:** evitar la doble carga inicial al reanudar pantallas en Textual 8.
 
 Detalle completo en [`DECISIONS.md`](DECISIONS.md).
 
 ## Próximos pasos
 
-1. Publicar con autorización expresa (la licencia MIT ya está decidida).
-2. Ejecutar la CI en un remoto autorizado y validar Linux/macOS; fijar acciones por SHA.
+1. Autorizar y configurar el remoto para hacer push y ejecutar la primera CI real; validar Linux/macOS y la instalación del sdist en la matriz.
+2. Decidir y autorizar la publicación en PyPI/GitHub Releases (la licencia MIT ya está decidida).
 3. Verificar Reflection Beam con una cuenta real y documentar retención/cuotas.
 4. Reimportación del Markdown exportado y de suites; catálogo y filtros.
 5. Firma de binarios e instaladores nativos, solo si el producto lo requiere.
@@ -109,6 +114,10 @@ Detalle completo en [`DECISIONS.md`](DECISIONS.md).
 ### 2026-12-14 — Fase 9: Endurecimiento y preparación de lanzamiento
 
 Sesión activa de OpenCode; commits locales sin push.
+
+### 2026-12-15 — Fase 10: Preparación de lanzamiento y CI remota
+
+`opencode -s ses_d9b03ded6ffeGnGHAjePiFGRYX` (preparación local; remoto pendiente de autorización).
 
 ## Documentación relacionada
 

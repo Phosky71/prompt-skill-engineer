@@ -29,6 +29,7 @@ from pse.domain.suite import (
     SuiteImpactClassification,
     SuiteWorkspace,
 )
+from pse.interface.screens.lifecycle import ResumeReloadMixin
 from pse.interface.screens.suite_editors import (
     AddSuiteMemberScreen,
     SuiteDefinitionEditorScreen,
@@ -79,7 +80,7 @@ class NewSuiteScreen(Screen[None]):
             self.app.handle_exception(error, allow_back=True)
 
 
-class SuiteWorkspaceScreen(Screen[None]):
+class SuiteWorkspaceScreen(ResumeReloadMixin, Screen[None]):
     BINDINGS = [
         Binding("v", "validate", "Validar", priority=True),
         Binding("a", "add_member", "Añadir miembro", priority=True),
@@ -135,7 +136,8 @@ class SuiteWorkspaceScreen(Screen[None]):
         await self._load()
 
     async def on_screen_resume(self) -> None:
-        await self._load()
+        if self._consume_resume_reload():
+            await self._load()
 
     async def _load(self) -> None:
         try:

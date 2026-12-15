@@ -31,6 +31,7 @@ from pse.application.pagination import Page
 from pse.bootstrap import ApplicationContext
 from pse.domain.interview import ContradictionStatus, QuestionStatus
 from pse.domain.models import Session, SessionKind, SpecificationStatus
+from pse.interface.screens.lifecycle import ResumeReloadMixin
 
 logger = logging.getLogger(__name__)
 
@@ -109,7 +110,7 @@ def _conversation_text(snapshot: InterviewSnapshot) -> Text:
     return text
 
 
-class PromptEngineeringScreen(Screen[None]):
+class PromptEngineeringScreen(ResumeReloadMixin, Screen[None]):
     """List recoverable interviews and start a new one."""
 
     BINDINGS = [
@@ -159,7 +160,8 @@ class PromptEngineeringScreen(Screen[None]):
         await self._load()
 
     async def on_screen_resume(self) -> None:
-        await self._load()
+        if self._consume_resume_reload():
+            await self._load()
 
     async def _load(self) -> None:
         try:
@@ -360,7 +362,7 @@ class NewInterviewScreen(Screen[None]):
             self.app.handle_exception(error, allow_back=True)
 
 
-class InterviewScreen(Screen[None]):
+class InterviewScreen(ResumeReloadMixin, Screen[None]):
     """Conversation plus live specification panel."""
 
     BINDINGS = [
@@ -437,7 +439,8 @@ class InterviewScreen(Screen[None]):
         self.query_one("#answer", TextArea).focus()
 
     async def on_screen_resume(self) -> None:
-        await self._load()
+        if self._consume_resume_reload():
+            await self._load()
 
     async def _load(self) -> None:
         try:

@@ -16,9 +16,10 @@ from textual.worker import Worker
 from pse.application.knowledge.service_projects import KnowledgeProject
 from pse.bootstrap import ApplicationContext
 from pse.domain.knowledge import KnowledgeProjectStatus
+from pse.interface.screens.lifecycle import ResumeReloadMixin
 
 
-class KnowledgeManagementScreen(Screen[None]):
+class KnowledgeManagementScreen(ResumeReloadMixin, Screen[None]):
     BINDINGS = [
         Binding("n", "new_project", "Nuevo proyecto"),
         Binding("r", "refresh", "Actualizar"),
@@ -60,7 +61,8 @@ class KnowledgeManagementScreen(Screen[None]):
         await self._load()
 
     async def on_screen_resume(self) -> None:
-        await self._load()
+        if self._consume_resume_reload():
+            await self._load()
 
     async def _load(self) -> None:
         async with self._load_lock:

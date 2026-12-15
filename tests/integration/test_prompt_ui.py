@@ -19,6 +19,7 @@ from pse.interface.screens.prompt_engineering import (
     SkillCreationScreen,
 )
 from pse.interface.screens.prompt_workspace import PromptWorkspaceScreen
+from pse.interface.screens.settings import SettingsScreen
 from pse.interface.screens.skill_workspace import SkillWorkspaceScreen
 
 
@@ -494,6 +495,40 @@ async def test_interview_guards_empty_answer_and_surfaces_action_errors(
             pilot,
             lambda: "Cerrada" in str(app.screen.query_one("#interview-status").renderable),
         )
+        await pilot.press("q")
+
+
+@pytest.mark.asyncio
+async def test_interview_loads_once_on_push_and_reloads_on_resume(
+    settings: Settings, interview_service, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project = await interview_service.get_or_create_project("Load")
+    await interview_service.start_interview(project_id=project.id, title="Load", idea="Idea")
+    original_load = InterviewScreen._load
+    calls = 0
+
+    async def counted_load(self) -> None:
+        nonlocal calls
+        calls += 1
+        await original_load(self)
+
+    monkeypatch.setattr(InterviewScreen, "_load", counted_load)
+    app = PSEApp(settings)
+    async with app.run_test(size=(110, 38)) as pilot:
+        await _open_prompt(app, pilot)
+        await pilot.press("enter")
+        await _wait_until(pilot, lambda: isinstance(app.screen, InterviewScreen))
+        interview = app.screen
+        await asyncio.wait_for(interview.ready.wait(), timeout=5)
+        await pilot.pause()
+        assert calls == 1
+        assert app.context is not None
+        app.push_screen(SettingsScreen(app.context))
+        await _wait_until(pilot, lambda: isinstance(app.screen, SettingsScreen))
+        await pilot.press("escape")
+        await _wait_until(pilot, lambda: app.screen is interview)
+        await pilot.pause()
+        assert calls == 2
         await pilot.press("q")
 
 

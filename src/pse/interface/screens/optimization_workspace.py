@@ -35,6 +35,7 @@ from pse.domain.prompt import (
     PromptProposal,
 )
 from pse.domain.redaction import redact_text
+from pse.interface.screens.lifecycle import ResumeReloadMixin
 from pse.interface.screens.prompt_engineering import _provider_label
 from pse.interface.screens.workspace_common import (
     diff_text,
@@ -53,7 +54,7 @@ def _optimizer_provider_label(context: ApplicationContext) -> str:
 T = TypeVar("T")
 
 
-class OptimizationWorkspaceScreen(Screen[None]):
+class OptimizationWorkspaceScreen(ResumeReloadMixin, Screen[None]):
     """Workspace for an imported skill copy."""
 
     BINDINGS = [
@@ -134,7 +135,8 @@ class OptimizationWorkspaceScreen(Screen[None]):
         await self._load()
 
     async def on_screen_resume(self) -> None:
-        await self._load()
+        if self._consume_resume_reload():
+            await self._load()
 
     async def _load(self) -> None:
         try:

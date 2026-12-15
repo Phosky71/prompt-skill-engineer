@@ -2,24 +2,29 @@
 
 ## Fases funcionales futuras
 
-Todo lo que sigue está fuera de la Fase 9.1 y no debe implementarse de forma anticipada. Ver `ROADMAP.md`.
+Todo lo que sigue está fuera de la Fase 10 y no debe implementarse de forma anticipada. Ver `ROADMAP.md`.
 
 - Publicación en PyPI/GitHub, remoto y ejecución real de la CI.
 - Verificación real de Reflection: no hay clave en el entorno.
 - Importación de conocimiento desde ZIP, URL, PDF u otros binarios.
 - Embeddings, recuperación vectorial y sincronización multiusuario (fuera de alcance).
 
+## Fase 10: pendientes de lanzamiento y CI remota
+
+- La preparación local está completa: acciones fijadas por SHA, runners explícitos, auditoría de dependencias en CI y smoke de wheel/sdist. Falta autorización expresa y parámetros del remoto para crear o configurar el repositorio, hacer push y ejecutar la CI real en Linux/macOS.
+- Publicación en PyPI/GitHub Releases: sin autorización ni credenciales; no se creó workflow de publicación.
+- Verificación real con Reflection Beam: sin `PSE_AI_API_KEY` ni `REFLECTION_API_KEY` en el entorno.
+
 ## Fase 9.1: pendientes de infraestructura
 
 - Cifrado de respaldos y respaldo incremental/en la nube: fuera de alcance; los ZIP completos contienen artefactos y posibles secretos y no están cifrados.
 - Sustitución de la copia de seguridad previa cuando el estado actual ya es inconsistente: `restore` exige poder crear un `pre-restore` completo y aborta si no; no hay modo de salvamento de estado roto.
-- Fijar las acciones de CI por SHA cuando exista remoto y puedan verificarse desde fuentes oficiales.
 - El shim de tests para `Static.renderable`/`Label.renderable` mantiene compatibilidad con Textual 8.2.8; puede eliminarse migrando las aserciones de UI a `.content`.
 - Las migraciones previas a la Fase 9.1 no se modifican; no se añadió migración nueva.
 
 ## Fase 9: pendientes de infraestructura
 
-- La CI con Linux/macOS no se ha ejecutado en remoto; solo Windows está probado localmente.
+- La CI con Linux/macOS sigue sin ejecutarse en remoto; solo Windows está probado localmente.
 - La cuarentena de secretos embebidos en skills importadas sigue requiriendo una política de producto.
 - Migraciones sin checksum de contenido: una migración ya aplicada y editada no se detecta.
 - Firma de binarios, instaladores nativos y actualizaciones automáticas quedan fuera de alcance.
@@ -93,15 +98,15 @@ Detalle y fuentes en `REFLECTION_BEAM.md`.
 | Elemento | Impacto | Plan |
 |---|---|---|
 | Hook privado `App._handle_exception`, ahora encapsulado | Podría cambiar en Textual 2.x | El contrato está aislado en `textual_compat.py`; test falla explícitamente. Revisar al actualizar. |
-| CI endurecida pero no ejecutada | `actionlint` y YAML validados; no hay evidencia de GitHub Actions real | Validar en un remoto autorizado; no se hizo push. Linux/macOS sin probar localmente. |
-| Sin lockfile de sistema operativo ni de herramientas | `uv.lock` cubre Python; no fija el runner | Añadir pin de runner/acciones si se publica CI. |
+| CI preparada pero no ejecutada en remoto | Acciones fijadas por SHA, runners explícitos, auditoría y `actionlint` en verde; no hay evidencia de GitHub Actions real | Validar en un remoto autorizado; no se hizo push. Linux/macOS sin probar localmente. |
+| Cambios de imágenes de runner | Runners fijados a `ubuntu-24.04`, `windows-2025` y `macos-15`; GitHub puede retirarlos con el tiempo | Actualizar las etiquetas y documentar el cambio antes de que caduquen. |
 | Versiones append-only, sin delete | No se puede purgar historial por API | Decisión deliberada; si se necesita, diseñar archivado/purga con auditoría. |
 | Lock de escritura solo por proceso | Dos procesos podrían competir por el mismo artefacto | SQLite/unique detectan conflictos; evaluar lock de sistema o single-instance. |
 | La integridad del archivo canónico se comprueba en get/verify/save/UI, no en cada listado | Un cambio externo no se muestra en el listado hasta abrir/verificar | Añadir estado de integridad al listado si el coste se acepta. |
 | Contenido UTF-8 en memoria | Archivos muy grandes consumen memoria | Streaming/lectura acotada en una fase posterior. |
 | Migraciones sin checksum | Una migración ya aplicada editada no se detecta | Analizar checksums/inmutabilidad estricta. |
 | Listados limitados a 200 | No cubren datasets enormes en una sola página | La UI pagina; si hace falta, cursor keyset. |
-| Sin empaquetado/distribución | Solo instalación editable/uv | Decidir pipx/uv/ejecutable. |
+| Distribución sin publicar | Wheel y sdist listos y probados localmente; falta publicación autorizada | Publicar con autorización expresa y verificar instalación desde el índice. |
 | Sin tests de terminal físico | El pilot headless no cubre ANSI/terminfo real | Smoke manual en terminales objetivo. |
 | Sin consentimiento de envío de contexto | La entrevista envía un contexto acotado al proveedor configurado | Añadir visualización del contexto exacto y confirmación explícita antes de conectar proveedores reales. |
 | Proveedor fake con guion fijo para entrevista | La demo se estanca si se alarga | Mantenerlo como herramienta de tests; la generación/revisión usan respuestas derivadas de la especificación y guiones por escenario. |

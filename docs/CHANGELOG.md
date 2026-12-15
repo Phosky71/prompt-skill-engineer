@@ -2,6 +2,25 @@
 
 Todos los cambios relevantes del proyecto se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el versionado semántico.
 
+## [Unreleased]
+
+### Añadido (Fase 10)
+
+- Preparación local de lanzamiento: CI con acciones actualizadas a versiones Node 24 y fijadas por SHA completo verificado contra las etiquetas oficiales (`actions/checkout` v7.0.1, `astral-sh/setup-uv` v10.4.2, `actions/upload-artifact` v7.0.2, `actions/download-artifact` v8.0.2).
+- Runners explícitos (`ubuntu-24.04`, `windows-2025`, `macos-15`) y `persist-credentials: false` en todos los checkouts; `setup-uv` con caché `auto`.
+- Job `audit` con `pip-audit==2.10.1` sobre el entorno bloqueado.
+- Instalación limpia del wheel y del sdist en toda la matriz, con versión, smoke headless y `pse doctor`.
+- `tests/test_ci_workflow.py` para impedir referencias mutables, runners `-latest`, permisos de escritura o credenciales persistidas; el sdist incluye `.github/`.
+- ADR-047 y ADR-048; actualización de `docs/RELEASE.md`, `QUALITY_GATES.md`, `PENDING.md`, `ROADMAP.md` y `project-state.md`.
+
+### Corregido (Fase 10)
+
+- Doble carga inicial de pantallas al recibir `ScreenResume` en Textual 8: `ResumeReloadMixin` ignora la reanudación inicial y solo recarga tras una suspensión real, evitando que la segunda carga sobrescriba el estado de una acción del usuario (timeouts intermitentes de UI detectados en la matriz de Python 3.12).
+
+### Pendiente (Fase 10)
+
+- Primera ejecución real de la CI en un remoto autorizado (Linux/macOS) y publicación en PyPI/GitHub Releases; sin autorización ni credenciales en el entorno.
+
 ## [0.8.1] - 2026-12-15
 
 ### Añadido (Fase 9.1)

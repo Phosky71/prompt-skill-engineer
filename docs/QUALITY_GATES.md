@@ -19,10 +19,10 @@ En Linux/macOS, sustituye `.\.venv\Scripts\python.exe` por `.venv/bin/python`.
 
 | Versión | Tests | Ruff | Format | Mypy |
 |---|---|---|---|---|
-| 3.11.18 | 564 passed | OK | OK | OK |
-| 3.12.16 | 564 passed | OK | OK | OK |
-| 3.13.18 | 564 passed | OK | OK | OK |
-| 3.14.10 | 564 passed | OK | OK | OK |
+| 3.11.18 | 567 passed | OK | OK | OK |
+| 3.12.16 | 567 passed | OK | OK | OK |
+| 3.13.18 | 567 passed | OK | OK | OK |
+| 3.14.10 | 567 passed | OK | OK | OK |
 
 Ejecución paralela con 4 workers, orden aleatorio y criterio de estabilidad de
 19 ejecuciones. Textual probado: `8.2.8` en toda la matriz (`>=8.2.8,<9.0`).
@@ -49,9 +49,9 @@ Entornos usados: `.venv311` (creado por el usuario y preservado), `.venv312`, `.
 14. **Trazabilidad:** decisiones en `DECISIONS.md`; pendientes en `PENDING.md`; cambios de fase en `CHANGELOG.md`.
 15. **Reproducibilidad:** `uv.lock` generado y `uv lock --check` en verde; wheel y sdist verificados; instalación limpia en 3.11–3.14 desde ambos artefactos.
 16. **Estabilidad:** 10 ejecuciones consecutivas en la versión principal y 3 en cada una de las demás, con orden aleatorio y 4 workers, 0 fallos; sin `skip`, `xfail` ni reintentos automáticos.
-17. **Seguridad de cadena de suministro:** `pip-audit` sin vulnerabilidades conocidas; reglas `S` de Ruff; permisos restrictivos; logs sin secretos ni contenido sensible; `LICENSE` MIT incluido en wheel/sdist y declarado con PEP 639; archivos de respaldo validados contra zip-slip, enlaces, rutas absolutas, nombres reservados y zip bombs.
+17. **Seguridad de cadena de suministro:** `pip-audit` sin vulnerabilidades conocidas; reglas `S` de Ruff; acciones de CI fijadas por SHA y runners explícitos, `persist-credentials: false` y permisos de solo lectura; permisos restrictivos; logs sin secretos ni contenido sensible; `LICENSE` MIT incluido en wheel/sdist y declarado con PEP 639; archivos de respaldo validados contra zip-slip, enlaces, rutas absolutas, nombres reservados y zip bombs.
 18. **Volumen:** 5.000 artefactos con versión, 2.000 entradas de conocimiento y una suite de 500 miembros; inserción <15 s, consultas paginadas/búsqueda <2 s y análisis de suite <2 s; respaldo completo de 1.000 artefactos <30 s, con umbrales documentados en `tests/integration/test_volume.py` y `tests/integration/test_backup_artifacts.py`.
-19. **Cobertura:** umbral `--cov-fail-under=95` con margen real ≥1 punto (96,10 % en la validación final).
+19. **Cobertura:** umbral `--cov-fail-under=95` con margen real ≥1 punto (96,11 % en la validación final).
 20. **Aislamiento:** tests con directorios temporales, sin red, credenciales ni servicios reales; variables `PSE_*` y `.env` aislados.
 
 ## Resultado registrado de Fase 9.1
@@ -74,6 +74,21 @@ Fecha de validación: 2026-12-15.
 - CI: workflow endurecido y validado localmente; **no ejecutado en remoto**; Linux/macOS sin probar localmente.
 
 Los porcentajes y conteos deben actualizarse cuando cambie la suite.
+
+## Resultado registrado de Fase 10 (preparación local)
+
+Fecha de validación: 2026-12-15.
+
+- `pytest -q -n 4` (orden aleatorio): **567 passed** (0 failed, 0 skipped) en la matriz 3.11–3.14.
+- Cobertura: **96,11 %** (`source = ["pse"]`, 14241 statements, 554 missing; medida con 3.14 y `--cov-fail-under=95`, margen +1,11 puntos).
+- Estabilidad: **19 ejecuciones** (10 en 3.14 y 3 en cada una de 3.11, 3.12 y 3.13), 0 fallos, con orden aleatorio y `-n 4`.
+- `ruff check .`: **All checks passed**; `ruff format --check .`: **296 files already formatted**; `mypy src`: **Success** (164 source files).
+- `uv lock --check`: **verde** (proyecto 0.8.1, Textual 8.2.8).
+- `tests/test_ci_workflow.py`: acciones fijadas por SHA completo, runners explícitos, permisos de solo lectura y `persist-credentials: false`; `tests/test_packaging.py` verifica que el sdist incluye `.github/workflows/ci.yml`.
+- Wheel y sdist finales instalados limpiamente en 3.11–3.14 (8/8) con `pse --version`, smoke headless y `pse doctor`; `uv tool install` verificado en un entorno aislado.
+- CI: acciones `checkout` v7.0.1, `setup-uv` v10.4.2, `upload-artifact` v7.0.2 y `download-artifact` v8.0.2 fijadas por SHA; job `audit` con `pip-audit==2.10.1`; instalación limpia de wheel y sdist en la matriz; `actionlint 1.7.12` sin errores.
+- `pip-audit` (2.10.1): **sin vulnerabilidades conocidas**.
+- Primera ejecución real de la CI en GitHub Actions, push, publicación y verificación real de Reflection Beam: **no realizadas** por falta de autorización expresa, parámetros del remoto y credenciales.
 
 ## Supuestos de plataforma
 

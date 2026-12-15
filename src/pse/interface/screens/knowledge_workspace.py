@@ -26,9 +26,10 @@ from textual.worker import Worker
 from pse.application.knowledge.ports import KnowledgeEntryFilters
 from pse.bootstrap import ApplicationContext
 from pse.domain.knowledge import KnowledgeEntry
+from pse.interface.screens.lifecycle import ResumeReloadMixin
 
 
-class KnowledgeWorkspaceScreen(Screen[None]):
+class KnowledgeWorkspaceScreen(ResumeReloadMixin, Screen[None]):
     BINDINGS = [
         Binding("n", "new_entry", "Nueva entrada", priority=True),
         Binding("e", "edit_entry", "Editar", priority=True),
@@ -95,7 +96,8 @@ class KnowledgeWorkspaceScreen(Screen[None]):
         self.query_one("#knowledge-entries", ListView).focus()
 
     async def on_screen_resume(self) -> None:
-        await self._load()
+        if self._consume_resume_reload():
+            await self._load()
 
     async def _load(self) -> None:
         try:

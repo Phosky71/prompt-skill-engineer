@@ -12,6 +12,7 @@ from textual.widgets import Footer, Header, Label, ListItem, ListView, Static
 
 from pse.bootstrap import ApplicationContext
 from pse.domain.suite import SuiteDefinition
+from pse.interface.screens.lifecycle import ResumeReloadMixin
 from pse.interface.screens.suite_editors import (
     AddSuiteMemberScreen,
     SuiteDefinitionEditorScreen,
@@ -22,7 +23,7 @@ from pse.interface.screens.suite_workspace import (
 )
 
 
-class SuiteManagementScreen(Screen[None]):
+class SuiteManagementScreen(ResumeReloadMixin, Screen[None]):
     BINDINGS = [
         Binding("n", "new_suite", "Nueva suite"),
         Binding("r", "refresh", "Actualizar"),
@@ -58,7 +59,8 @@ class SuiteManagementScreen(Screen[None]):
         await self._load()
 
     async def on_screen_resume(self) -> None:
-        await self._load()
+        if self._consume_resume_reload():
+            await self._load()
 
     async def _load(self) -> None:
         try:

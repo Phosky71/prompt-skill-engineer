@@ -448,6 +448,45 @@ probado con el lock actual.
 correcciones y fija de hecho 1.0.0), o actualizar sin shim (25 fallos de tests
 por una API eliminada).
 
+## ADR-047: Acciones de CI fijadas por SHA, runners explícitos y auditoría en CI
+
+**Estado:** Aceptada.
+
+La CI usa runners explícitos (`ubuntu-24.04`, `windows-2025` y `macos-15`) y
+acciones fijadas por SHA completo verificado contra las etiquetas oficiales de
+sus repositorios, con la etiqueta de versión como comentario. Las referencias se
+actualizaron a las versiones estables que usan Node 24: `actions/checkout`
+`v7.0.1`, `astral-sh/setup-uv` `v10.4.2`, `actions/upload-artifact` `v7.0.2` y
+`actions/download-artifact` `v8.0.2`. Todas las comprobaciones de `checkout`
+desactivan `persist-credentials`; `setup-uv` usa caché `auto`, que evita cachés
+en eventos sensibles; `download-artifact` v8 falla ante un digest incorrecto.
+Se añadió un job `audit` con `pip-audit==2.10.1` sobre el entorno bloqueado y la
+instalación limpia valida tanto wheel como sdist. `tests/test_ci_workflow.py`
+impide volver a referencias mutables o a `permissions` de escritura.
+
+**Alternativas descartadas:** mantener etiquetas mayores (`@v4`, `@v6`) permite
+que un cambio de la acción altere la CI sin revisión; conservar versiones con
+Node 20 deja fuera correcciones de seguridad y la protección de
+`pull_request_target`; usar `-latest` en los runners hace que el sistema
+operativo cambie sin quedar registrado en el repositorio.
+
+## ADR-048: Evitar la doble carga inicial al reanudar pantallas
+
+**Estado:** Aceptada.
+
+Textual 8 emite `ScreenResume` también en el empuje inicial de una pantalla.
+Las pantallas que cargaban en `on_mount` y en `on_screen_resume` ejecutaban dos
+cargas; la segunda podía sobrescribir el estado mostrado tras una acción del
+usuario y provocar timeouts intermitentes en tests de UI (observado en la matriz
+de Python 3.12). `ResumeReloadMixin` registra `on_screen_suspend` y solo recarga
+en `on_screen_resume` si la pantalla fue suspendida realmente: el empuje inicial
+carga una vez y volver de una pantalla hija recarga como antes. Un test de
+regresión comprueba una carga inicial y una recarga posterior.
+
+**Alternativas descartadas:** eliminar `on_mount` o `on_screen_resume`
+(perdía la carga inicial garantizada o la actualización al volver de pantallas
+hijas) y añadir esperas más largas a los tests (habría ocultado la carrera).
+
 ## Decisiones abiertas
 
 - Verificación real de Reflection con una cuenta: modelo disponible, cuotas, retención y comportamiento multi-turno.

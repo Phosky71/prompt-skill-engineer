@@ -81,6 +81,7 @@ def test_sdist_contains_sources_and_no_build_junk(tmp_path: Path) -> None:
     assert "pyproject.toml" in relative
     assert "README.md" in relative
     assert "LICENSE" in relative
+    assert ".github/workflows/ci.yml" in relative
     assert "MIT License" in (PROJECT_ROOT / "LICENSE").read_text(encoding="utf-8")
     assert not [name for name in names if _forbidden(name)]
     assert "dist/" not in relative

@@ -15,6 +15,7 @@ uv run pytest -q -n auto --cov=pse --cov-report=term-missing --cov-fail-under=95
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy src
+uv tool run pip-audit==2.10.1 --path .venv\Lib\site-packages --progress-spinner off
 ```
 
 Criterio de estabilidad: **10 ejecuciones consecutivas en Python 3.14 y 3 en
@@ -54,8 +55,10 @@ El test construye ambos artefactos con Hatchling y comprueba que estén todas la
 plantillas `.md`, `app.tcss` y `py.typed`, que `LICENSE` esté en
 `.dist-info/licenses/LICENSE` del wheel y en la raíz del sdist, que los metadatos
 declaren `License-Expression: MIT` y `License-File: LICENSE`, que no haya
-`__pycache__`, `.pyc`, bases de datos ni logs, y que la versión y el entry point
-coincidan. Inspección manual
+`__pycache__`, `.pyc`, bases de datos ni logs, que la versión y el entry point
+coincidan y que el sdist incluya el workflow de CI. `tests/test_ci_workflow.py`
+protege que las acciones sigan fijadas por SHA completo y que los runners sean
+explícitos. Inspección manual
 recomendada:
 
 ```powershell
@@ -106,17 +109,29 @@ Para desinstalar: `uv tool uninstall prompt-skill-engineer`.
 
 - matriz Linux/Windows/macOS × Python 3.11–3.14 con lock, tests, ruff, format y
   mypy; cobertura ≥95 % en Ubuntu/3.14;
+- job `audit` con `pip-audit==2.10.1` sobre el entorno bloqueado;
 - build de sdist/wheel, inspección de recursos y artefacto descargable;
-- instalación limpia del wheel en la matriz de sistemas operativos y smoke;
+- instalación limpia del wheel **y del sdist** en la matriz de sistemas
+  operativos, con versión, smoke headless y `pse doctor`;
 - job `reflection` solo por `workflow_dispatch` con `verify_provider=true` y el
   secreto `PSE_AI_API_KEY`, nunca por defecto.
 
-Acciones fijadas por etiqueta mayor (`actions/checkout@v4`,
-`astral-sh/setup-uv@v6`, `actions/upload-artifact@v4`,
-`actions/download-artifact@v4`) y `uv` fijado a `0.13.14`. Se validó localmente
-con `actionlint 1.7.12` y análisis YAML; **no se ha ejecutado en un remoto**. Solo
-Windows está probado localmente; Linux y macOS quedan pendientes de la primera
-ejecución real.
+Runners explícitos (`ubuntu-24.04` y `windows-2025` x64, `macos-15` arm64) y
+acciones fijadas por SHA completo verificado contra las etiquetas oficiales:
+
+| Acción | Versión | SHA |
+|---|---|---|
+| `actions/checkout` | `v7.0.1` | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
+| `astral-sh/setup-uv` | `v10.4.2` | `36300bab3f61b84e19f32b6bd26b7897f3c7e951` |
+| `actions/upload-artifact` | `v7.0.2` | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
+| `actions/download-artifact` | `v8.0.2` | `9000827ccba6bdab643e8b6fd33ac0654aef8333` |
+
+Todas las acciones usan Node 24; `checkout` no persiste credenciales
+(`persist-credentials: false`), `setup-uv` usa caché `auto` y `uv` está fijado a
+`0.13.14`. Se validó localmente con `actionlint 1.7.12`; **la primera ejecución
+en un remoto sigue pendiente de autorización expresa**. Solo Windows está
+probado localmente; Linux y macOS (y la instalación del sdist en la matriz)
+quedan pendientes de esa primera ejecución real.
 
 ## 6. Respaldo y restauración
 
@@ -161,17 +176,19 @@ ejecución real.
 
 - [ ] `git status` limpio y commits revisados.
 - [x] `uv lock --check` en verde.
-- [ ] Matriz local 3.11–3.14 en verde.
+- [x] Matriz local 3.11–3.14 en verde (567 tests por versión).
 - [x] Criterio de estabilidad cumplido (19 ejecuciones, 0 fallos).
-- [ ] Cobertura ≥95 %.
+- [x] Cobertura ≥95 % (96,11 %).
 - [x] ruff, format y mypy en verde.
-- [x] `tests/test_packaging.py` en verde.
+- [x] `tests/test_packaging.py` y `tests/test_ci_workflow.py` en verde.
 - [x] Wheel y sdist instalados en las cuatro versiones, smoke OK.
 - [x] `uv tool install` verificado.
-- [x] `actionlint` y YAML validados; limitaciones de CI documentadas.
+- [x] Acciones de CI fijadas por SHA, runners explícitos y workflow validado con `actionlint`; limitaciones de CI documentadas.
+- [x] Job de auditoría `pip-audit` y smoke de wheel/sdist configurados y validados localmente.
 - [x] `pse doctor` sin secretos y en modo lectura.
 - [x] Backups, rotación y restauración probados.
 - [x] Licencia MIT decidida, añadida y verificada en wheel/sdist.
+- [ ] Primera ejecución de CI en remoto (Linux/macOS) y validación de la matriz.
 - [ ] Autorización explícita para publicar o configurar remoto.
 - [ ] Tras publicar: verificar instalación desde el índice y anunciar cambios.
 

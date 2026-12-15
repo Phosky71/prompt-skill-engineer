@@ -27,6 +27,7 @@ from textual.worker import Worker
 from pse.application.prompt_generation.models import PromptWorkspace
 from pse.bootstrap import ApplicationContext
 from pse.domain.prompt import PromptProposal
+from pse.interface.screens.lifecycle import ResumeReloadMixin
 from pse.interface.screens.workspace_common import (
     diff_text,
     proposal_label,
@@ -49,7 +50,7 @@ def _workspace_status(workspace: PromptWorkspace) -> str:
     )
 
 
-class PromptWorkspaceScreen(Screen[None]):
+class PromptWorkspaceScreen(ResumeReloadMixin, Screen[None]):
     """Post-interview prompt workflow with review, proposals and export."""
 
     BINDINGS = [
@@ -117,7 +118,8 @@ class PromptWorkspaceScreen(Screen[None]):
         await self._load()
 
     async def on_screen_resume(self) -> None:
-        await self._load()
+        if self._consume_resume_reload():
+            await self._load()
 
     async def _load(self) -> None:
         try:
