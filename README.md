@@ -6,14 +6,14 @@ por proyecto. El estado vive en SQLite y los artefactos son archivos normales y
 editables. No es un servicio web, no requiere un agente externo y no necesita
 red para arrancar.
 
-- Versión **0.8.1**, esquema SQLite **8**, Python **3.11–3.14**.
+- Versión **0.8.2**, esquema SQLite **8**, Python **3.11–3.14**.
 - Siete secciones de menú funcionales, sin módulos pendientes.
 - Contenido importado o almacenado tratado siempre como **datos**: nunca se ejecuta.
 - El conocimiento solo llega a un proveedor mediante un **paquete de contexto
   previsualizado y aprobado**.
-- Repositorio remoto **privado**: <https://github.com/Phosky71/prompt-skill-engineer>.
-  Tag anotado **v0.8.1** y primera CI remota en verde (runs `49540576898` en
-  `main` y `49541230024` en el tag).
+- Repositorio remoto **privado** en Gitea; sin URL pública configurada.
+  CI en Gitea Actions con runner Linux `ubuntu-latest` (Windows y macOS sin
+  runner disponible en esta fase).
 
 ## Instalación
 
@@ -29,29 +29,29 @@ uv sync --frozen --extra dev
 ```powershell
 uv build
 uv venv .venv-pse --python 3.12
-uv pip install --python .venv-pse\Scripts\python.exe dist\prompt_skill_engineer-0.8.1-py3-none-any.whl
+uv pip install --python .venv-pse\Scripts\python.exe dist\prompt_skill_engineer-0.8.2-py3-none-any.whl
 .\.venv-pse\Scripts\pse.exe --version
 ```
 
 También puede instalarse como herramienta aislada:
 
 ```powershell
-uv tool install dist\prompt_skill_engineer-0.8.1-py3-none-any.whl
+uv tool install dist\prompt_skill_engineer-0.8.2-py3-none-any.whl
 pse --version
 pse doctor
 ```
 
-El sdist se instala igual (`uv pip install dist\prompt_skill_engineer-0.8.1.tar.gz`)
+El sdist se instala igual (`uv pip install dist\prompt_skill_engineer-0.8.2.tar.gz`)
 y compila el wheel desde el código fuente.
 
 ## Licencia
 
-PSE se distribuye bajo la licencia **MIT** (véase [`LICENSE`](https://github.com/Phosky71/prompt-skill-engineer/blob/main/LICENSE)):
+PSE se distribuye bajo la licencia **MIT** (véase [`LICENSE`](LICENSE)):
 Copyright (c) 2026 **Antonio Juan González-Conde Abril**. El paquete declara
 `License-Expression: MIT` y `License-File: LICENSE`; la licencia viaja dentro
 del wheel (`.dist-info/licenses/LICENSE`) y del sdist. Las dependencias de
 runtime y desarrollo son compatibles con MIT; el detalle está en
-[`docs/DEPENDENCIES.md`](https://github.com/Phosky71/prompt-skill-engineer/blob/main/docs/DEPENDENCIES.md).
+[`docs/DEPENDENCIES.md`](docs/DEPENDENCIES.md).
 
 ## Primer arranque
 
@@ -89,7 +89,7 @@ pse --data-dir C:\ruta\datos doctor
 
 Precedencia: constructor > entorno `PSE_*` > `.env` > `pse.toml` >
 valores por defecto. Detalle completo en
-[`docs/CONFIGURATION.md`](https://github.com/Phosky71/prompt-skill-engineer/blob/main/docs/CONFIGURATION.md).
+[`docs/CONFIGURATION.md`](docs/CONFIGURATION.md).
 
 Con `fake` todo es determinista y offline: ideal para probar la aplicación. Con
 `reflection` cada acción que consulta al modelo exige que el usuario la inicie.
@@ -159,7 +159,7 @@ de log, proveedor y esquema SQLite.
 | `Q` | Salir |
 
 Los atajos específicos de cada workspace aparecen en la barra inferior de la
-pantalla y se detallan en [`docs/USER_GUIDE.md`](https://github.com/Phosky71/prompt-skill-engineer/blob/main/docs/USER_GUIDE.md).
+pantalla y se detallan en [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md).
 
 ## Datos, logs y backups
 
@@ -203,7 +203,7 @@ restaurables; PSE avisa por `stderr` de que los artefactos no se restauran y
 recomienda ejecutar `pse doctor` después. Un esquema más nuevo que la
 aplicación se rechaza sin modificar nada y un esquema anterior se migra con su
 copia previa a migrar. Procedimiento detallado en
-[`docs/RELEASE.md`](https://github.com/Phosky71/prompt-skill-engineer/blob/main/docs/RELEASE.md#6-respaldo-y-restauraci%C3%B3n).
+[`docs/RELEASE.md`](docs/RELEASE.md).
 
 > **Privacidad de los respaldos:** contienen la base y el contenido completo de
 > los artefactos, incluidos posibles secretos embebidos en skills importadas.
@@ -267,26 +267,27 @@ uv build
 
 La suite no usa red ni credenciales. Los tests de TUI usan el pilot headless de
 Textual (rango probado `textual>=8.2.8,<9.0`). La matriz local cubre 3.11-3.14;
-la CI de GitHub Actions añade Linux, Windows y macOS con runners explícitos,
-acciones fijadas por SHA, build, auditoría de dependencias (`pip-audit`) e
-instalación limpia de wheel y sdist. La primera ejecución remota quedó en verde
-en `main` (run `49540576898`) y en el tag `v0.8.1` (run `49541230024`). El
-repositorio remoto es privado; la publicación en PyPI/GitHub Releases y el
-cambio a visibilidad pública siguen pendientes de autorización expresa.
+la CI de Gitea Actions usa un runner Linux (`ubuntu-latest`), acciones fijadas
+por SHA, build, auditoría de dependencias (`pip-audit`) e instalación limpia de
+wheel y sdist en Python 3.11-3.14. No hay runners Windows ni macOS en Gitea:
+Windows solo se prueba localmente y macOS no está verificado en esta CI. El
+repositorio remoto es privado y no tiene URL pública configurada; la publicación
+en PyPI/GitHub Releases y el cambio de visibilidad siguen pendientes de
+autorización expresa.
 
 ## Documentación
 
-- [`docs/USER_GUIDE.md`](https://github.com/Phosky71/prompt-skill-engineer/blob/main/docs/USER_GUIDE.md): recorrido detallado por los flujos.
-- [`docs/RELEASE.md`](https://github.com/Phosky71/prompt-skill-engineer/blob/main/docs/RELEASE.md): proceso de lanzamiento y checklist.
-- [`docs/ARCHITECTURE.md`](https://github.com/Phosky71/prompt-skill-engineer/blob/main/docs/ARCHITECTURE.md): capas, arranque y persistencia.
-- [`docs/QUALITY_GATES.md`](https://github.com/Phosky71/prompt-skill-engineer/blob/main/docs/QUALITY_GATES.md): puertas de calidad y matriz.
-- [`docs/PROJECT_KNOWLEDGE.md`](https://github.com/Phosky71/prompt-skill-engineer/blob/main/docs/PROJECT_KNOWLEDGE.md): conocimiento y contexto.
-- [`docs/SKILL_SUITE.md`](https://github.com/Phosky71/prompt-skill-engineer/blob/main/docs/SKILL_SUITE.md): suites y cambios coordinados.
-- [`docs/CONFIGURATION.md`](https://github.com/Phosky71/prompt-skill-engineer/blob/main/docs/CONFIGURATION.md): opciones y secretos.
-- [`docs/REFLECTION_BEAM.md`](https://github.com/Phosky71/prompt-skill-engineer/blob/main/docs/REFLECTION_BEAM.md): proveedor y verificación.
-- [`docs/DECISIONS.md`](https://github.com/Phosky71/prompt-skill-engineer/blob/main/docs/DECISIONS.md): ADRs.
-- [`docs/PENDING.md`](https://github.com/Phosky71/prompt-skill-engineer/blob/main/docs/PENDING.md): pendientes explícitos.
-- [`docs/CHANGELOG.md`](https://github.com/Phosky71/prompt-skill-engineer/blob/main/docs/CHANGELOG.md): cambios por versión.
+- [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md): recorrido detallado por los flujos.
+- [`docs/RELEASE.md`](docs/RELEASE.md): proceso de lanzamiento y checklist.
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): capas, arranque y persistencia.
+- [`docs/QUALITY_GATES.md`](docs/QUALITY_GATES.md): puertas de calidad y matriz.
+- [`docs/PROJECT_KNOWLEDGE.md`](docs/PROJECT_KNOWLEDGE.md): conocimiento y contexto.
+- [`docs/SKILL_SUITE.md`](docs/SKILL_SUITE.md): suites y cambios coordinados.
+- [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md): opciones y secretos.
+- [`docs/REFLECTION_BEAM.md`](docs/REFLECTION_BEAM.md): proveedor y verificación.
+- [`docs/DECISIONS.md`](docs/DECISIONS.md): ADRs.
+- [`docs/PENDING.md`](docs/PENDING.md): pendientes explícitos.
+- [`docs/CHANGELOG.md`](docs/CHANGELOG.md): cambios por versión.
 
 ## Principios de seguridad
 

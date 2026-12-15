@@ -225,4 +225,6 @@ uv lock
 uv lock --check
 ```
 
-La CI de GitHub Actions usa `uv sync --frozen` en la matriz Python 3.11–3.14. El workflow es solo configuración en esta entrega; no se ha ejecutado ni se ha hecho push.
+La CI activa de Gitea Actions (`.gitea/workflows/ci.yml`) usa `uv sync --frozen`
+en un runner Linux `ubuntu-latest` para Python 3.11–3.14. Windows y macOS no
+tienen runner disponible en Gitea y no se verifican en esa CI.

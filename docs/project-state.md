@@ -7,18 +7,33 @@ para ingeniería de prompts, creación de skills y composición de suites de
 skills. El estado vive en SQLite y los artefactos son archivos normales y
 editables. No es un servicio web ni depende de un agente externo para arrancar.
 
-- Repositorio: <https://github.com/Phosky71/prompt-skill-engineer> (**privado**)
-- Versión: **0.8.1** · tag anotado **v0.8.1** (commit `2554dc7`)
+- Repositorio: remoto privado en Gitea (URL interna solo en la configuración
+  local de Git; sin URL pública); el remoto GitHub anterior se conserva
+  localmente como `github-archive` sin push nuevo
+- Versión: **0.8.2** · tag anotado **v0.8.2** pendiente de creación tras la CI
+  de Gitea en verde; tag `v0.8.1` existente en `2554dc7` (historial no reescrito)
 - Licencia: **MIT** (Antonio Juan González-Conde Abril, 2026)
 - Textual: **8.2.8** (`>=8.2.8,<9.0`)
 - Esquema SQLite vigente: **8**
 - Lenguaje: Python **3.11-3.14**
 - Comando: `pse` (`src/pse/interface/app.py:main`)
-- CI remota: **en verde** en `main` (run `49540576898`) y en el tag `v0.8.1` (run `49541230024`)
+- CI remota: **Gitea Actions** (`.gitea/workflows/ci.yml`), runner Linux
+  `ubuntu-latest` (etiquetas disponibles: `ubuntu-latest` y `operia-trusted`);
+  sin runners Windows ni macOS en Gitea
 
 ## Estado actual
 
-La **Fase 9.1 — Licencia MIT, respaldos completos, cobertura y Textual** está implementada. La **Fase 10 — Preparación de lanzamiento y primera ejecución de CI remota** completó el repositorio privado, el `origin`, `main`, el tag anotado `v0.8.1` y la primera CI remota en verde (runs `49540576898` y `49541230024`), con acciones fijadas por SHA y correcciones de CI en Windows y Ubuntu. Quedan pendientes la publicación en PyPI/GitHub Releases, el cambio a visibilidad pública, la verificación real de Reflection sin clave y la decisión sobre el correo de autoría en el historial. Sobre las fases anteriores, la aplicación cubre:
+La **Fase 9.1 - Licencia MIT, respaldos completos, cobertura y Textual** está
+implementada. La **Fase 10 - Preparación de lanzamiento y primera CI remota**
+quedó completada en GitHub, pero su CI fue bloqueada por límite de gasto y el
+remoto se conserva localmente como `github-archive`. La **Fase 11 - Migración a
+Gitea y versión 0.8.2** migró el remoto activo a Gitea 1.27.3 (privado), adaptó
+la CI a `.gitea/workflows/ci.yml` con runner Linux, retiró las URLs de GitHub
+de metadatos/README y subió la versión a 0.8.2. El historial no se reescribió.
+Quedan pendientes la URL pública, la publicación en PyPI/GitHub Releases, los
+runners Windows/macOS en Gitea, la verificación real de Reflection sin clave y
+la decisión sobre el correo de autoría en el historial. Sobre las fases
+anteriores, la aplicación cubre:
 
 1. Prompt Architect: entrevista, generación, linter, revisión IA, propuestas,
    aplicación atómica y exportación.
@@ -36,27 +51,28 @@ Todas las secciones del menú principal están disponibles.
 
 ## Cambios recientes
 
-- Fase 10 (remoto completado): commits `dcc267d` (CI con acciones Node 24 fijadas por SHA, runners explícitos, job `audit` con `pip-audit==2.10.1`, instalación limpia de wheel/sdist, tests de regresión, ADR-047/048 y corrección de doble carga de pantallas), `c2d3497` (`.gitattributes` LF para Windows) y `2554dc7` (esperas deterministas a workers en el test de Knowledge UI); repositorio privado `Phosky71/prompt-skill-engineer`, `origin`, `main` y tag anotado `v0.8.1`; primera CI remota en verde en `main` (`49540576898`) y en el tag (`49541230024`). Sin publicación en PyPI/GitHub Releases ni cambio de visibilidad.
+- Fase 11 (migración a Gitea y versión 0.8.2): bundle de seguridad verificado; remoto Gitea privado configurado localmente como `origin` (sin URL interna en archivos versionados); CI movida a `.gitea/workflows/ci.yml` con runner `ubuntu-latest`, acciones fijadas por SHA, audit, build y clean-install; eliminado `.github/workflows/ci.yml`; versión 0.8.2 en `src/pse/__init__.py` y `uv.lock`; `[project.urls]` retirado y README con enlaces relativos; notas renombradas a `docs/RELEASE_NOTES_0.8.2.md`; historial no reescrito.
+- Fase 10 (remoto completado, después archivado): commits `dcc267d` (CI con acciones Node 24 fijadas por SHA, job `audit` con `pip-audit==2.10.1`, instalación limpia de wheel/sdist, tests de regresión, ADR-047/048 y corrección de doble carga de pantallas), `c2d3497` (`.gitattributes` LF para Windows) y `2554dc7` (esperas deterministas a workers en el test de Knowledge UI); remoto GitHub archivado localmente como `github-archive` por bloqueo de CI por límite de gasto; sin publicación ni cambio de visibilidad.
 - Fase 9.1 (commits locales de la sesión): licencia MIT, respaldos completos ZIP con manifiesto y restauración recuperable, compatibilidad legacy/--db-only, cobertura ≥96 %, Textual 8.2.8 y versión 0.8.1.
 - Fase 9 (commits `7f2619e`, `faf835e`, `7dddaad`, `0289e01`, `9259c72`, `ada592e`, `0306e08`): `pse doctor`, backups de base, recursos empaquetados, instalación limpia, estabilidad de tests, CI endurecida y documentación de usuario.
 - Corrección de una carrera real en Project Knowledge: recargas concurrentes dejaban el listado sin selección y Archivar/Eliminar inertes.
-- La suite pasa de 167–191 s seriales a 38–70 s con 4 workers y orden aleatorio.
+- La suite pasa de 167-191 s seriales a 38-70 s con 4 workers y orden aleatorio.
 - El conocimiento solo llega al proveedor mediante un paquete aprobado, con vista previa, hash, enmascarado y registro de envíos.
 - Proyectos y entradas usan borrado lógico; los artefactos compartidos no se eliminan.
 
 ## Validación registrada
 
-- **567 tests** pasados en Python 3.11, 3.12, 3.13 y 3.14; 0 fallos y 0 omitidos.
+- **568 tests** pasados en Python 3.11, 3.12, 3.13 y 3.14; 0 fallos y 0 omitidos.
 - Cobertura global: **96,11 %** (14241 statements, 554 missing; medida con 3.14).
 - `ruff check .`, `ruff format --check .` y `mypy src` en verde.
-- `uv lock --check` en verde (proyecto 0.8.1, Textual 8.2.8).
+- `uv lock --check` en verde (proyecto 0.8.2, Textual 8.2.8).
 - Estabilidad de Fase 10: 19 ejecuciones con orden aleatorio y 4 workers, 0 fallos (567 tests por ejecución).
-- Migraciones desde cada esquema 1–8 con integridad y claves foráneas; rechazo de esquema futuro y corrupción.
-- Wheel y sdist (con `LICENSE` en `.dist-info/licenses/LICENSE` y sdist) instalados limpiamente en 3.11–3.14, con smoke headless y `pse doctor`.
+- Migraciones desde cada esquema 1-8 con integridad y claves foráneas; rechazo de esquema futuro y corrupción.
+- Wheel y sdist (con `LICENSE` en `.dist-info/licenses/LICENSE` y sdist) instalados limpiamente en 3.11-3.14, con smoke headless y `pse doctor`; `twine check` efímero superado.
 - Respaldos completos: ida y vuelta con datos de todas las fases, 40 tests de respaldo (ida y vuelta y adversariales), volumen de 1.000 artefactos, concurrencia, zip-slip/zip bombs, esquema futuro y recuperación de interrupción.
-- `pip-audit` (2.10.1) sin vulnerabilidades conocidas; `actionlint 1.7.12` sin errores.
-- Workflow de CI con acciones fijadas por SHA, runners explícitos, job de auditoría y smoke de wheel/sdist; `tests/test_ci_workflow.py` y empaquetado en verde.
-- CI remota en repositorio privado: **verde** en `main` (run `49540576898`) y en el tag `v0.8.1` (run `49541230024`), con matriz Linux/Windows/macOS × Python 3.11-3.14 (12/12), audit, build y clean-install (12/12); `reflection` omitido por ser opt-in.
+- `pip-audit` (2.10.1) sin vulnerabilidades conocidas; `actionlint 1.7.12` sin errores sobre el workflow Gitea.
+- Workflow Gitea con acciones fijadas por SHA, runner `ubuntu-latest`, job de auditoría y smoke de wheel/sdist; `tests/test_ci_workflow.py` y empaquetado en verde.
+- CI histórica de GitHub (remoto `github-archive`, bloqueada después por límite de gasto): ejecuciones `49540576898` y `49541230024` en verde con matriz Linux/Windows/macOS; no es la CI activa.
 
 ## Trabajo activo y pendientes
 
@@ -68,19 +84,26 @@ Todas las secciones del menú principal están disponibles.
 - Catálogo, búsqueda y filtros de suites.
 - Verificación real de Reflection Beam: no hay `PSE_AI_API_KEY` ni
   `REFLECTION_API_KEY` en el entorno.
+- URL pública accesible: no configurada; `[project.urls]` vacío y README con
+  enlaces relativos hasta que exista.
 - Publicación en PyPI/GitHub Releases y cambio a visibilidad pública: sin
-  autorización; el repositorio permanece privado y sin workflow de publicación.
+  autorización; el repositorio Gitea permanece privado y sin workflow de
+  publicación.
+- Runners Windows/macOS en Gitea: no disponibles; Windows solo se prueba
+  localmente y macOS no queda verificado en la nueva CI.
 - Decisión sobre el correo de autoría `ceo@operiasystems.com` presente en el
-  historial antes de un eventual cambio a visibilidad pública; no se reescribe
-  historial publicado sin autorización expresa.
+  historial antes de un eventual cambio a visibilidad pública; no se reescribió
+  el historial.
 
 ## Problemas conocidos y deuda técnica
 
 - `apply_change_set` concentra preparación, escritura y compensación; está
   cubierto por tests de fallo, pero es el punto más delicado del dominio.
-- CI de GitHub Actions ejecutada en remoto en verde (runs `49540576898` y
-  `49541230024`); los runners explícitos pueden requerir actualización cuando
-  GitHub retire `ubuntu-24.04`, `windows-2025` o `macos-15`.
+- CI de Gitea limitada a Linux: solo existe un runner online con etiquetas
+  `ubuntu-latest` y `operia-trusted`; no hay runners Windows/macOS. La caché de
+  `setup-uv` está desactivada para evitar dependencias no verificadas.
+- El remoto GitHub anterior se conserva localmente como `github-archive` y su CI
+  quedó bloqueada por límite de gasto; no se usa ni se hace push a él.
 - Migraciones sin checksum; una migración aplicada y editada no se detecta.
 - El cifrado de respaldos y el salvamento de un estado actual ya inconsistente quedan fuera de alcance (documentados en `PENDING.md`).
 
@@ -106,25 +129,30 @@ Detalle completo en [`DECISIONS.md`](DECISIONS.md).
 
 ## Próximos pasos
 
-1. Decidir y autorizar la publicación en PyPI/GitHub Releases y el cambio de visibilidad a pública; el repositorio sigue privado.
-2. Antes de hacer público el repositorio, decidir sobre el correo de autoría `ceo@operiasystems.com` en el historial (sin reescribirlo sin autorización expresa).
-3. Verificar Reflection Beam con una cuenta real y documentar retención/cuotas.
-4. Reimportación del Markdown exportado y de suites; catálogo y filtros.
-5. Firma de binarios e instaladores nativos, solo si el producto lo requiere.
+1. Completar la CI de Gitea en verde y crear/subir el tag anotado `v0.8.2` tras esa verificación.
+2. Decidir y autorizar una URL pública, la publicación en PyPI/GitHub Releases y la visibilidad pública.
+3. Antes de hacer público el historial, decidir sobre el correo de autoría `ceo@operiasystems.com` (sin reescribirlo sin autorización expresa).
+4. Añadir runners Windows/macOS en Gitea si se desea validar esos sistemas en la CI activa (requiere configuración externa no autorizada aquí).
+5. Verificar Reflection Beam con una cuenta real y documentar retención/cuotas.
+6. Reimportación del Markdown exportado y de suites; catálogo y filtros; firma de binarios si el producto lo requiere.
 
 ## OpenCode Sessions
 
-### 2026-12-14 — Fase 8: Project Knowledge
+### 2026-12-14 - Fase 8: Project Knowledge
 
 `opencode -s ses_d9b03ded6ffeGnGHAjePiFGRYX`
 
-### 2026-12-14 — Fase 9: Endurecimiento y preparación de lanzamiento
+### 2026-12-14 - Fase 9: Endurecimiento y preparación de lanzamiento
 
 Sesión activa de OpenCode; commits locales sin push.
 
-### 2026-12-15 — Fase 10: Preparación de lanzamiento y CI remota
+### 2026-12-15 - Fase 10: Preparación de lanzamiento y CI remota
 
-`opencode -s ses_d9b03ded6ffeGnGHAjePiFGRYX` (remoto privado, tag `v0.8.1` y CI remota en verde; publicación pendiente de autorización).
+`opencode -s ses_d9b03ded6ffeGnGHAjePiFGRYX` (remoto GitHub histórico, tag `v0.8.1` y CI remota en verde; después archivado por límite de gasto).
+
+### 2026-12-15 - Fase 11: Migración a Gitea y versión 0.8.2
+
+`opencode -s ses_d9b03ded6ffeGnGHAjePiFGRYX` (CI Gitea, versión 0.8.2, sin URL pública; historial no reescrito).
 
 ## Documentación relacionada
 

@@ -2,18 +2,20 @@
 
 Todos los cambios relevantes del proyecto se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el versionado semántico.
 
-## [Unreleased]
+## [0.8.2] - 2026-12-15
 
-### Añadido (Fase 10)
+### Añadido (Fase 10 y migración a Gitea)
 
-- Preparación local de lanzamiento: CI con acciones actualizadas a versiones Node 24 y fijadas por SHA completo verificado contra las etiquetas oficiales (`actions/checkout` v7.0.1, `astral-sh/setup-uv` v10.4.2, `actions/upload-artifact` v7.0.2, `actions/download-artifact` v8.0.2).
-- Runners explícitos (`ubuntu-24.04`, `windows-2025`, `macos-15`) y `persist-credentials: false` en todos los checkouts; `setup-uv` con caché `auto`.
+- Preparación de lanzamiento: CI con acciones actualizadas a versiones Node 24 y fijadas por SHA completo verificado contra etiquetas oficiales (`actions/checkout` v7.0.1, `astral-sh/setup-uv` v10.4.2, `actions/upload-artifact` v7.0.2, `actions/download-artifact` v8.0.2).
 - Job `audit` con `pip-audit==2.10.1` sobre el entorno bloqueado.
-- Instalación limpia del wheel y del sdist en toda la matriz, con versión, smoke headless y `pse doctor`.
-- `tests/test_ci_workflow.py` para impedir referencias mutables, runners `-latest`, permisos de escritura o credenciales persistidas; el sdist incluye `.github/`.
-- Repositorio remoto privado `Phosky71/prompt-skill-engineer` creado, `origin` configurado, `main` publicado y tag anotado `v0.8.1` subido (apunta a `2554dc7`).
-- Primera CI remota en verde en `main` (run `49540576898`) y en el tag `v0.8.1` (run `49541230024`): matriz Linux/Windows/macOS × Python 3.11-3.14, cobertura, audit, build y clean-install de wheel/sdist.
-- ADR-047 y ADR-048; actualización de `docs/RELEASE.md`, `QUALITY_GATES.md`, `PENDING.md`, `ROADMAP.md` y `project-state.md`.
+- Instalación limpia del wheel y del sdist en la matriz, con versión, smoke headless y `pse doctor`.
+- `tests/test_ci_workflow.py` para impedir referencias mutables, runners no autorizados, permisos de escritura o credenciales persistidas; el sdist incluye `.gitea/workflows/ci.yml`.
+- Migración de la CI a Gitea Actions en `.gitea/workflows/ci.yml` (Gitea 1.27.3); eliminado el workflow duplicado de `.github/workflows` y retirado `.github` del sdist.
+- Runner real de Gitea `ubuntu-latest` (único runner online, con etiquetas `ubuntu-latest` y `operia-trusted`); matriz de CI reducida a Linux × Python 3.11-3.14. Windows y macOS quedan sin verificar en la nueva CI: Windows solo se prueba localmente y macOS no tiene runner disponible.
+- Workflow Gitea adaptado: `concurrency` eliminado, caché de `setup-uv` desactivada (`enable-cache: false`), `timeout-minutes` y `permissions` compatibles conservados, shells/rutas Linux únicas y job `reflection` opt-in por `workflow_dispatch`.
+- Remoto GitHub conservado localmente como `github-archive` sin push tras el bloqueo de su CI por límite de gasto; nuevo `origin` apunta al Gitea privado sin URL pública versionada. `[project.urls]` retirado y README con enlaces relativos hasta disponer de URL pública accesible.
+- Versión 0.8.2 en `src/pse/__init__.py` y `uv.lock`; notas de versión renombradas a `docs/RELEASE_NOTES_0.8.2.md`.
+- ADR-047 y ADR-048; actualización de `docs/RELEASE.md`, `QUALITY_GATES.md`, `PENDING.md`, `ROADMAP.md`, `project-state.md` y `CONFIGURATION.md`.
 
 ### Corregido (Fase 10)
 
@@ -21,12 +23,14 @@ Todos los cambios relevantes del proyecto se documentan aquí. El formato sigue 
 - CI remota en Windows: `.gitattributes` fija `* text=auto eol=lf` para evitar que los fixtures Markdown se conviertan a CRLF y rompan las comprobaciones de contenido.
 - CI remota en Ubuntu 3.11: el test de Knowledge UI sustituye pausas fijas por esperas deterministas a la finalización de workers, evitando cancelaciones intermitentes.
 
-### Pendiente (Fase 10)
+### Pendiente (Fase 10 / 0.8.2)
 
 - Publicación en PyPI y GitHub Releases: no autorizada y sin credenciales; no existe workflow de publicación.
-- Visibilidad pública del repositorio: no autorizada; el repositorio sigue privado.
+- URL pública del proyecto: no configurada; `project.urls` permanece vacío y el README usa enlaces relativos hasta que exista una URL accesible.
+- Visibilidad pública: el repositorio remoto en Gitea sigue privado; no se ha cambiado.
 - Verificación real de Reflection Beam: `PSE_AI_API_KEY` y `REFLECTION_API_KEY` ausentes.
-- Correo de autoría en el historial: los commits usan `ceo@operiasystems.com`; decidir antes de un eventual cambio a visibilidad pública, sin reescribir historial publicado.
+- Correo de autoría en el historial: los commits usan `ceo@operiasystems.com`; no se reescribió el historial y la decisión queda pendiente antes de un eventual cambio a visibilidad pública.
+- Runners Windows/macOS en Gitea: no disponibles; solo existe el runner Linux `ubuntu-latest`.
 
 ## [0.8.1] - 2026-12-15
 

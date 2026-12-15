@@ -1,9 +1,12 @@
 # Proceso de lanzamiento
 
 Este documento describe cómo construir, verificar e instalar PSE sin publicar
-nada. El repositorio remoto privado `Phosky71/prompt-skill-engineer` ya está
-configurado como `origin`, `main` está publicado y el tag anotado `v0.8.1`
-apunta a `2554dc7`. La publicación en PyPI o GitHub Releases sigue requiriendo
+nada. El repositorio remoto privado en Gitea está configurado localmente como
+`origin` y no tiene URL pública versionada; el antiguo remoto GitHub se conserva
+localmente como `github-archive`, sin push nuevo y con su CI bloqueada por límite
+de gasto. El tag anotado `v0.8.1` existe en el historial no reescrito
+(`2554dc7`); `v0.8.2` se prepara para crearse solo cuando la CI de Gitea esté en
+verde. La publicación en PyPI o GitHub Releases sigue requiriendo
 **autorización expresa del usuario**; no hay credenciales de publicación ni
 workflow de publicación configurados.
 
@@ -44,8 +47,8 @@ uv build
 
 Genera en `dist/`:
 
-- `prompt_skill_engineer-0.8.1-py3-none-any.whl`
-- `prompt_skill_engineer-0.8.1.tar.gz`
+- `prompt_skill_engineer-0.8.2-py3-none-any.whl`
+- `prompt_skill_engineer-0.8.2.tar.gz`
 
 Verificación automática de contenido:
 
@@ -64,8 +67,8 @@ explícitos. Inspección manual
 recomendada:
 
 ```powershell
-python -m zipfile -l dist\prompt_skill_engineer-0.8.1-py3-none-any.whl
-tar -tf dist\prompt_skill_engineer-0.8.1.tar.gz
+python -m zipfile -l dist\prompt_skill_engineer-0.8.2-py3-none-any.whl
+tar -tf dist\prompt_skill_engineer-0.8.2.tar.gz
 ```
 
 ## 4. Instalación limpia
@@ -91,14 +94,14 @@ Repite con el `.tar.gz` para el sdist. El smoke comprueba versión, plantillas,
 ordenado. Resultado esperado:
 
 ```text
-pse 0.8.1
-SMOKE OK version=0.8.1 python=3.11.18 schema=8 templates=6 css_chars=3569
+pse 0.8.2
+SMOKE OK version=0.8.2 python=3.11.18 schema=8 templates=6 css_chars=3569
 ```
 
 Instalación aislada recomendada:
 
 ```powershell
-uv tool install dist\prompt_skill_engineer-0.8.1-py3-none-any.whl
+uv tool install dist\prompt_skill_engineer-0.8.2-py3-none-any.whl
 pse --version
 pse doctor
 ```
@@ -107,19 +110,28 @@ Para desinstalar: `uv tool uninstall prompt-skill-engineer`.
 
 ## 5. CI
 
-`.github/workflows/ci.yml` incluye:
+`.gitea/workflows/ci.yml` es el único workflow de CI. Gitea 1.27.3 lee
+`.gitea/workflows/`; se eliminó `.github/workflows/ci.yml` para evitar un
+duplicado ejecutable y `.github` se retiró de la lista de empaquetado. El
+workflow incluye:
 
-- matriz Linux/Windows/macOS × Python 3.11–3.14 con lock, tests, ruff, format y
-  mypy; cobertura ≥95 % en Ubuntu/3.14;
+- runner real `ubuntu-latest` (etiquetas descubiertas en Gitea: `ubuntu-latest`
+  y `operia-trusted`, pertenecientes al único runner online) y matriz Python
+  3.11-3.14; cobertura ≥95 % en Python 3.14;
 - job `audit` con `pip-audit==2.10.1` sobre el entorno bloqueado;
 - build de sdist/wheel, inspección de recursos y artefacto descargable;
-- instalación limpia del wheel **y del sdist** en la matriz de sistemas
-  operativos, con versión, smoke headless y `pse doctor`;
+- instalación limpia del wheel **y del sdist** en la matriz Linux, con versión,
+  smoke headless y `pse doctor`;
 - job `reflection` solo por `workflow_dispatch` con `verify_provider=true` y el
   secreto `PSE_AI_API_KEY`, nunca por defecto.
 
-Runners explícitos (`ubuntu-24.04` y `windows-2025` x64, `macos-15` arm64) y
-acciones fijadas por SHA completo verificado contra las etiquetas oficiales:
+Gitea 1.27.3 documenta soporte para `permissions` (subconjunto compatible),
+`workflow_dispatch` y `timeout-minutes`; no soporta `jobs.<id>.environment` ni
+`runs-on` complejo. El workflow usa `runs-on: ubuntu-latest` simple, conserva
+`permissions: contents: read`, retira `concurrency` y desactiva la caché de
+`setup-uv` (`enable-cache: false`) para no depender de servicios de caché
+externos. Las acciones se mantienen fijadas por SHA completo verificado contra
+las etiquetas oficiales:
 
 | Acción | Versión | SHA |
 |---|---|---|
@@ -129,14 +141,17 @@ acciones fijadas por SHA completo verificado contra las etiquetas oficiales:
 | `actions/download-artifact` | `v8.0.2` | `9000827ccba6bdab643e8b6fd33ac0654aef8333` |
 
 Todas las acciones usan Node 24; `checkout` no persiste credenciales
-(`persist-credentials: false`), `setup-uv` usa caché `auto` y `uv` está fijado a
-`0.13.14`. El workflow se validó localmente con `actionlint 1.7.12` y se ejecutó
-en el remoto privado: la primera CI quedó en verde en `main` (run
-`49540576898`) y en el tag `v0.8.1` (run `49541230024`), cubriendo Linux, Windows
-y macOS, Python 3.11-3.14, cobertura, auditoría de dependencias, build e
-instalación limpia de wheel/sdist. El tag `v0.8.1` apunta a `2554dc7`; los
-commits de documentación posteriores avanzan `main` sin mover el tag. Solo
-Windows se ejecutó localmente; Linux y macOS se validaron en la CI remota.
+(`persist-credentials: false`), `setup-uv` usa `version` fijada y caché
+desactivada, y `uv` está fijado a `0.13.14`. Gitea descarga las acciones no
+cualificadas desde GitHub por defecto según la documentación de 1.27.3; el
+runner debe tener acceso a esa descarga. El workflow se valida localmente con
+`actionlint` y `tests/test_ci_workflow.py`.
+
+**Limitaciones por sistema operativo:** solo existe runner Linux en Gitea.
+Windows y macOS no están en la matriz; Windows se prueba localmente y macOS no
+queda verificado en esta CI. La CI histórica de GitHub (Linux/Windows/macOS)
+quedó bloqueada por límite de gasto y su remoto se conserva localmente como
+`github-archive`, sin uso actual.
 
 ## 6. Respaldo y restauración
 
@@ -179,28 +194,32 @@ Windows se ejecutó localmente; Linux y macOS se validaron en la CI remota.
 
 ## 7. Checklist de lanzamiento
 
-- [x] `git status` limpio y commits revisados.
 - [x] `uv lock --check` en verde.
-- [x] Matriz local 3.11-3.14 en verde (567 tests por versión).
-- [x] Criterio de estabilidad cumplido (19 ejecuciones, 0 fallos).
+- [x] Matriz local 3.11-3.14 en verde (568 tests por versión).
+- [x] Criterio de estabilidad histórico cumplido (19 ejecuciones, 0 fallos).
 - [x] Cobertura ≥95 % (96,11 %).
 - [x] ruff, format y mypy en verde.
 - [x] `tests/test_packaging.py` y `tests/test_ci_workflow.py` en verde.
 - [x] Wheel y sdist instalados en las cuatro versiones, smoke OK.
 - [x] `uv tool install` verificado.
-- [x] Acciones de CI fijadas por SHA, runners explícitos y workflow validado con `actionlint`.
-- [x] Repositorio remoto privado `Phosky71/prompt-skill-engineer`, `origin`, `main` y tag anotado `v0.8.1` publicados.
-- [x] Primera ejecución de CI remota en verde en `main` (`49540576898`) y en el tag `v0.8.1` (`49541230024`): matriz 12/12, audit, build y clean-install 12/12.
-- [x] Job de auditoría `pip-audit` y smoke de wheel/sdist ejecutados en la CI remota.
+- [x] Acciones de CI fijadas por SHA y workflow Gitea validado localmente con `actionlint` y test de regresión.
+- [x] CI migrada a `.gitea/workflows/ci.yml`; `.github/workflows/ci.yml` eliminado y `.github` retirado del sdist.
+- [x] Remoto Gitea privado configurado localmente como `origin`; remoto GitHub anterior conservado como `github-archive` sin push nuevo.
+- [x] Versión 0.8.2 en la única fuente y `uv.lock` regenerado; notas de versión en `docs/RELEASE_NOTES_0.8.2.md`.
+- [x] `[project.urls]` retirado y README con enlaces relativos; sin URL interna ni URL pública en archivos versionados.
+- [x] Job de auditoría `pip-audit` y smoke de wheel/sdist configurados en el workflow Gitea.
 - [x] `pse doctor` sin secretos y en modo lectura.
 - [x] Backups, rotación y restauración probados.
 - [x] Licencia MIT decidida, añadida y verificada en wheel/sdist.
+- [ ] CI de Gitea en verde en `main` y tag anotado `v0.8.2` creado tras esa verificación.
+- [ ] URL pública accesible para completar `[project.urls]` y enlaces públicos.
 - [ ] Autorización explícita para publicar en PyPI/GitHub Releases o cambiar la visibilidad a pública.
-- [ ] Tras publicar: verificar instalación desde el índice y anunciar cambios.
+- [ ] Runners Windows/macOS en Gitea para validar esos sistemas en CI (no disponibles en esta fase).
 
 ## 8. Qué no hace este proceso
 
-No publica en PyPI ni GitHub Releases, no cambia la visibilidad del repositorio,
-no firma binarios, no crea instaladores nativos, no sube artefactos a servicios
-externos y no ejecuta la verificación real de Reflection sin clave y
-consentimiento explícito.
+No publica en PyPI ni GitHub Releases, no cambia la visibilidad del repositorio
+de Gitea, no registra runners ni modifica su configuración, no firma binarios, no
+crea instaladores nativos, no escribe la URL interna de Gitea ni el hostname de
+Tailscale en archivos versionados y no ejecuta la verificación real de Reflection
+sin clave y consentimiento explícito.

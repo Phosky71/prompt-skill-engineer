@@ -1,8 +1,9 @@
-# PSE 0.8.1 — Notas de versión (borrador)
+# PSE 0.8.2 — Notas de versión (borrador)
 
-**Estado:** borrador para revisión. La versión 0.8.1 **no está publicada** en
-PyPI ni en GitHub Releases; el repositorio remoto es privado. Este documento
-resume únicamente comportamiento documentado y verificado en el repositorio.
+**Estado:** borrador para revisión. La versión 0.8.2 **no está publicada** en
+PyPI ni en GitHub Releases; el repositorio remoto privado está alojado en Gitea
+y no tiene URL pública configurada. Este documento resume únicamente
+comportamiento documentado y verificado en el repositorio.
 
 ## Qué es PSE
 
@@ -13,7 +14,7 @@ artefactos son archivos normales, legibles y portables. No es un servicio web ni
 necesita un agente externo para arrancar; con el proveedor `fake` funciona sin
 red.
 
-- **Versión:** 0.8.1
+- **Versión:** 0.8.2
 - **Esquema SQLite:** 8
 - **Lenguaje:** Python 3.11–3.14
 - **Interfaz:** Textual 8.2.8 (`>=8.2.8,<9.0`)
@@ -64,28 +65,29 @@ red.
 
 ## Instalación
 
-Mientras no se autorice la publicación en un índice, la instalación se realiza
-desde artefactos construidos localmente o desde el repositorio:
+Mientras no exista una publicación autorizada en un índice, la instalación se
+realiza desde artefactos construidos localmente o desde el repositorio privado:
 
 ```powershell
 uv build
 uv venv .venv-pse --python 3.12
-uv pip install --python .venv-pse\Scripts\python.exe dist\prompt_skill_engineer-0.8.1-py3-none-any.whl
+uv pip install --python .venv-pse\Scripts\python.exe dist\prompt_skill_engineer-0.8.2-py3-none-any.whl
 .\.venv-pse\Scripts\pse.exe --version
 .\.venv-pse\Scripts\pse.exe doctor
 ```
 
-El sdist (`dist\prompt_skill_engineer-0.8.1.tar.gz`) se instala del mismo modo.
+El sdist (`dist\prompt_skill_engineer-0.8.2.tar.gz`) se instala del mismo modo.
 También puede instalarse como herramienta aislada con
-`uv tool install dist\prompt_skill_engineer-0.8.1-py3-none-any.whl`.
+`uv tool install dist\prompt_skill_engineer-0.8.2-py3-none-any.whl`.
 En Linux/macOS se usan las rutas equivalentes del entorno virtual.
 
-Verificación de esta versión: la matriz local y la CI remota ejecutaron 567
-tests en Python 3.11–3.14 con cobertura 96,11 %; wheel y sdist se instalaron
-limpiamente en las cuatro versiones con smoke headless y `pse doctor`. La CI
-remota quedó en verde en Linux, Windows y macOS (runs `49540576898` y
-`49541230024`). Solo Windows se ejecutó localmente; Linux y macOS se validaron
-en la CI remota.
+Verificación de esta versión: la matriz local ejecutó **568 tests** en Python
+3.11–3.14 con cobertura **96,11 %**; wheel y sdist se instalaron limpiamente en
+las cuatro versiones con smoke headless y `pse doctor`. La CI se migró a Gitea
+Actions (`.gitea/workflows/ci.yml`) con runner Linux `ubuntu-latest` para Python
+3.11–3.14, auditoría de dependencias, build e instalación limpia de wheel/sdist.
+No hay runners Windows ni macOS en Gitea: Windows solo se prueba localmente y
+macOS no queda verificado en esta CI.
 
 ## Privacidad y seguridad
 
@@ -132,14 +134,16 @@ código de terceros.
   incremental ni en la nube. El cifrado está pendiente. Tampoco existe modo de
   salvamento si el estado actual ya es inconsistente: `restore` exige poder
   crear un `pre-restore` completo.
-- **Plataformas:** solo Windows se probó localmente; Linux y macOS se validaron
-  únicamente en la CI remota (runners explícitos Ubuntu 24.04, Windows 2025 y
-  macOS 15). No hay pruebas de terminal físico/terminfo real más allá del pilot
-  headless.
-- **Estado de publicación:** 0.8.1 no está publicada en PyPI ni en GitHub
-  Releases; el repositorio remoto es privado y no se ha cambiado su visibilidad.
-  La publicación y la decisión sobre el correo de autoría en el historial quedan
-  pendientes de autorización/decisión.
+- **Plataformas:** la CI de Gitea solo dispone de runner Linux (`ubuntu-latest`);
+  Windows se probó localmente y macOS no queda verificado en esta CI. No hay
+  pruebas de terminal físico/terminfo real más allá del pilot headless.
+- **Estado de publicación:** 0.8.2 no está publicada en PyPI ni en GitHub
+  Releases; el repositorio remoto es privado en Gitea y no tiene URL pública
+  configurada. La publicación, la eventual URL pública y la decisión sobre el
+  correo de autoría en el historial quedan pendientes de autorización/decisión.
+- **Metadatos:** `project.urls` se deja vacío hasta disponer de una URL pública
+  accesible; el README usa enlaces relativos para renderizar dentro del
+  repositorio.
 - **Otras limitaciones documentadas:** las migraciones no llevan checksum de
   contenido; el bloqueo de escritura es por proceso; no hay firma de binarios ni
   instaladores nativos; la reimportación del Markdown exportado y de suites

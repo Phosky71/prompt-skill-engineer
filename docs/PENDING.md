@@ -2,20 +2,23 @@
 
 ## Fases funcionales futuras
 
-Todo lo que sigue está fuera de la Fase 10 y no debe implementarse de forma anticipada. Ver `ROADMAP.md`.
+Todo lo que sigue está fuera del alcance de 0.8.2 y no debe implementarse de forma anticipada. Ver `ROADMAP.md`.
 
-- Publicación en PyPI/GitHub Releases y cambio a visibilidad pública: no autorizados.
+- Publicación en PyPI/GitHub Releases y URL/visibilidad pública: no autorizadas; no hay URL pública configurada.
 - Verificación real de Reflection: no hay clave en el entorno.
 - Importación de conocimiento desde ZIP, URL, PDF u otros binarios.
 - Embeddings, recuperación vectorial y sincronización multiusuario (fuera de alcance).
 
-## Fase 10: estado de lanzamiento y CI remota
+## Fase 10 / migración a Gitea (0.8.2)
 
-- Completado: repositorio remoto privado `Phosky71/prompt-skill-engineer`, `origin`, `main` y tag anotado `v0.8.1` (commit `2554dc7`); acciones fijadas por SHA, runners explícitos, auditoría de dependencias y smoke de wheel/sdist. Primera CI remota en verde en `main` (run `49540576898`) y en el tag `v0.8.1` (run `49541230024`).
+- Completado: repositorio remoto privado en Gitea 1.27.3 (URL interna solo en la configuración local de Git, no versionada), `origin` local apuntando a Gitea, `main` y tag `v0.8.1` (commit `2554dc7`; sin reescritura de historial). El remoto GitHub anterior se conserva localmente como `github-archive` sin push nuevo; su CI quedó bloqueada por límite de gasto y no se usa.
+- Completado: CI migrada a `.gitea/workflows/ci.yml`; runner real `ubuntu-latest` (etiquetas disponibles: `ubuntu-latest`, `operia-trusted`; único runner online), matriz Linux × Python 3.11-3.14, acciones fijadas por SHA, auditoría, build y clean-install; job `reflection` opt-in por `workflow_dispatch`.
+- Pendiente: no hay runners Windows ni macOS en Gitea; Linux es el único sistema verificado en la CI nueva. Windows se prueba localmente; macOS no queda verificado en la CI de esta fase.
+- Pendiente: `[project.urls]` vacío y README con enlaces relativos; los metadatos de proyecto solo deben completarse cuando exista una URL pública accesible.
 - Pendiente: publicación en PyPI/GitHub Releases; sin autorización, credenciales ni workflow de publicación.
-- Pendiente: cambio de visibilidad a pública; no autorizado, el repositorio sigue privado.
+- Pendiente: visibilidad pública del repositorio en Gitea; no autorizada, sigue privado.
 - Pendiente: verificación real con Reflection Beam; sin `PSE_AI_API_KEY` ni `REFLECTION_API_KEY` en el entorno.
-- Pendiente: decidir sobre el correo de autoría `ceo@operiasystems.com` presente en el historial antes de un eventual cambio a visibilidad pública; no se reescribe historial publicado sin autorización expresa.
+- Pendiente: decidir sobre el correo de autoría `ceo@operiasystems.com` presente en el historial antes de un eventual cambio a visibilidad pública; no se reescribió el historial (el parámetro de reescritura no se estableció como sí).
 
 ## Fase 9.1: pendientes de infraestructura
 
@@ -100,14 +103,15 @@ Detalle y fuentes en `REFLECTION_BEAM.md`.
 |---|---|---|
 | Hook privado `App._handle_exception`, ahora encapsulado | Podría cambiar en Textual 2.x | El contrato está aislado en `textual_compat.py`; test falla explícitamente. Revisar al actualizar. |
 | Correo de autoría en el historial | Todos los commits usan `ceo@operiasystems.com`; sería visible si el repositorio pasara a público | Decidir antes de cambiar la visibilidad; no reescribir historial publicado sin autorización expresa. |
-| Cambios de imágenes de runner | Runners fijados a `ubuntu-24.04`, `windows-2025` y `macos-15`; GitHub puede retirarlos con el tiempo | Actualizar las etiquetas y documentar el cambio antes de que caduquen. |
+| Runner Gitea único | Solo existe un runner online con etiquetas `ubuntu-latest` y `operia-trusted`; no hay runners Windows/macOS | La CI cubre solo Linux; registrar runners adicionales es configuración externa no autorizada. |
+| Metadatos sin URL pública | `[project.urls]` está vacío y el README usa enlaces relativos | Completar cuando exista una URL pública accesible. |
 | Versiones append-only, sin delete | No se puede purgar historial por API | Decisión deliberada; si se necesita, diseñar archivado/purga con auditoría. |
 | Lock de escritura solo por proceso | Dos procesos podrían competir por el mismo artefacto | SQLite/unique detectan conflictos; evaluar lock de sistema o single-instance. |
 | La integridad del archivo canónico se comprueba en get/verify/save/UI, no en cada listado | Un cambio externo no se muestra en el listado hasta abrir/verificar | Añadir estado de integridad al listado si el coste se acepta. |
 | Contenido UTF-8 en memoria | Archivos muy grandes consumen memoria | Streaming/lectura acotada en una fase posterior. |
 | Migraciones sin checksum | Una migración ya aplicada editada no se detecta | Analizar checksums/inmutabilidad estricta. |
 | Listados limitados a 200 | No cubren datasets enormes en una sola página | La UI pagina; si hace falta, cursor keyset. |
-| Distribución sin publicar | Wheel y sdist listos y probados localmente y en CI remota; falta publicación autorizada en PyPI/GitHub Releases | Publicar con autorización expresa y verificar instalación desde el índice. |
+| Distribución sin publicar | Wheel y sdist listos y probados localmente; falta URL pública y publicación autorizada en PyPI/GitHub Releases | Publicar con autorización expresa y verificar instalación desde el índice. |
 | Sin tests de terminal físico | El pilot headless no cubre ANSI/terminfo real | Smoke manual en terminales objetivo. |
 | Sin consentimiento de envío de contexto | La entrevista envía un contexto acotado al proveedor configurado | Añadir visualización del contexto exacto y confirmación explícita antes de conectar proveedores reales. |
 | Proveedor fake con guion fijo para entrevista | La demo se estanca si se alarga | Mantenerlo como herramienta de tests; la generación/revisión usan respuestas derivadas de la especificación y guiones por escenario. |
