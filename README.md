@@ -46,12 +46,12 @@ y compila el wheel desde el código fuente.
 
 ## Licencia
 
-PSE se distribuye bajo la licencia **MIT** (véase [`LICENSE`](LICENSE)):
+PSE se distribuye bajo la licencia **MIT** (véase [`LICENSE`](https://github.com/Phosky71/prompt-skill-engineer/blob/main/LICENSE)):
 Copyright (c) 2026 **Antonio Juan González-Conde Abril**. El paquete declara
 `License-Expression: MIT` y `License-File: LICENSE`; la licencia viaja dentro
 del wheel (`.dist-info/licenses/LICENSE`) y del sdist. Las dependencias de
 runtime y desarrollo son compatibles con MIT; el detalle está en
-[`docs/DEPENDENCIES.md`](docs/DEPENDENCIES.md).
+[`docs/DEPENDENCIES.md`](https://github.com/Phosky71/prompt-skill-engineer/blob/main/docs/DEPENDENCIES.md).
 
 ## Primer arranque
 
@@ -89,7 +89,7 @@ pse --data-dir C:\ruta\datos doctor
 
 Precedencia: constructor > entorno `PSE_*` > `.env` > `pse.toml` >
 valores por defecto. Detalle completo en
-[`docs/CONFIGURATION.md`](docs/CONFIGURATION.md).
+[`docs/CONFIGURATION.md`](https://github.com/Phosky71/prompt-skill-engineer/blob/main/docs/CONFIGURATION.md).
 
 Con `fake` todo es determinista y offline: ideal para probar la aplicación. Con
 `reflection` cada acción que consulta al modelo exige que el usuario la inicie.
@@ -159,7 +159,7 @@ de log, proveedor y esquema SQLite.
 | `Q` | Salir |
 
 Los atajos específicos de cada workspace aparecen en la barra inferior de la
-pantalla y se detallan en [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md).
+pantalla y se detallan en [`docs/USER_GUIDE.md`](https://github.com/Phosky71/prompt-skill-engineer/blob/main/docs/USER_GUIDE.md).
 
 ## Datos, logs y backups
 
@@ -203,7 +203,7 @@ restaurables; PSE avisa por `stderr` de que los artefactos no se restauran y
 recomienda ejecutar `pse doctor` después. Un esquema más nuevo que la
 aplicación se rechaza sin modificar nada y un esquema anterior se migra con su
 copia previa a migrar. Procedimiento detallado en
-[`docs/RELEASE.md`](docs/RELEASE.md#respaldo-y-restauración).
+[`docs/RELEASE.md`](https://github.com/Phosky71/prompt-skill-engineer/blob/main/docs/RELEASE.md#6-respaldo-y-restauraci%C3%B3n).
 
 > **Privacidad de los respaldos:** contienen la base y el contenido completo de
 > los artefactos, incluidos posibles secretos embebidos en skills importadas.
@@ -276,17 +276,17 @@ cambio a visibilidad pública siguen pendientes de autorización expresa.
 
 ## Documentación
 
-- [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md): recorrido detallado por los flujos.
-- [`docs/RELEASE.md`](docs/RELEASE.md): proceso de lanzamiento y checklist.
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): capas, arranque y persistencia.
-- [`docs/QUALITY_GATES.md`](docs/QUALITY_GATES.md): puertas de calidad y matriz.
-- [`docs/PROJECT_KNOWLEDGE.md`](docs/PROJECT_KNOWLEDGE.md): conocimiento y contexto.
-- [`docs/SKILL_SUITE.md`](docs/SKILL_SUITE.md): suites y cambios coordinados.
-- [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md): opciones y secretos.
-- [`docs/REFLECTION_BEAM.md`](docs/REFLECTION_BEAM.md): proveedor y verificación.
-- [`docs/DECISIONS.md`](docs/DECISIONS.md): ADRs.
-- [`docs/PENDING.md`](docs/PENDING.md): pendientes explícitos.
-- [`docs/CHANGELOG.md`](docs/CHANGELOG.md): cambios por versión.
+- [`docs/USER_GUIDE.md`](https://github.com/Phosky71/prompt-skill-engineer/blob/main/docs/USER_GUIDE.md): recorrido detallado por los flujos.
+- [`docs/RELEASE.md`](https://github.com/Phosky71/prompt-skill-engineer/blob/main/docs/RELEASE.md): proceso de lanzamiento y checklist.
+- [`docs/ARCHITECTURE.md`](https://github.com/Phosky71/prompt-skill-engineer/blob/main/docs/ARCHITECTURE.md): capas, arranque y persistencia.
+- [`docs/QUALITY_GATES.md`](https://github.com/Phosky71/prompt-skill-engineer/blob/main/docs/QUALITY_GATES.md): puertas de calidad y matriz.
+- [`docs/PROJECT_KNOWLEDGE.md`](https://github.com/Phosky71/prompt-skill-engineer/blob/main/docs/PROJECT_KNOWLEDGE.md): conocimiento y contexto.
+- [`docs/SKILL_SUITE.md`](https://github.com/Phosky71/prompt-skill-engineer/blob/main/docs/SKILL_SUITE.md): suites y cambios coordinados.
+- [`docs/CONFIGURATION.md`](https://github.com/Phosky71/prompt-skill-engineer/blob/main/docs/CONFIGURATION.md): opciones y secretos.
+- [`docs/REFLECTION_BEAM.md`](https://github.com/Phosky71/prompt-skill-engineer/blob/main/docs/REFLECTION_BEAM.md): proveedor y verificación.
+- [`docs/DECISIONS.md`](https://github.com/Phosky71/prompt-skill-engineer/blob/main/docs/DECISIONS.md): ADRs.
+- [`docs/PENDING.md`](https://github.com/Phosky71/prompt-skill-engineer/blob/main/docs/PENDING.md): pendientes explícitos.
+- [`docs/CHANGELOG.md`](https://github.com/Phosky71/prompt-skill-engineer/blob/main/docs/CHANGELOG.md): cambios por versión.
 
 ## Principios de seguridad
 
