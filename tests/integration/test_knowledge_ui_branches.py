@@ -42,6 +42,14 @@ async def _wait_until(pilot, predicate, timeout: float = 8.0) -> None:
     raise AssertionError("condition was not reached")
 
 
+async def _wait_error_screen(pilot, app) -> None:
+    await _wait_until(
+        pilot,
+        lambda: isinstance(app.screen, ErrorScreen) and bool(app.screen.query("#error-message")),
+    )
+    await pilot.pause(0.05)
+
+
 async def _wait_for_project_status(
     pilot, service, project_id, expected: str, timeout: float = 8.0
 ) -> None:
@@ -105,7 +113,7 @@ async def test_knowledge_management_and_workspace_error_branches(
         monkeypatch.setattr(context.knowledge_service, "create_project", failing_create)
         editor_screen.query_one("#knowledge-project-name", Input).value = "Falla"
         editor_screen.action_save()
-        await _wait_until(pilot, lambda: isinstance(app.screen, ErrorScreen))
+        await _wait_error_screen(pilot, app)
         await app.pop_screen()
         await _wait_until(pilot, lambda: isinstance(app.screen, KnowledgeProjectEditorScreen))
         monkeypatch.setattr(context.knowledge_service, "create_project", original_create)
@@ -119,7 +127,7 @@ async def test_knowledge_management_and_workspace_error_branches(
         broken_management = KnowledgeManagementScreen(context)
         app.push_screen(broken_management)
         await asyncio.wait_for(broken_management.ready.wait(), timeout=5)
-        await _wait_until(pilot, lambda: isinstance(app.screen, ErrorScreen))
+        await _wait_error_screen(pilot, app)
         monkeypatch.setattr(context.knowledge_service, "list_projects", original_list)
         await app.pop_screen()
         await _wait_until(pilot, lambda: isinstance(app.screen, KnowledgeManagementScreen))
@@ -180,7 +188,7 @@ async def test_knowledge_management_and_workspace_error_branches(
         broken_workspace = KnowledgeWorkspaceScreen(context, project.project.id)
         app.push_screen(broken_workspace)
         await asyncio.wait_for(broken_workspace.ready.wait(), timeout=5)
-        await _wait_until(pilot, lambda: isinstance(app.screen, ErrorScreen))
+        await _wait_error_screen(pilot, app)
         monkeypatch.setattr(context.knowledge_service, "project_summary", original_summary)
         await app.pop_screen()
         await pilot.pause()
@@ -264,7 +272,7 @@ async def test_knowledge_editor_history_import_policy_context_branches(
         import_screen.action_import()
         import_screen.query_one("#knowledge-import-path", Input).value = str(tmp_path / "missing")
         import_screen.action_preview()
-        await _wait_until(pilot, lambda: isinstance(app.screen, ErrorScreen))
+        await _wait_error_screen(pilot, app)
         await app.pop_screen()
         await _wait_until(pilot, lambda: isinstance(app.screen, KnowledgeImportScreen))
         await pilot.press("escape")

@@ -160,7 +160,9 @@ class KnowledgeWorkspaceScreen(Screen[None]):
     def _selected(self) -> KnowledgeEntry | None:
         index = self.query_one("#knowledge-entries", ListView).index
         if index is None or index < 0 or index >= len(self._entries):
-            return None
+            # During a reload the ListView is briefly empty; keep the first
+            # entry actionable instead of silently dropping keyboard actions.
+            return self._entries[0] if self._entries else None
         return self._entries[index]
 
     def _set_busy(self, busy: bool) -> None:

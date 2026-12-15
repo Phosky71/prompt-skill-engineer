@@ -103,7 +103,9 @@ class KnowledgeManagementScreen(Screen[None]):
     def _selected(self) -> KnowledgeProject | None:
         index = self.query_one("#pe-sessions", ListView).index
         if index is None or index < 0 or index >= len(self._projects):
-            return None
+            # During a reload the ListView is briefly empty; fall back to the
+            # first project so keyboard actions are never silently dropped.
+            return self._projects[0] if self._projects else None
         return self._projects[index]
 
     def on_list_view_selected(self, event: ListView.Selected) -> None:

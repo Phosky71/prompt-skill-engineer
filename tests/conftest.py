@@ -62,6 +62,22 @@ from pse.intelligence.providers.fake import FakeProvider
 SettingsFactory = Callable[..., Settings]
 
 
+@pytest.fixture(autouse=True, scope="session")
+def _textual_renderable_compat() -> None:
+    """Expose the removed ``renderable`` attribute on newer Textual versions.
+
+    Textual 6 renamed ``Static.renderable``/``Label.renderable`` to ``content``.
+    Existing UI tests read the rendered value through the old attribute; the
+    application itself does not use it. The alias keeps the tests readable on
+    Textual 8.x without changing runtime behaviour.
+    """
+    from textual.widgets import Label, Static
+
+    for widget_class in (Static, Label):
+        if not hasattr(widget_class, "renderable"):
+            widget_class.renderable = property(lambda self: self.content)
+
+
 @pytest.fixture(autouse=True)
 def isolated_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """Keep tests away from user environment, .env files and local config."""
