@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from uuid import UUID
 
 import pytest
-from textual.widgets import Input, TextArea
+from textual.widgets import Input, Static, TextArea
 
 from pse.domain.knowledge import (
     KnowledgeEntryState,
@@ -40,6 +40,14 @@ async def _wait_until(pilot, predicate, timeout: float = 8.0) -> None:
             return
         elapsed += 0.02
     raise AssertionError("condition was not reached")
+
+
+async def _wait_for_worker(pilot, screen, timeout: float = 8.0) -> None:
+    await _wait_until(
+        pilot,
+        lambda: screen._worker is None or screen._worker.is_finished,
+        timeout=timeout,
+    )
 
 
 async def _wait_error_screen(pilot, app) -> None:
@@ -146,7 +154,7 @@ async def test_knowledge_management_and_workspace_error_branches(
         app.push_screen(workspace)
         await asyncio.wait_for(workspace.ready.wait(), timeout=5)
         workspace.action_archive_entry()
-        await pilot.pause(0.2)
+        await _wait_for_worker(pilot, workspace)
         await context.knowledge_service.create_entry(
             project.project.id,
             stable_key="two",
@@ -155,11 +163,12 @@ async def test_knowledge_management_and_workspace_error_branches(
             confirm_state=True,
         )
         workspace.action_refresh()
-        await pilot.pause(0.3)
+        await _wait_for_worker(pilot, workspace)
+        assert [entry.stable_key for entry in workspace._entries] == ["two"]
         workspace.action_delete_entry()
         assert "otra vez" in str(workspace.query_one("#knowledge-detail").renderable)
         workspace.action_delete_entry()
-        await pilot.pause(0.3)
+        await _wait_for_worker(pilot, workspace)
         workspace.action_analyze()
         await _wait_until(
             pilot,
@@ -167,8 +176,9 @@ async def test_knowledge_management_and_workspace_error_branches(
                 "Análisis determinista" in str(workspace.query_one("#knowledge-detail").renderable)
             ),
         )
+        await _wait_for_worker(pilot, workspace)
         workspace.action_freshness()
-        await pilot.pause(0.3)
+        await _wait_for_worker(pilot, workspace)
         workspace.action_sends()
         await _wait_until(
             pilot,
@@ -176,8 +186,9 @@ async def test_knowledge_management_and_workspace_error_branches(
                 "REGISTRO DE ENVÍOS" in str(workspace.query_one("#knowledge-detail").renderable)
             ),
         )
+        await _wait_for_worker(pilot, workspace)
         workspace.action_export()
-        await pilot.pause(0.3)
+        await _wait_for_worker(pilot, workspace)
 
         original_summary = context.knowledge_service.project_summary
 
@@ -259,9 +270,15 @@ async def test_knowledge_editor_history_import_policy_context_branches(
         app.push_screen(history)
         await asyncio.wait_for(history.ready.wait(), timeout=5)
         history.action_diff()
-        await pilot.pause(0.2)
+        await _wait_until(
+            pilot,
+            lambda: bool(
+                str(history.query_one("#knowledge-history-detail", Static).renderable).strip()
+            ),
+        )
+        versions_before_revert = len(history._versions)
         history.action_revert()
-        await pilot.pause(0.3)
+        await _wait_until(pilot, lambda: len(history._versions) > versions_before_revert)
         await pilot.press("escape")
         await pilot.pause()
 
@@ -289,7 +306,6 @@ async def test_knowledge_editor_history_import_policy_context_branches(
         )
         policy.query_one("#knowledge-policy-chars", Input).value = "1000"
         policy.action_save()
-        await pilot.pause(0.5)
         await _wait_until(pilot, lambda: isinstance(app.screen, KnowledgeWorkspaceScreen))
 
         proposals = KnowledgeProposalsScreen(context, project.project.id)
