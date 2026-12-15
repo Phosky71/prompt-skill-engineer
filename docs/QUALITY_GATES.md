@@ -19,14 +19,15 @@ En Linux/macOS, sustituye `.\.venv\Scripts\python.exe` por `.venv/bin/python`.
 
 | Versión | Tests | Ruff | Format | Mypy |
 |---|---|---|---|---|
-| 3.11.18 | 502 passed | OK | OK | OK |
-| 3.12.16 | 502 passed | OK | OK | OK |
-| 3.13.18 | 502 passed | OK | OK | OK |
-| 3.14.10 | 502 passed | OK | OK | OK |
+| 3.11.18 | 564 passed | OK | OK | OK |
+| 3.12.16 | 564 passed | OK | OK | OK |
+| 3.13.18 | 564 passed | OK | OK | OK |
+| 3.14.10 | 564 passed | OK | OK | OK |
 
 Ejecución paralela con 4 workers, orden aleatorio y criterio de estabilidad de
-19 ejecuciones. Textual permitido `>=1.0,<2.0`; el mínimo y el máximo publicados
-son la misma versión, `1.0.0`, probada en toda la matriz.
+19 ejecuciones. Textual probado: `8.2.8` en toda la matriz (`>=8.2.8,<9.0`).
+La evaluación aislada de 8.2.8 frente a 1.0.0 está en `docs/DECISIONS.md`
+(ADR-046).
 
 Entornos usados: `.venv311` (creado por el usuario y preservado), `.venv312`, `.venv313`, `.venv`. Los tres últimos son entornos locales ignorados por Git.
 
@@ -34,7 +35,7 @@ Entornos usados: `.venv311` (creado por el usuario y preservado), `.venv312`, `.
 
 1. **Corrección:** tests unitarios y de integración cubren caminos esperados y de fallo. No se aceptan tests en `skip` para ocultar fallos.
 2. **Tipos y esquemas:** `mypy src` en `strict`, Pydantic validando modelos/configuración y `ruff` sin errores.
-3. **Persistencia:** migraciones desde vacío y desde cada esquema 1–8 con datos; `integrity_check` y `foreign_key_check`; repetición idempotente; rollback; rechazo de bases futuras sin modificarlas; backup previo, rotación y restauración; paginación; round-trip; reconexión.
+3. **Persistencia y respaldos:** migraciones desde vacío y desde cada esquema 1–8 con datos; `integrity_check` y `foreign_key_check`; repetición idempotente; rollback; rechazo de bases futuras sin modificarlas; respaldo completo ZIP con base, artefactos y manifiesto; detección de inconsistencia concurrente; restauración validada antes de tocar nada, respaldo `pre-restore` completo, journal de recuperación, compatibilidad legacy/`--db-only`, rotación y permisos; paginación; round-trip; reconexión.
 4. **Almacén:** ciclo crear/versionar/leer/diff/revertir; fallo simulado antes del commit sin huérfanos; publicación del canónico completada tras un fallo; integridad de snapshot y archivo canónico; journal y cuarentena; adopción de edición externa.
 5. **Entrevista:** JSON válido e inválido con reparación acotada; referencias inexistentes; intentos de degradar ítems confirmados; preguntas repetidas; inyección de instrucciones; cancelación; reanudación; cierre forzado; artefacto versionado.
 6. **Prompt:** generación con cobertura y trazabilidad; JSON malformado/campos extra; pendientes como hechos; linter determinista; revisión IA con ubicaciones inválidas; propuestas obsoletas/solapadas; aplicación atómica; exportación segura; edición manual; reconciliación; escenarios de referencia.
@@ -48,37 +49,31 @@ Entornos usados: `.venv311` (creado por el usuario y preservado), `.venv312`, `.
 14. **Trazabilidad:** decisiones en `DECISIONS.md`; pendientes en `PENDING.md`; cambios de fase en `CHANGELOG.md`.
 15. **Reproducibilidad:** `uv.lock` generado y `uv lock --check` en verde; wheel y sdist verificados; instalación limpia en 3.11–3.14 desde ambos artefactos.
 16. **Estabilidad:** 10 ejecuciones consecutivas en la versión principal y 3 en cada una de las demás, con orden aleatorio y 4 workers, 0 fallos; sin `skip`, `xfail` ni reintentos automáticos.
-17. **Seguridad de cadena de suministro:** `pip-audit` sin vulnerabilidades conocidas; reglas `S` de Ruff; permisos restrictivos; logs sin secretos ni contenido sensible.
-18. **Volumen:** 5.000 artefactos con versión, 2.000 entradas de conocimiento y una suite de 500 miembros; inserción <15 s, consultas paginadas/búsqueda <2 s y análisis de suite <2 s, con umbrales documentados en `tests/integration/test_volume.py`.
-19. **Aislamiento:** tests con directorios temporales, sin red, credenciales ni servicios reales; variables `PSE_*` y `.env` aislados.
+17. **Seguridad de cadena de suministro:** `pip-audit` sin vulnerabilidades conocidas; reglas `S` de Ruff; permisos restrictivos; logs sin secretos ni contenido sensible; `LICENSE` MIT incluido en wheel/sdist y declarado con PEP 639; archivos de respaldo validados contra zip-slip, enlaces, rutas absolutas, nombres reservados y zip bombs.
+18. **Volumen:** 5.000 artefactos con versión, 2.000 entradas de conocimiento y una suite de 500 miembros; inserción <15 s, consultas paginadas/búsqueda <2 s y análisis de suite <2 s; respaldo completo de 1.000 artefactos <30 s, con umbrales documentados en `tests/integration/test_volume.py` y `tests/integration/test_backup_artifacts.py`.
+19. **Cobertura:** umbral `--cov-fail-under=95` con margen real ≥1 punto (96,10 % en la validación final).
+20. **Aislamiento:** tests con directorios temporales, sin red, credenciales ni servicios reales; variables `PSE_*` y `.env` aislados.
 
-## Resultado registrado de Fase 9
+## Resultado registrado de Fase 9.1
 
-Fecha de validación: 2026-12-14.
+Fecha de validación: 2026-12-15.
 
-- `pytest -q -n 4` (orden aleatorio): **502 passed** (0 failed, 0 skipped) en la matriz 3.11–3.14.
-- Cobertura: **95,10 %** (`source = ["pse"]`, 13522 statements, 663 missing; medida con 3.14 y `--cov-fail-under=95`).
-- Duración: **33–67 s** con 4 workers en 3.14 (línea base serial: 167 s en 3.11 y 191 s en 3.14). Reducción aproximada del 60–80 %.
+- `pytest -q -n 4` (orden aleatorio): **564 passed** (0 failed, 0 skipped) en la matriz 3.11–3.14.
+- Cobertura: **96,10 %** (`source = ["pse"]`, 14212 statements, 554 missing; medida con 3.14 y `--cov-fail-under=95`, margen +1,10 puntos).
 - Estabilidad: **19 ejecuciones** (10 en 3.14 y 3 en cada una de 3.11, 3.12 y 3.13), 0 fallos, con orden aleatorio y `-n 4`.
-- `ruff check .`: **All checks passed**; `ruff format --check .`: **288 files already formatted**.
-- `mypy src`: **Success: no issues found in 163 source files**.
-- `uv lock --check`: **verde** (proyecto 0.8.0).
-- Migraciones 1–8 probadas con datos, integridad, claves foráneas y backup/restauración; rechazo de esquema 9 y de archivo corrupto.
-- Wheel y sdist construidos; recursos `.md`/`.tcss` presentes; sin cachés, bases, logs ni secretos.
-- Instalación limpia desde wheel y sdist en 3.11, 3.12, 3.13 y 3.14, fuera del repositorio, con `pse --version` y smoke headless (plantillas, estilos, esquema 8).
-- `pip-audit` (2.10.1) sobre el entorno: **sin vulnerabilidades conocidas** tras actualizar pytest a 9.2.
-- `actionlint 1.7.12` sobre el workflow: **sin errores**.
-- `pse doctor`: solo lectura real (sin crear `-wal`/`-shm` en bases limpias), sin secretos; reparación y verificación de proveedor opt-in con confirmación.
-- Volumen: 5.000 artefactos/versiones, 2.000 entradas y suite de 500 miembros por debajo de los umbrales (test completo <1 s local).
-- Textual 1.0.0 en toda la matriz (mínimo y máximo publicados del rango).
+- Duración: **38–70 s** con 4 workers en 3.14 (línea base serial de Fase 9: 167–191 s).
+- `ruff check .`: **All checks passed**; `ruff format --check .`: **294 files already formatted**; `mypy src`: **Success** (163 source files).
+- `uv lock --check`: **verde** (proyecto 0.8.1, Textual 8.2.8).
+- Licencia MIT: `LICENSE` en `.dist-info/licenses/LICENSE` del wheel y raíz del sdist; `License-Expression: MIT` y `License-File: LICENSE` en metadatos; test de empaquetado en verde.
+- Respaldos completos: ida y vuelta con proyectos, sesiones, artefactos versionados, suites, conocimiento y paquetes; 27 tests adversariales/extra; restauración desde esquema 7 con migración; volumen de 1.000 artefactos.
+- Migraciones 1–8, integridad, claves foráneas, esquema futuro y corrupción probados.
+- Wheel y sdist instalados limpiamente en 3.11–3.14, con `pse --version`, smoke headless (plantillas, estilos, esquema 8) y `pse doctor`.
+- `pip-audit` (2.10.1): **sin vulnerabilidades conocidas**. `actionlint 1.7.12`: **sin errores**.
+- Textual 8.2.8 en toda la matriz; evaluación aislada 1.0.0 vs 8.2.8 documentada en ADR-046.
 - Verificación real de Reflection Beam: **no realizada** por ausencia de `PSE_AI_API_KEY`/`REFLECTION_API_KEY`; comando listo y probado con dobles.
 - CI: workflow endurecido y validado localmente; **no ejecutado en remoto**; Linux/macOS sin probar localmente.
-- Licencia: **ausente**; decisión pendiente del usuario, no se ha inventado ninguna.
 
 Los porcentajes y conteos deben actualizarse cuando cambie la suite.
-
-
-
 
 ## Supuestos de plataforma
 

@@ -117,18 +117,35 @@ Tests cubren base vacía, repetición idempotente, rollback, huecos, esquema fut
 ## Mantenimiento y empaquetado
 
 `infrastructure/backups.py` usa la API online de SQLite para crear copias
-consistentes, las verifica con `integrity_check` y aplica rotación. La copia
-previa a migración se crea en un hilo para no bloquear el event loop; si falla,
-la migración no comienza.
+consistentes. Por defecto crea un ZIP portable con la base, los archivos
+actuales y snapshots de artefactos referenciados por la instantánea y un
+manifiesto con versión de formato/app/esquema, fecha, tamaños, SHA-256 y hashes
+registrados. La consistencia se comprueba archivo a archivo contra la base; si
+una escritura concurrente los separa, se reintenta de forma acotada y se falla
+sin publicar el respaldo. Los respaldos `--db-only` y los previos a migración
+son solo de base de datos (las migraciones no modifican archivos) y usan el
+formato `.sqlite3` heredado.
+
+La restauración valida manifiesto, rutas, límites, hashes, integridad SQLite y
+coherencia base/artefactos antes de tocar nada; rechaza esquemas futuros; crea
+un `pre-restore` completo; sustituye con journal de recuperación
+(`.restore-journal.json`) que el arranque revierte si el proceso muere a mitad;
+migra esquemas anteriores con su copia previa y reconcilia `ArtifactStore`. Los
+ZIP se validan contra zip-slip, rutas absolutas, `..`, enlaces simbólicos,
+nombres reservados de Windows, entradas inesperadas y límites de tamaño/número
+de entradas.
 
 `infrastructure/doctor.py` abre la base con `mode=ro`, `query_only=ON` e `immutable=1` cuando no hay WAL pendiente, de modo que no crea `-wal`/`-shm`; comprueba
 integridad, claves foráneas, artefactos frente a sus hashes, journals pendientes,
-FTS5, proveedor, credenciales presentes (sin valor), logs, backups y tamaño de
+FTS5, proveedor, credenciales presentes (sin valor), logs, último backup (fecha,
+tipo completo/parcial y rotación), journal de restauración pendiente y tamaño de
 datos. `--repair` es la única acción de escritura y exige confirmación.
 
 El paquete se construye con Hatchling. La versión se lee de
-`src/pse/__init__.py`; las plantillas y `app.tcss` viajan dentro del wheel y se
-cargan con `importlib.resources`. `tests/test_packaging.py` construye wheel y
+`src/pse/__init__.py`; las plantillas, `app.tcss` y `py.typed` viajan dentro del
+wheel y se cargan con `importlib.resources`. La licencia MIT se declara con
+PEP 639 (`license`/`license-files`) y viaja en `.dist-info/licenses/LICENSE` y
+en el sdist. `tests/test_packaging.py` construye wheel y
 sdist y verifica recursos, versión, entry point y ausencia de basura. La
 instalación limpia se prueba fuera del repositorio en Python 3.11–3.14 desde
 ambos artefactos con `scripts/smoke_installation.py`.

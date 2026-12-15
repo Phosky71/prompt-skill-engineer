@@ -10,7 +10,7 @@ Se construye una TUI local, no un servicio web alojado. El flujo es personal y c
 
 **Estado:** Aceptada.
 
-Textual permite pantallas, widgets, navegación y workflows interactivos con una experiencia de terminal rica. Se fija `textual>=1.0,<2.0`; la versión validada es 1.0.0.
+Textual permite pantallas, widgets, navegación y workflows interactivos con una experiencia de terminal rica. Se fijó inicialmente `textual>=1.0,<2.0` con 1.0.0; tras la evaluación de la Fase 9.1 el rango vigente es `textual>=8.2.8,<9.0` (ADR-046).
 
 ## ADR-003: Python 3.11 o superior
 
@@ -345,6 +345,9 @@ reemplaza la base solo con la aplicación detenida.
 
 **Alternativa descartada:** copiar `pse.sqlite3` con el sistema de archivos.
 Puede capturar un estado a medias entre la base y el WAL y no es verificable.
+Desde la Fase 9.1 (ADR-045) el respaldo manual completo añade artefactos y
+manifiesto; este backup de base se conserva para `--db-only` y para el paso
+previo a migrar, que no toca archivos.
 
 ## ADR-041: Versión única y recursos empaquetados con Hatchling
 
@@ -387,6 +390,64 @@ valor. La verificación real del proveedor es otro flag opt-in
 **Alternativa descartada:** un `doctor` que "arregle todo" al arrancar. Mezcla
 diagnóstico y escritura, y hace imposible distinguir un fallo de una reparación.
 
+## ADR-044: Licencia MIT
+
+**Estado:** Aceptada por el usuario.
+
+El proyecto se distribuye bajo MIT con titular **Antonio Juan González-Conde
+Abril** y año 2026. `pyproject.toml` declara `license = "MIT"` y
+`license-files = ["LICENSE"]` (PEP 639, soportado por Hatchling 1.33.0); no se
+añade clasificador `License ::` para no mezclarlo con la expresión SPDX. El
+titular puede cambiarse editando `LICENSE` y el copyright si el usuario lo
+decide.
+
+**Alternativa descartada:** dejar la licencia sin declarar o usar la forma
+clásica `{ file = "LICENSE" }`. La expresión SPDX es la forma vigente y
+Hatchling 1.33.0 la emite como `License-Expression` y `License-File`.
+
+## ADR-045: Respaldo completo en ZIP con manifiesto y restauración recuperable
+
+**Estado:** Aceptada.
+
+`pse backup` crea por defecto un único `.zip` portable con la instantánea online
+de SQLite, los archivos de artefactos referenciados por esa instantánea y
+`manifest.json` (formato, versión de app/esquema, fecha, tamaños, SHA-256 y
+hashes registrados). La consistencia se comprueba comparando cada archivo con la
+fila de la base; si una escritura concurrente los separa, se reintenta de forma
+acotada y se falla sin producir un respaldo falso. Los journals transitorios no
+se incluyen: el respaldo representa un punto de commit consistente y la
+reconciliación se ejecuta tras restaurar.
+
+La restauración valida formato, rutas, límites, hashes, integridad SQLite y
+coherencia base/artefactos antes de tocar nada; crea un `pre-restore` completo,
+sustituye con journal de recuperación y revierte al arrancar si se interrumpe.
+Los respaldos antiguos `.sqlite3` y `--db-only` son parciales y se restauran con
+aviso. Los respaldos previos a migración siguen siendo solo de base de datos
+porque las migraciones no modifican archivos; se prueba explícitamente.
+
+**Alternativas descartadas:** copiar el directorio `artifacts/` por separado
+(no atómico ni autocontenido), un tar sin manifiesto (sin contraste de hashes ni
+detección de inconsistencias) y cifrar los respaldos en esta fase (fuera de
+alcance; queda documentado como pendiente de privacidad).
+
+## ADR-046: Actualización de Textual a 8.2.8 con shim de tests
+
+**Estado:** Aceptada tras evaluación aislada.
+
+Se evaluó `textual==8.2.8` (última estable, 2026-06-30) en entornos desechables
+con Python 3.11–3.14: 492 tests pasaban y 25 fallaban únicamente porque los
+tests leían `Static.renderable`/`Label.renderable`, eliminado en Textual 6 a
+favor de `.content`. El hook privado `App._handle_exception` conserva la firma
+`(self, error)` y el contrato pasa. Con un fixture de sesión en
+`tests/conftest.py` que expone el alias solo en tests, la suite pasa íntegra en
+las cuatro versiones y el código de la aplicación no cambia. Se sube el rango a
+`textual>=8.2.8,<9.0`; el mínimo anterior (1.0.0, 2024) queda fuera del rango
+probado con el lock actual.
+
+**Alternativas descartadas:** mantener `>=1.0,<2.0` (deja de recibir
+correcciones y fija de hecho 1.0.0), o actualizar sin shim (25 fallos de tests
+por una API eliminada).
+
 ## Decisiones abiertas
 
 - Verificación real de Reflection con una cuenta: modelo disponible, cuotas, retención y comportamiento multi-turno.
@@ -394,7 +455,6 @@ diagnóstico y escritura, y hace imposible distinguir un fallo de una reparació
 - Perfiles de formato de skills y compatibilidad de importación.
 - Edición manual de la especificación/prompt desde la UI y confirmación ítem a ítem.
 - Integración Git, snapshots y comparación de versiones.
-- Licencia del proyecto y condiciones de distribución.
 - Publicación en PyPI/GitHub y configuración del remoto.
 - Política de consentimiento y retención de datos en proveedores.
 - Checksums de migraciones y coordinación entre múltiples procesos.

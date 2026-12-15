@@ -8,14 +8,16 @@ skills. El estado vive en SQLite y los artefactos son archivos normales y
 editables. No es un servicio web ni depende de un agente externo para arrancar.
 
 - Repositorio: directorio local del proyecto
-- Versión: **0.8.0**
+- Versión: **0.8.1**
+- Licencia: **MIT** (Antonio Juan González-Conde Abril, 2026)
+- Textual: **8.2.8** (`>=8.2.8,<9.0`)
 - Esquema SQLite vigente: **8**
 - Lenguaje: Python **3.11–3.14**
 - Comando: `pse` (`src/pse/interface/app.py:main`)
 
 ## Estado actual
 
-La **Fase 9 — Endurecimiento y preparación de lanzamiento** está implementada. Sobre las fases anteriores, la aplicación cubre:
+La **Fase 9.1 — Licencia MIT, respaldos completos, cobertura y Textual** está implementada. Sobre las fases anteriores, la aplicación cubre:
 
 1. Prompt Architect: entrevista, generación, linter, revisión IA, propuestas,
    aplicación atómica y exportación.
@@ -33,21 +35,23 @@ Todas las secciones del menú principal están disponibles.
 
 ## Cambios recientes
 
-- Fase 9 (commits `7f2619e`, `faf835e`, `7dddaad`, `0289e01`, `9259c72`, `ada592e`, `0306e08`): backups consistentes, `pse doctor`, `pse backup`/`restore`, recursos empaquetados, instalación limpia, estabilidad de tests, CI endurecida y documentación de usuario.
+- Fase 9.1 (commits locales de la sesión): licencia MIT, respaldos completos ZIP con manifiesto y restauración recuperable, compatibilidad legacy/--db-only, cobertura ≥96 %, Textual 8.2.8 y versión 0.8.1.
+- Fase 9 (commits `7f2619e`, `faf835e`, `7dddaad`, `0289e01`, `9259c72`, `ada592e`, `0306e08`): `pse doctor`, backups de base, recursos empaquetados, instalación limpia, estabilidad de tests, CI endurecida y documentación de usuario.
 - Corrección de una carrera real en Project Knowledge: recargas concurrentes dejaban el listado sin selección y Archivar/Eliminar inertes.
-- La suite pasa de 167–191 s seriales a 33–67 s con 4 workers y orden aleatorio.
+- La suite pasa de 167–191 s seriales a 38–70 s con 4 workers y orden aleatorio.
 - El conocimiento solo llega al proveedor mediante un paquete aprobado, con vista previa, hash, enmascarado y registro de envíos.
 - Proyectos y entradas usan borrado lógico; los artefactos compartidos no se eliminan.
 
 ## Validación registrada
 
-- **502 tests** pasados en Python 3.11, 3.12, 3.13 y 3.14; 0 fallos y 0 omitidos.
-- Cobertura global: **95,10 %** (13522 statements, 663 missing; medida con 3.14).
+- **564 tests** pasados en Python 3.11, 3.12, 3.13 y 3.14; 0 fallos y 0 omitidos.
+- Cobertura global: **96,10 %** (14212 statements, 554 missing; medida con 3.14).
 - `ruff check .`, `ruff format --check .` y `mypy src` en verde.
-- `uv lock --check` en verde (proyecto 0.8.0).
-- Estabilidad: 19 ejecuciones con orden aleatorio y 4 workers, 0 fallos.
+- `uv lock --check` en verde (proyecto 0.8.1, Textual 8.2.8).
+- Estabilidad de Fase 9.1: 19 ejecuciones con orden aleatorio y 4 workers, 0 fallos.
 - Migraciones desde cada esquema 1–8 con integridad y claves foráneas; rechazo de esquema futuro y corrupción.
-- Wheel y sdist instalados limpiamente en 3.11–3.14, con smoke headless y `pse doctor`.
+- Wheel y sdist (con `LICENSE` en `.dist-info/licenses/LICENSE` y sdist) instalados limpiamente en 3.11–3.14, con smoke headless y `pse doctor`.
+- Respaldos completos: ida y vuelta con datos de todas las fases, 40 tests de respaldo (ida y vuelta y adversariales), volumen de 1.000 artefactos, concurrencia, zip-slip/zip bombs, esquema futuro y recuperación de interrupción.
 - `pip-audit` sin vulnerabilidades conocidas; `actionlint` sin errores.
 
 ## Trabajo activo y pendientes
@@ -68,7 +72,7 @@ Todas las secciones del menú principal están disponibles.
 - CI de GitHub Actions endurecida y validada con `actionlint`, pero no ejecutada
   en remoto; Linux/macOS no se han probado localmente.
 - Migraciones sin checksum; una migración aplicada y editada no se detecta.
-- La licencia del proyecto no existe; es una decisión pendiente del usuario.
+- El cifrado de respaldos y el salvamento de un estado actual ya inconsistente quedan fuera de alcance (documentados en `PENDING.md`).
 
 ## Decisiones recientes
 
@@ -82,13 +86,16 @@ Todas las secciones del menú principal están disponibles.
 - **ADR-041:** versión única y recursos empaquetados con Hatchling.
 - **ADR-042:** estabilidad por causa raíz, orden aleatorio y paralelización.
 - **ADR-043:** diagnóstico de solo lectura y reparación explícita.
+- **ADR-044:** licencia MIT.
+- **ADR-045:** respaldo completo ZIP con manifiesto y restauración recuperable.
+- **ADR-046:** actualización a Textual 8.2.8 con shim de tests.
 
 Detalle completo en [`DECISIONS.md`](DECISIONS.md).
 
 ## Próximos pasos
 
-1. Decidir la licencia y publicar con autorización expresa.
-2. Ejecutar la CI en un remoto autorizado y validar Linux/macOS.
+1. Publicar con autorización expresa (la licencia MIT ya está decidida).
+2. Ejecutar la CI en un remoto autorizado y validar Linux/macOS; fijar acciones por SHA.
 3. Verificar Reflection Beam con una cuenta real y documentar retención/cuotas.
 4. Reimportación del Markdown exportado y de suites; catálogo y filtros.
 5. Firma de binarios e instaladores nativos, solo si el producto lo requiere.

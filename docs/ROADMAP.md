@@ -12,7 +12,7 @@ El contrato de ejecución denomina **Fase 1 — cimentación técnica** a la bas
 - **Fase 6 del contrato** = "Phase 4 - Import and Skill Optimizer". **Completada.**
 - **Fase 7 del contrato** = "Phase 5 - Skill Suite Architect". **Completada.**
 - **Fase 8 del contrato** = "Phase 6 - Knowledge and lifecycle". **Completada en su alcance de conocimiento por proyecto.**
-- **Fases posteriores** = empaquetado, CI remota y verificación real de proveedores. **Pendientes.**
+- **Fase 9 y 9.1 del contrato** = endurecimiento, empaquetado, respaldos completos, licencia MIT y actualización de Textual. **Completadas** (CI remota y verificación real de proveedores siguen pendientes de autorización/clave).
 
 ## Phase 0 — Repository foundation — COMPLETADA
 
@@ -153,6 +153,27 @@ Criterios de aceptación verificados en `docs/QUALITY_GATES.md` y en el informe 
 - [ ] Base de conocimiento por proyecto.
 - [ ] Trazabilidad entre artefactos.
 - [ ] Integración Git, snapshots y comparaciones avanzadas.
+
+## Fase 9 - Endurecimiento y preparación de lanzamiento - COMPLETADA
+
+- [x] Estabilidad de la suite: orden aleatorio, paralelización y corrección de carreras.
+- [x] Recursos empaquetados, versión única, wheel/sdist e instalación limpia 3.11–3.14.
+- [x] Migraciones desde los esquemas 1–8 con integridad, rechazo de bases futuras y backups.
+- [x] `pse doctor` de solo lectura, `pse backup` y `pse restore`.
+- [x] Seguridad: reglas `S`, auditoría de dependencias, permisos, logs y arquitectura.
+- [x] CI endurecida con matriz de SO, build, instalación limpia y job opt-in de Reflection.
+- [x] README de usuario, guía de usuario, proceso de lanzamiento y ADRs.
+
+## Fase 9.1 - Licencia MIT, respaldos completos, cobertura y Textual - COMPLETADA
+
+- [x] Licencia MIT con titular y año, declarada con PEP 639 y verificada en wheel/sdist.
+- [x] Respaldo completo ZIP con base, artefactos y manifiesto; detección de inconsistencia concurrente y rotación.
+- [x] Restauración validada antes de tocar nada, `pre-restore` completo, journal de recuperación, reconciliación y migración de esquemas anteriores.
+- [x] Compatibilidad con respaldos `.sqlite3`/`--db-only` con avisos; `doctor` informa tipo y fecha del último respaldo.
+- [x] Cobertura 96,10 % (margen +1,10 sobre el umbral de 95 %), tests adversariales de respaldo y volumen.
+- [x] Evaluación aislada de Textual 8.2.8 en 3.11–3.14 y actualización de rango con shim de tests.
+- [x] Versión 0.8.1, documentación y `uv.lock` coherentes.
+- [ ] Publicación, remoto y ejecución real de la CI: decisión del usuario.
 
 ## Política
 

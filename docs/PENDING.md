@@ -2,13 +2,20 @@
 
 ## Fases funcionales futuras
 
-Todo lo que sigue está fuera de la Fase 9 y no debe implementarse de forma anticipada. Ver `ROADMAP.md`.
+Todo lo que sigue está fuera de la Fase 9.1 y no debe implementarse de forma anticipada. Ver `ROADMAP.md`.
 
-- Licencia del proyecto: no existe archivo `LICENSE`; es una decisión del usuario.
 - Publicación en PyPI/GitHub, remoto y ejecución real de la CI.
 - Verificación real de Reflection: no hay clave en el entorno.
 - Importación de conocimiento desde ZIP, URL, PDF u otros binarios.
 - Embeddings, recuperación vectorial y sincronización multiusuario (fuera de alcance).
+
+## Fase 9.1: pendientes de infraestructura
+
+- Cifrado de respaldos y respaldo incremental/en la nube: fuera de alcance; los ZIP completos contienen artefactos y posibles secretos y no están cifrados.
+- Sustitución de la copia de seguridad previa cuando el estado actual ya es inconsistente: `restore` exige poder crear un `pre-restore` completo y aborta si no; no hay modo de salvamento de estado roto.
+- Fijar las acciones de CI por SHA cuando exista remoto y puedan verificarse desde fuentes oficiales.
+- El shim de tests para `Static.renderable`/`Label.renderable` mantiene compatibilidad con Textual 8.2.8; puede eliminarse migrando las aserciones de UI a `.content`.
+- Las migraciones previas a la Fase 9.1 no se modifican; no se añadió migración nueva.
 
 ## Fase 9: pendientes de infraestructura
 

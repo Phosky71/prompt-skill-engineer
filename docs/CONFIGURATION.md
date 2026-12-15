@@ -183,7 +183,7 @@ El cierre por suficiencia lo decide la aplicación con cobertura de dimensiones 
 
 Los valores `PSE_KNOWLEDGE_*` limitan entradas, importación, búsqueda y paquetes de contexto. `PSE_KNOWLEDGE_USE_FTS` activa FTS5 cuando SQLite lo soporta; si no, se usa la tabla normal con el mismo contrato. El presupuesto y la política por proyecto se guardan como datos y se pueden ajustar desde la UI. Detalle en [`PROJECT_KNOWLEDGE.md`](PROJECT_KNOWLEDGE.md).
 
-`PSE_BACKUP_BEFORE_MIGRATION` y `PSE_BACKUP_KEEP` controlan las copias consistentes en `data_dir/backups`. Un backup previo a migración se crea solo si la base ya tenía esquema anterior y datos; un fallo de backup impide migrar. Detalle y restauración en [`RELEASE.md`](RELEASE.md#respaldo-y-restauración).
+`PSE_BACKUP_BEFORE_MIGRATION` y `PSE_BACKUP_KEEP` controlan las copias consistentes en `data_dir/backups`. `pse backup` crea por defecto un ZIP completo (base + artefactos + manifiesto); `pse backup --db-only` y el backup previo a migración son parciales de base de datos. Un backup previo a migración se crea solo si la base ya tenía esquema anterior y datos; un fallo de backup impide migrar. Los respaldos no están cifrados y contienen artefactos completos. Detalle y restauración en [`RELEASE.md`](RELEASE.md#respaldo-y-restauración).
 
 ## Secretos y privacidad
 

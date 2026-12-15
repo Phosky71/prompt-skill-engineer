@@ -6,7 +6,7 @@ por proyecto. El estado vive en SQLite y los artefactos son archivos normales y
 editables. No es un servicio web, no requiere un agente externo y no necesita
 red para arrancar.
 
-- Versión **0.8.0**, esquema SQLite **8**, Python **3.11–3.14**.
+- Versión **0.8.1**, esquema SQLite **8**, Python **3.11–3.14**.
 - Siete secciones de menú funcionales, sin módulos pendientes.
 - Contenido importado o almacenado tratado siempre como **datos**: nunca se ejecuta.
 - El conocimiento solo llega a un proveedor mediante un **paquete de contexto
@@ -26,24 +26,29 @@ uv sync --frozen --extra dev
 ```powershell
 uv build
 uv venv .venv-pse --python 3.12
-uv pip install --python .venv-pse\Scripts\python.exe dist\prompt_skill_engineer-0.8.0-py3-none-any.whl
+uv pip install --python .venv-pse\Scripts\python.exe dist\prompt_skill_engineer-0.8.1-py3-none-any.whl
 .\.venv-pse\Scripts\pse.exe --version
 ```
 
 También puede instalarse como herramienta aislada:
 
 ```powershell
-uv tool install dist\prompt_skill_engineer-0.8.0-py3-none-any.whl
+uv tool install dist\prompt_skill_engineer-0.8.1-py3-none-any.whl
 pse --version
 pse doctor
 ```
 
-El sdist se instala igual (`uv pip install dist\prompt_skill_engineer-0.8.0.tar.gz`)
+El sdist se instala igual (`uv pip install dist\prompt_skill_engineer-0.8.1.tar.gz`)
 y compila el wheel desde el código fuente.
 
-> **Licencia:** el repositorio todavía no incluye un archivo de licencia. Es una
-> decisión de producto pendiente del usuario; no se ha elegido ni inventado
-> ninguna. Hasta que exista, no distribuyas el paquete fuera del equipo.
+## Licencia
+
+PSE se distribuye bajo la licencia **MIT** (véase [`LICENSE`](LICENSE)):
+Copyright (c) 2026 **Antonio Juan González-Conde Abril**. El paquete declara
+`License-Expression: MIT` y `License-File: LICENSE`; la licencia viaja dentro
+del wheel (`.dist-info/licenses/LICENSE`) y del sdist. Las dependencias de
+runtime y desarrollo son compatibles con MIT; el detalle está en
+[`docs/DEPENDENCIES.md`](docs/DEPENDENCIES.md).
 
 ## Primer arranque
 
@@ -164,23 +169,44 @@ pantalla y se detallan en [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md).
 └── backups/             # copias consistentes antes de migrar/restaurar
 ```
 
-Crear una copia verificada:
+Crear una copia verificada **completa** (base de datos + artefactos + manifiesto
+con hashes):
 
 ```powershell
 pse backup
 ```
 
-Restaurar (detén antes cualquier instancia de PSE; se crea una copia de
-seguridad del estado actual):
+El resultado es un único archivo portable `backups/pse-<fecha>-manual.zip` con
+`database/pse.sqlite3`, los archivos referenciados por la base bajo
+`artifacts/` y `manifest.json`. Si la base y los artefactos no coinciden en el
+momento de la copia (por ejemplo, por una escritura concurrente), el comando
+reintenta de forma acotada y falla sin producir un respaldo falso.
+
+Modo parcial explícito (solo base de datos, sin artefactos):
 
 ```powershell
-pse restore <ruta>\pse-...sqlite3
+pse backup --db-only
 ```
 
-Para respaldar también los artefactos, copia el directorio `artifacts/` completo
-junto con la base de datos. La restauración de solo la base de datos recupera
-metadatos y versiones, pero no los archivos si se han perdido. Procedimiento
-detallado en [`docs/RELEASE.md`](docs/RELEASE.md#respaldo-y-restauración).
+Restaurar (detén antes cualquier instancia de PSE; se valida todo antes de
+tocar nada y se crea una copia de seguridad completa del estado actual):
+
+```powershell
+pse restore <ruta>\pse-...zip
+```
+
+Los respaldos antiguos `.sqlite3` (solo base de datos) siguen siendo
+restaurables; PSE avisa por `stderr` de que los artefactos no se restauran y
+recomienda ejecutar `pse doctor` después. Un esquema más nuevo que la
+aplicación se rechaza sin modificar nada y un esquema anterior se migra con su
+copia previa a migrar. Procedimiento detallado en
+[`docs/RELEASE.md`](docs/RELEASE.md#respaldo-y-restauración).
+
+> **Privacidad de los respaldos:** contienen la base y el contenido completo de
+> los artefactos, incluidos posibles secretos embebidos en skills importadas.
+> No están cifrados; guárdalos con permisos restrictivos (PSE crea 0700/0600 en
+> POSIX) y fuera de ubicaciones compartidas. El cifrado está registrado como
+> pendiente, no implementado.
 
 ## Diagnóstico y reparación
 
@@ -193,8 +219,9 @@ pse doctor --repair             # pide confirmación antes de reconciliar
 `doctor` informa versión de aplicación/Python/esquema, rutas, integridad SQLite,
 claves foráneas, integridad de artefactos frente a sus hashes, journals
 pendientes, FTS5, proveedor configurado y presencia de credenciales **sin
-mostrar su valor**, backups y tamaño de datos. No crea directorios ni modifica
-la base en su modo por defecto.
+mostrar su valor**, último respaldo (fecha, completo o solo base de datos y
+posición en la rotación), restauración interrumpida pendiente y tamaño de datos.
+No crea directorios ni modifica la base en su modo por defecto.
 
 ## Privacidad
 
@@ -217,7 +244,7 @@ la base en su modo por defecto.
 | Síntoma | Comprobación |
 |---|---|
 | La aplicación no arranca | `pse doctor`; revisa `logs/pse.log` |
-| Error de base de datos | `pse doctor`; restaura `pse backup` si la integridad falla |
+| Error de base de datos | `pse doctor`; restaura un respaldo con `pse restore <archivo>` si la integridad falla |
 | Migración fallida | El backup previo está en `backups/`; `pse restore <archivo>` |
 | El proveedor falla | `pse doctor --verify-provider`; revisa clave y modelo |
 | Faltan recursos tras instalar | Reinstala desde un wheel verificado; `python scripts/smoke_installation.py --data-dir ...` |
@@ -236,7 +263,7 @@ uv build
 ```
 
 La suite no usa red ni credenciales. Los tests de TUI usan el pilot headless de
-Textual. La matriz local cubre 3.11–3.14; la CI de GitHub Actions añade Linux,
+Textual (rango probado `textual>=8.2.8,<9.0`). La matriz local cubre 3.11–3.14; la CI de GitHub Actions añade Linux,
 Windows y macOS, build e instalación limpia. El workflow no se ha ejecutado en
 un remoto desde este entorno.
 

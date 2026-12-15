@@ -177,14 +177,33 @@ desde la TUI.
 ## Copia de seguridad y restauración
 
 ```powershell
-pse backup
-pse restore <ruta>\pse-...sqlite3
+pse backup                 # completo: base + artefactos + manifiesto (ZIP)
+pse backup --db-only       # parcial: solo base de datos (aviso explícito)
+pse restore <ruta>\pse-...zip
 ```
 
-`backup` usa la API online de SQLite, verifica `integrity_check` y rota las
-copias según `PSE_BACKUP_KEEP`. `restore` verifica el origen, crea una copia de
-seguridad del estado actual y restaura la base; detén PSE antes. Los artefactos
-se respaldan copiando `artifacts/` junto con la base.
+`backup` toma una instantánea online de SQLite, incluye los archivos actuales y
+los snapshots de versiones referenciados por esa instantánea, escribe un
+manifiesto con tamaños, SHA-256 y hashes registrados, valida el archivo antes de
+publicarlo y rota según `PSE_BACKUP_KEEP`. Si detecta que los artefactos no
+coinciden con la base (escritura concurrente), reintenta de forma acotada y
+falla sin crear un respaldo incompleto.
+
+`restore` valida formato, manifiesto, permisos de rutas, límites de tamaño,
+hashes, integridad SQLite y coherencia base/artefactos **antes** de modificar
+nada. Después crea un respaldo previo completo, sustituye los datos con journal
+de recuperación (si se interrumpe, el siguiente arranque restaura el estado
+anterior), migra esquemas antiguos con su copia previa y reconcilia los
+artefactos. Detén PSE antes de restaurar.
+
+Los respaldos antiguos `.sqlite3` (o `--db-only`) solo contienen la base: PSE
+avisa de que los artefactos no se restauran y recomienda ejecutar `pse doctor`.
+Un respaldo con esquema más nuevo que la aplicación se rechaza sin tocar nada.
+
+> **Privacidad:** los respaldos completos contienen el contenido íntegro de los
+> artefactos, incluidos posibles secretos de skills importadas, y no están
+> cifrados. Guárdalos con permisos restrictivos (PSE usa 0700/0600 en POSIX) y
+> fuera de ubicaciones compartidas.
 
 ## Diagnóstico
 
@@ -194,6 +213,8 @@ pse doctor --verify-provider
 pse doctor --repair
 ```
 
-`doctor` es de solo lectura por defecto. La reparación pide escribir `REPARAR`.
+`doctor` es de solo lectura por defecto e informa también del último respaldo
+(fecha, si es completo o solo base de datos y si está dentro de la rotación) y
+de restauraciones interrumpidas pendientes. La reparación pide escribir `REPARAR`.
 `--verify-provider` solo se ejecuta si hay credencial y hace tres peticiones
 mínimas; nunca forma parte de la suite de tests.

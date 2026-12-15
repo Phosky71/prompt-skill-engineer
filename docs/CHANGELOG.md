@@ -2,7 +2,29 @@
 
 Todos los cambios relevantes del proyecto se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el versionado semántico.
 
-## [Unreleased]
+## [0.8.1] - 2026-12-15
+
+### Añadido (Fase 9.1)
+
+- Licencia MIT con titular Antonio Juan González-Conde Abril (2026), declarada con PEP 639 (`license = "MIT"`, `license-files = ["LICENSE"]`), incluida en `.dist-info/licenses/LICENSE` del wheel y en la raíz del sdist, con test de empaquetado.
+- Respaldo completo portable `.zip` con instantánea online de SQLite, archivos actuales y snapshots de artefactos y `manifest.json` (formato, versión de app/esquema, fecha, tamaños, SHA-256 y hashes registrados).
+- Detección de inconsistencias por escritura concurrente con reintento acotado y rechazo sin producir respaldos falsamente íntegros.
+- Restauración segura: validación previa de manifiesto, rutas, límites, hashes, integridad SQLite y coherencia base/artefactos; protección zip-slip, enlaces simbólicos, nombres reservados y zip bombs.
+- Copia `pre-restore` completa, sustitución con journal de recuperación, migración de esquemas anteriores con backup previo y reconciliación posterior.
+- Compatibilidad con respaldos antiguos `.sqlite3` y modo explícito `pse backup --db-only` parcial, con avisos visibles.
+- `pse doctor` informa del último respaldo (fecha, completo o solo base de datos, rotación) y de restauraciones interrumpidas pendientes.
+- `docs/DEPENDENCIES.md` con revisión de compatibilidad de licencias; ADR-044 (MIT), ADR-045 (respaldos) y ADR-046 (Textual).
+
+### Cambiado (Fase 9.1)
+
+- Versión 0.8.1; 564 tests y cobertura 96,10 % (`--cov-fail-under=95`, margen de 1,10 puntos).
+- Textual actualizado a `>=8.2.8,<9.0` tras evaluación aislada en Python 3.11–3.14; fixture de sesión en tests para el alias `renderable` eliminado en Textual 6.
+- Las migraciones previas siguen siendo solo de base de datos: las migraciones no tocan archivos, decisión cubierta por test.
+
+### Seguridad (Fase 9.1)
+
+- Los respaldos completos contienen artefactos íntegros, incluidos posibles secretos de skills importadas, y no están cifrados; permisos restrictivos y advertencia documentada. El cifrado queda pendiente.
+- Validación estricta de archivos ZIP de respaldo con límites de entradas, tamaño y manifiesto.
 
 ### Añadido
 

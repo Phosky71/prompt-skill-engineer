@@ -19,17 +19,19 @@ uv run mypy src
 
 Criterio de estabilidad: **10 ejecuciones consecutivas en Python 3.14 y 3 en
 cada una de 3.11, 3.12 y 3.13**, con orden aleatorio (`pytest-randomly`) y
-paralelización (`-n 4`), sin fallos. Resultado de la Fase 9: 0 fallos en 19
-ejecuciones. Ver `docs/QUALITY_GATES.md`.
+paralelización (`-n 4`), sin fallos. Resultado de la Fase 9.1: 0 fallos en 19 ejecuciones. Ver
+`docs/QUALITY_GATES.md`.
 
 ## 2. Versión y licencia
 
 - La versión se define solo en `src/pse/__init__.py`. Hatchling la lee con
   `[tool.hatch.version]`; `pyproject.toml` no la repite.
 - `pse --version`, los metadatos del wheel y la documentación deben coincidir.
-- **Licencia pendiente:** no existe archivo `LICENSE`. No se ha elegido una
-  licencia. Antes de publicar, el usuario debe decidirla y añadir el archivo y
-  el campo `license` de `pyproject.toml`.
+- **Licencia:** MIT. El titular es **Antonio Juan González-Conde Abril** (2026);
+  puede cambiarse editando `LICENSE` y, si procede, el copyright. `pyproject.toml`
+  declara `license = "MIT"` y `license-files = ["LICENSE"]` (PEP 639, soportado
+  por Hatchling 1.33.0); no se añade clasificador de licencia para no entrar en
+  conflicto con la expresión SPDX.
 
 ## 3. Construcción
 
@@ -39,8 +41,8 @@ uv build
 
 Genera en `dist/`:
 
-- `prompt_skill_engineer-0.8.0-py3-none-any.whl`
-- `prompt_skill_engineer-0.8.0.tar.gz`
+- `prompt_skill_engineer-0.8.1-py3-none-any.whl`
+- `prompt_skill_engineer-0.8.1.tar.gz`
 
 Verificación automática de contenido:
 
@@ -49,13 +51,16 @@ uv run pytest -q tests/test_packaging.py
 ```
 
 El test construye ambos artefactos con Hatchling y comprueba que estén todas las
-plantillas `.md` y `app.tcss`, que no haya `__pycache__`, `.pyc`, bases de datos
-ni logs, y que la versión y el entry point coincidan. Inspección manual
+plantillas `.md`, `app.tcss` y `py.typed`, que `LICENSE` esté en
+`.dist-info/licenses/LICENSE` del wheel y en la raíz del sdist, que los metadatos
+declaren `License-Expression: MIT` y `License-File: LICENSE`, que no haya
+`__pycache__`, `.pyc`, bases de datos ni logs, y que la versión y el entry point
+coincidan. Inspección manual
 recomendada:
 
 ```powershell
-python -m zipfile -l dist\prompt_skill_engineer-0.8.0-py3-none-any.whl
-tar -tf dist\prompt_skill_engineer-0.8.0.tar.gz
+python -m zipfile -l dist\prompt_skill_engineer-0.8.1-py3-none-any.whl
+tar -tf dist\prompt_skill_engineer-0.8.1.tar.gz
 ```
 
 ## 4. Instalación limpia
@@ -81,14 +86,14 @@ Repite con el `.tar.gz` para el sdist. El smoke comprueba versión, plantillas,
 ordenado. Resultado esperado:
 
 ```text
-pse 0.8.0
-SMOKE OK version=0.8.0 python=3.11.18 schema=8 templates=6 css_chars=3569
+pse 0.8.1
+SMOKE OK version=0.8.1 python=3.11.18 schema=8 templates=6 css_chars=3569
 ```
 
 Instalación aislada recomendada:
 
 ```powershell
-uv tool install dist\prompt_skill_engineer-0.8.0-py3-none-any.whl
+uv tool install dist\prompt_skill_engineer-0.8.1-py3-none-any.whl
 pse --version
 pse doctor
 ```
@@ -117,25 +122,40 @@ ejecución real.
 
 ### Respaldo
 
-1. `pse backup` crea `backups/pse-<timestamp>-manual.sqlite3` mediante la API
-   online de SQLite y verifica `integrity_check`.
-2. Copia el directorio `artifacts/` completo si quieres conservar también los
-   archivos canónicos y snapshots.
-3. Los backups automáticos previos a migración usan el sufijo
-   `pre-migration-vN`; la rotación conserva `PSE_BACKUP_KEEP` (5 por defecto).
+1. `pse backup` crea `backups/pse-<timestamp>-manual.zip` con la instantánea
+   online de SQLite (`database/pse.sqlite3`), los archivos actuales y los
+   snapshots de versiones referenciados (`artifacts/...`) y un manifiesto
+   (`manifest.json`) con versión de formato, versión de app/esquema, fecha,
+   tamaños, SHA-256 y hashes registrados en la base. Verifica el archivo antes de
+   publicarlo y aplica rotación `PSE_BACKUP_KEEP` (5 por defecto).
+2. Si la base y los artefactos no coinciden (escritura concurrente), el comando
+   reintenta de forma acotada y finalmente falla sin crear un respaldo marcado
+   como íntegro.
+3. `pse backup --db-only` crea un respaldo **parcial** (`pse-...sqlite3`) solo de
+   base de datos; los respaldos automáticos previos a migración usan este modo
+   porque las migraciones no modifican archivos de artefactos (`pre-migration-vN`).
+4. Los respaldos contienen el contenido completo de los artefactos, incluidos
+   posibles secretos de skills importadas, y **no están cifrados**. PSE aplica
+   permisos 0700/0600 en POSIX; guárdalos fuera de ubicaciones compartidas.
 
 ### Restauración
 
 1. Detén todas las instancias de PSE.
-2. Ejecuta `pse restore <archivo>`; se crea una copia de seguridad del estado
-   actual (`pre-restore`) antes de reemplazar.
-3. Si también respaldaste `artifacts/`, restaura ese directorio en la misma
-   ubicación antes de arrancar.
-4. Arranca con `pse doctor` y luego `pse`.
-
-La restauración de solo la base de datos recupera metadatos, versiones e
-historial lógico; los archivos de artefactos deben existir para que la
-verificación de integridad pase.
+2. Ejecuta `pse restore <archivo>`. Antes de tocar nada se validan formato,
+   manifiesto, rutas (sin traversal, enlaces simbólicos, nombres reservados ni
+   entradas inesperadas), límites de tamaño/entradas, hashes, integridad SQLite,
+   claves foráneas y coherencia base/artefactos. Un esquema futuro se rechaza sin
+   cambios.
+3. Se crea un respaldo previo completo (`pre-restore`) del estado actual; si no
+   se puede crear, no se sustituye nada. La sustitución usa un journal de
+   recuperación: si el proceso muere a mitad, el siguiente arranque restaura el
+   estado anterior.
+4. Los respaldos antiguos `.sqlite3` o `--db-only` se restauran solo para la base
+   con un aviso visible de que los artefactos no se restauran; ejecuta después
+   `pse doctor`.
+5. Si el esquema restaurado es anterior, se migra con su propio backup previo a
+   migrar y se reconcilia el `ArtifactStore`. Arranca con `pse doctor` y luego
+   `pse`.
 
 ## 7. Checklist de lanzamiento
 
@@ -151,7 +171,7 @@ verificación de integridad pase.
 - [x] `actionlint` y YAML validados; limitaciones de CI documentadas.
 - [x] `pse doctor` sin secretos y en modo lectura.
 - [x] Backups, rotación y restauración probados.
-- [ ] Licencia decidida y añadida (pendiente del usuario).
+- [x] Licencia MIT decidida, añadida y verificada en wheel/sdist.
 - [ ] Autorización explícita para publicar o configurar remoto.
 - [ ] Tras publicar: verificar instalación desde el índice y anunciar cambios.
 
