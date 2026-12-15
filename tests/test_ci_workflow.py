@@ -13,7 +13,8 @@ def _workflow_text() -> str:
 
 def test_workflow_lives_only_in_gitea_directory() -> None:
     assert WORKFLOW.is_file()
-    assert not (ROOT / ".github" / "workflows" / "ci.yml").exists()
+    workflows = sorted((ROOT / ".gitea" / "workflows").glob("*.y*ml"))
+    assert workflows == [WORKFLOW]
 
 
 def test_workflow_actions_are_pinned_to_full_commit_shas() -> None:
