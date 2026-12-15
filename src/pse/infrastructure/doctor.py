@@ -319,17 +319,37 @@ async def collect_report(settings: Settings) -> DoctorReport:
         checks.append(_check("Log", "info", "pse.log todavía no existe"))
 
     backups = list_backups(settings)
-    checks.append(
-        _check(
-            "Backups",
-            "ok" if backups else "info",
-            (
-                f"{len(backups)}; último {backups[-1].path.name}"
-                if backups
-                else "ninguno todavía (se crean antes de migrar)"
-            ),
+    if backups:
+        last = backups[-1]
+        kind_label = {
+            "full": "completo",
+            "db-only": "solo base de datos",
+            "unknown": "formato desconocido",
+        }[last.kind]
+        within_rotation = len(backups) <= settings.backup_keep
+        status: Status = "ok"
+        if last.kind != "full" or not within_rotation:
+            status = "warning"
+        detail = (
+            f"{len(backups)}/{settings.backup_keep} en rotación; último {last.path.name} "
+            f"({last.created_at.isoformat()}, {kind_label})"
         )
-    )
+        if not within_rotation:
+            detail += "; fuera de la política de rotación"
+        if last.kind != "full":
+            detail += "; no incluye artefactos"
+        checks.append(_check("Backups", status, detail))
+    else:
+        checks.append(_check("Backups", "info", "ninguno todavía (se crean antes de migrar)"))
+    restore_journal = settings.data_dir / ".restore-journal.json"
+    if restore_journal.is_file():
+        checks.append(
+            _check(
+                "Restauración interrumpida",
+                "warning",
+                "hay un journal de restauración pendiente; se recuperará al arrancar PSE",
+            )
+        )
 
     data_bytes = await asyncio.to_thread(_directory_size, settings.data_dir)
     return DoctorReport(

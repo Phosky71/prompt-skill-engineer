@@ -93,14 +93,15 @@ def test_backup_and_restore_commands_round_trip(
     with pytest.raises(SystemExit) as raised:
         app_module.main(["--data-dir", str(data_dir), "backup"])
     assert raised.value.code == 0
-    assert "Copia de seguridad creada" in capsys.readouterr().out
-    backups = sorted((data_dir / "backups").glob("pse-*.sqlite3"))
+    assert "Copia de seguridad completa creada" in capsys.readouterr().out
+    backups = sorted((data_dir / "backups").glob("pse-*.zip"))
     assert len(backups) == 1
     with pytest.raises(SystemExit) as raised:
         app_module.main(["--data-dir", str(data_dir), "restore", str(backups[0]), "--yes"])
     assert raised.value.code == 0
     output = capsys.readouterr().out
-    assert "Base de datos restaurada" in output
+    assert "Datos restaurados" in output
+    assert "Respaldo completo" in output
     assert "Copia de seguridad previa" in output
 
 
@@ -112,7 +113,7 @@ def test_restore_requires_confirmation(
     with pytest.raises(SystemExit):
         app_module.main(["--data-dir", str(data_dir), "backup"])
     capsys.readouterr()
-    backup = sorted((data_dir / "backups").glob("pse-*.sqlite3"))[0]
+    backup = sorted((data_dir / "backups").glob("pse-*.zip"))[0]
     monkeypatch.setattr("builtins.input", lambda _: "no")
     with pytest.raises(SystemExit) as raised:
         app_module.main(["--data-dir", str(data_dir), "restore", str(backup)])
@@ -180,3 +181,76 @@ def test_doctor_provider_verification_error_is_reported(
         app_module.main(["--data-dir", str(tmp_path / "data"), "doctor", "--verify-provider"])
     assert raised.value.code == 1
     assert "No se pudo verificar" in capsys.readouterr().err
+
+
+def test_backup_db_only_command_is_explicitly_partial(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    data_dir = tmp_path / "data"
+    _prepare_database(data_dir)
+    with pytest.raises(SystemExit) as raised:
+        app_module.main(["--data-dir", str(data_dir), "backup", "--db-only"])
+    assert raised.value.code == 0
+    output = capsys.readouterr().out
+    assert "Copia PARCIAL" in output
+    assert "sin artefactos" in output
+    assert sorted((data_dir / "backups").glob("pse-*.sqlite3"))
+
+    with pytest.raises(SystemExit) as raised:
+        app_module.main(["--data-dir", str(data_dir), "doctor"])
+    assert raised.value.code == 0
+    report = capsys.readouterr().out
+    assert "solo base de datos" in report
+    assert "no incluye artefactos" in report
+
+
+def test_restore_legacy_backup_warns_about_artifacts(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    data_dir = tmp_path / "data"
+    _prepare_database(data_dir)
+    with pytest.raises(SystemExit):
+        app_module.main(["--data-dir", str(data_dir), "backup", "--db-only"])
+    capsys.readouterr()
+    backup = sorted((data_dir / "backups").glob("pse-*.sqlite3"))[0]
+    with pytest.raises(SystemExit) as raised:
+        app_module.main(["--data-dir", str(data_dir), "restore", str(backup), "--yes"])
+    assert raised.value.code == 0
+    captured = capsys.readouterr()
+    assert "Respaldo antiguo solo base de datos" in captured.out
+    assert "AVISO" in captured.err
+    assert "pse doctor" in captured.err
+
+
+def test_restore_confirmation_eof_is_cancelled(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    data_dir = tmp_path / "data"
+    _prepare_database(data_dir)
+    with pytest.raises(SystemExit):
+        app_module.main(["--data-dir", str(data_dir), "backup"])
+    capsys.readouterr()
+    backup = sorted((data_dir / "backups").glob("pse-*.zip"))[0]
+
+    def eof(_: object) -> str:
+        raise EOFError
+
+    monkeypatch.setattr("builtins.input", eof)
+    with pytest.raises(SystemExit) as raised:
+        app_module.main(["--data-dir", str(data_dir), "restore", str(backup)])
+    assert raised.value.code == 2
+    assert "cancelada" in capsys.readouterr().err
+
+
+def test_doctor_corrupt_database_returns_one(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    (data_dir / "pse.sqlite3").write_bytes(b"this is not a database")
+    with pytest.raises(SystemExit) as raised:
+        app_module.main(["--data-dir", str(data_dir), "doctor"])
+    assert raised.value.code == 1
+    output = capsys.readouterr().out
+    assert "ERROR" in output
+    assert "corrupt" in output.lower() or "base de datos" in output.lower()

@@ -18,7 +18,8 @@ from textual.widgets import Footer, Header, Static
 from pse import __version__
 from pse.bootstrap import ApplicationContext, startup
 from pse.domain.errors import ConfigurationError, PersistenceError, PSEError
-from pse.infrastructure.backups import create_backup_async, restore_backup
+from pse.infrastructure.backups import create_backup_async, restore_backup_async
+from pse.infrastructure.database.migrations import LATEST_SCHEMA_VERSION
 from pse.infrastructure.doctor import (
     collect_report,
     format_report,
@@ -155,7 +156,12 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Hacer tres peticiones mínimas al proveedor configurado.",
     )
-    commands.add_parser("backup", help="Crear una copia de seguridad verificada.")
+    backup = commands.add_parser("backup", help="Crear una copia de seguridad verificada.")
+    backup.add_argument(
+        "--db-only",
+        action="store_true",
+        help="Respaldo parcial: solo la base de datos, sin artefactos.",
+    )
     restore = commands.add_parser("restore", help="Restaurar una copia de seguridad.")
     restore.add_argument("backup", type=Path)
     restore.add_argument(
@@ -201,13 +207,19 @@ async def _doctor(settings: Settings, *, repair: bool, verify: bool) -> int:
     return 0 if report.ok else 1
 
 
-async def _backup(settings: Settings) -> int:
+async def _backup(settings: Settings, *, db_only: bool) -> int:
     try:
-        path = await create_backup_async(settings)
+        path = await create_backup_async(settings, include_artifacts=not db_only)
     except PersistenceError as exc:
         print(f"No se pudo crear la copia de seguridad: {exc.user_message}", file=sys.stderr)
         return 1
-    print(f"Copia de seguridad creada y verificada: {path}")
+    if db_only:
+        print(
+            "Copia PARCIAL creada (solo base de datos, sin artefactos). "
+            f"Para un respaldo completo no uses --db-only: {path}"
+        )
+    else:
+        print(f"Copia de seguridad completa creada y verificada: {path}")
     return 0
 
 
@@ -219,13 +231,26 @@ async def _restore(settings: Settings, backup: Path, *, assume_yes: bool) -> int
         print("Restauración cancelada.", file=sys.stderr)
         return 2
     try:
-        database, safety = await asyncio.to_thread(restore_backup, settings, backup)
+        result = await restore_backup_async(settings, backup)
     except PersistenceError as exc:
         print(f"No se pudo restaurar: {exc.user_message}", file=sys.stderr)
         return 1
-    print(f"Base de datos restaurada: {database}")
-    if safety is not None:
-        print(f"Copia de seguridad previa conservada: {safety}")
+    print(f"Datos restaurados: {result.database}")
+    if result.kind == "full":
+        print("Respaldo completo: base de datos y artefactos restaurados.")
+    elif result.kind == "db-only":
+        print("Respaldo parcial (solo base de datos): los artefactos no se han restaurado.")
+    else:
+        print("Respaldo antiguo solo base de datos: los artefactos no se han restaurado.")
+    for warning in result.warnings:
+        print(f"AVISO: {warning}", file=sys.stderr)
+    if result.migrated_from is not None:
+        print(
+            f"Esquema migrado desde la versión {result.migrated_from} "
+            f"hasta {LATEST_SCHEMA_VERSION}."
+        )
+    if result.safety_backup is not None:
+        print(f"Copia de seguridad previa conservada: {result.safety_backup}")
     return 0
 
 
@@ -249,7 +274,7 @@ def main(argv: Sequence[str] | None = None) -> None:
             )
         )
     if arguments.command == "backup":
-        raise SystemExit(asyncio.run(_backup(settings)))
+        raise SystemExit(asyncio.run(_backup(settings, db_only=arguments.db_only)))
     if arguments.command == "restore":
         raise SystemExit(
             asyncio.run(_restore(settings, arguments.backup, assume_yes=arguments.yes))

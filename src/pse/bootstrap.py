@@ -46,7 +46,7 @@ from pse.application.suite.ports import SuiteRepositories
 from pse.application.suite.prompt_loader import load_suite_templates
 from pse.application.suite.service import SuiteArchitectService
 from pse.domain.errors import PersistenceError, PSEError
-from pse.infrastructure.backups import pre_migration_backup
+from pse.infrastructure.backups import pre_migration_backup, recover_interrupted_restore
 from pse.infrastructure.database.connection import Database
 from pse.infrastructure.database.migrations import (
     LATEST_SCHEMA_VERSION,
@@ -146,6 +146,9 @@ async def startup(settings: Settings) -> ApplicationContext:
     )
     assert settings.database_path is not None
     assert settings.artifacts_dir is not None
+    recovered = await asyncio.to_thread(recover_interrupted_restore, settings)
+    if recovered:
+        logger.warning("An interrupted restore was rolled back before startup")
     database = await Database.connect(settings.database_path)
     try:
         current_version = await current_schema_version(database)
