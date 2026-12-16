@@ -157,3 +157,36 @@ def test_no_dynamic_execution_shells_or_unsafe_deserialisation_in_src() -> None:
                 if isinstance(node.func, ast.Attribute) and node.func.attr in dangerous_attrs:
                     violations.append(f"{file}: .{node.func.attr}()")
     assert violations == []
+
+
+def test_context_command_has_no_network_provider_or_execution_imports() -> None:
+    package_root = Path(pse.__file__).parent
+    files = (
+        package_root / "application" / "context.py",
+        package_root / "interface" / "cli_context.py",
+    )
+    forbidden_prefixes = (
+        "httpx",
+        "http",
+        "socket",
+        "ssl",
+        "urllib",
+        "subprocess",
+        "pse.intelligence",
+        "pse.infrastructure",
+        "pse.bootstrap",
+        "pse.interface",
+        "textual",
+    )
+    for file in files:
+        tree = ast.parse(file.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    assert not alias.name.startswith(forbidden_prefixes), (
+                        f"{file}: forbidden import {alias.name}"
+                    )
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                assert not node.module.startswith(forbidden_prefixes), (
+                    f"{file}: forbidden import from {node.module}"
+                )
