@@ -83,6 +83,7 @@ def test_sdist_contains_sources_and_no_build_junk(tmp_path: Path) -> None:
     assert "LICENSE" in relative
     assert ".gitea/workflows/ci.yml" in relative
     assert "docs/CLI.md" in relative
+    assert "docs/GUIA_USO.md" in relative
     assert "MIT License" in (PROJECT_ROOT / "LICENSE").read_text(encoding="utf-8")
     assert not [name for name in names if _forbidden(name)]
     assert "dist/" not in relative

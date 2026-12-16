@@ -2,6 +2,12 @@
 
 Todos los cambios relevantes del proyecto se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el versionado semántico.
 
+## [Unreleased]
+
+### Añadido
+
+- Guía práctica de uso diario [`docs/GUIA_USO.md`](GUIA_USO.md) en español para Windows (CMD y PowerShell), con instalación global, ejemplos reales de todos los comandos, `pse context` en profundidad, configuración, backups, solución de problemas y límites conocidos; enlazada desde `README.md` y `docs/CLI.md`, con test determinista de sincronización frente a la ayuda real de la CLI y verificación de que el sdist incluye la guía. Sin cambio de versión.
+
 ## [0.9.0] - 2026-12-16
 
 ### Añadido (Fase 12)

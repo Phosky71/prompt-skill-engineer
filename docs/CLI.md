@@ -5,6 +5,8 @@ abre la TUI; con subcomandos ejecuta operaciones de terminal. Esta guía describ
 la instalación global, el uso desde cualquier directorio en Windows (CMD y
 PowerShell), las variables de entorno, todos los comandos con sus opciones y
 códigos de salida reales, el nuevo `pse context` y la solución de problemas.
+Para una guía práctica de uso diario con casos de uso y ejemplos reales, consulta
+[`docs/GUIA_USO.md`](GUIA_USO.md).
 
 ## Instalación
 
@@ -580,6 +582,7 @@ Windows muestra mal los caracteres del árbol o las tildes:
 
 ## Documentación relacionada
 
+- [`GUIA_USO.md`](GUIA_USO.md): guía práctica de uso diario en Windows, con ejemplos y casos de uso.
 - [`USER_GUIDE.md`](USER_GUIDE.md): flujos de la TUI y uso de la CLI.
 - [`CONFIGURATION.md`](CONFIGURATION.md): variables `PSE_*`, `.env`, `pse.toml` y precedencia.
 - [`RELEASE.md`](RELEASE.md): construcción, verificación y lanzamiento.

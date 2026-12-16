@@ -54,6 +54,7 @@ Todas las secciones del menú principal están disponibles.
 ## Cambios recientes
 
 - Fase 12 (`pse context`, CLI y versión 0.9.0): nuevo comando de solo lectura `pse context [RUTA]` con `--output`/`--force`, límites `--max-files` (100), `--max-bytes` (2.000.000), `--max-file-bytes` (200.000), `--max-depth` (6), `--include`/`--exclude` repetibles, `--tree-only`, `--no-tree` y `--no-date`; salida Markdown determinista con cabecera, árbol, omitidos con motivo, secretos enmascarados y contenidos con lenguaje/vallas seguras; priorización README/metadatos/docs/entrypoints y truncado explícito; secretos excluidos siempre y enmascarados con `redact_knowledge` ampliado a bloques PEM; `.gitignore` de raíz con subconjunto seguro informado; symlinks/junctions no seguidos; binarios omitidos; UTF-8 inválido sustituido; códigos 0/2/3/4/5/6/7; `docs/CLI.md` con ayuda real y guía de instalación global; ADR-049; versión 0.9.0, `uv.lock` verificado y tag `v0.9.0` tras CI en verde.
+- Guía de uso diario [`GUIA_USO.md`](GUIA_USO.md) en español para Windows (CMD y PowerShell): instalación global, uso desde cualquier directorio, ejemplos reales de todos los comandos, `pse context` en profundidad, configuración, backups, solución de problemas y límites conocidos; enlazada desde README y `CLI.md`, con test determinista de sincronización con la ayuda real y verificación del sdist.
 - Fase 11 (migración a Gitea y versión 0.8.2): bundle de seguridad verificado; remoto Gitea privado configurado localmente como `origin` (sin URL interna en archivos versionados); CI movida a `.gitea/workflows/ci.yml` con runner de instancia `operiasystems-runner` (etiquetas `ubuntu-latest`/`operia-trusted`), acciones fijadas por SHA, audit, build y clean-install; workflow duplicado anterior eliminado; versión 0.8.2 en `src/pse/__init__.py` y `uv.lock`; `[project.urls]` retirado y README con enlaces relativos; notas renombradas a `docs/RELEASE_NOTES_0.8.2.md`; historial no reescrito.
 - Fase 10 (remoto completado, después archivado): commits `dcc267d` (CI con acciones Node 24 fijadas por SHA, job `audit` con `pip-audit==2.10.1`, instalación limpia de wheel/sdist, tests de regresión, ADR-047/048 y corrección de doble carga de pantallas), `c2d3497` (`.gitattributes` LF para Windows) y `2554dc7` (esperas deterministas a workers en el test de Knowledge UI); remoto anterior archivado localmente como `github-archive` por bloqueo de CI por límite de gasto; sin publicación ni cambio de visibilidad.
 - Fase 9.1 (commits locales de la sesión): licencia MIT, respaldos completos ZIP con manifiesto y restauración recuperable, compatibilidad legacy/--db-only, cobertura ≥96 %, Textual 8.2.8 y versión 0.8.1.
@@ -65,10 +66,10 @@ Todas las secciones del menú principal están disponibles.
 
 ## Validación registrada
 
-- **608 tests** pasados en Python 3.11.18, 3.12.16, 3.13.18 y 3.14.10; 0 fallos y 0 omitidos.
-- Cobertura global: **96,30 %** (14963 statements, 553 missing; medida con 3.14); `pse/application/context.py` y `pse/interface/cli_context.py` al 100 %.
+- **611 tests** pasados en Python 3.11.18, 3.12.16, 3.13.18 y 3.14.10; 0 fallos y 0 omitidos.
+- Cobertura global: **96,30 %** (14963 statements, 554 missing; medida con 3.14); `pse/application/context.py` y `pse/interface/cli_context.py` al 100 %.
 - `ruff check .`, `ruff format --check .`, `mypy src`, `uv lock --check` (proyecto 0.9.0, Textual 8.2.8) y `actionlint` en verde.
-- `pse context`: 40 tests nuevos (unitarios, integración, arquitectura y coincidencia de `docs/CLI.md` con `--help` real); instalación limpia de wheel y sdist en 3.11–3.14 con smoke de `pse context` ejecutado desde otro directorio; CI de Gitea en verde cuatro veces en `main` y en el tag `v0.9.0`.
+- `pse context`: 40 tests nuevos (unitarios, integración, arquitectura y coincidencia de `docs/CLI.md` con `--help` real); `docs/GUIA_USO.md` enlazada desde README y `CLI.md`, con test de sincronización frente a la ayuda real (`tests/unit/test_usage_docs.py`) y verificación del sdist; instalación limpia de wheel y sdist en 3.11–3.14 con smoke de `pse context` ejecutado desde otro directorio; CI de Gitea en verde cuatro veces en `main` y en el tag `v0.9.0`.
 - Estabilidad de Fase 10: 19 ejecuciones con orden aleatorio y 4 workers, 0 fallos (567 tests por ejecución).
 - Migraciones desde cada esquema 1-8 con integridad y claves foráneas; rechazo de esquema futuro y corrupción.
 - Wheel y sdist (con `LICENSE` en `.dist-info/licenses/LICENSE` y sdist) instalados limpiamente en 3.11-3.14, con smoke headless y `pse doctor`; `twine check` efímero superado.
@@ -175,6 +176,7 @@ Sesión activa de OpenCode; comando `pse context`, `docs/CLI.md`, ADR-049, versi
 
 ## Documentación relacionada
 
+- [`GUIA_USO.md`](GUIA_USO.md): guía práctica de uso diario en Windows, ejemplos reales, atajos, configuración, copias y solución de problemas.
 - [`CLI.md`](CLI.md): instalación global, comandos, opciones, códigos de salida y `pse context`.
 - [`USER_GUIDE.md`](USER_GUIDE.md): flujos de la TUI y uso de la CLI.
 - [`SKILL_SUITE.md`](SKILL_SUITE.md): dominio, validación, impacto, change sets,

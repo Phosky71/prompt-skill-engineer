@@ -19,10 +19,10 @@ En Linux/macOS, sustituye `.\.venv\Scripts\python.exe` por `.venv/bin/python`.
 
 | Versión | Tests | Ruff | Format | Mypy |
 |---|---|---|---|---|
-| 3.11.18 | 608 passed | OK | OK | OK |
-| 3.12.16 | 608 passed | OK | OK | OK |
-| 3.13.18 | 608 passed | OK | OK | OK |
-| 3.14.10 | 608 passed | OK | OK | OK |
+| 3.11.18 | 611 passed | OK | OK | OK |
+| 3.12.16 | 611 passed | OK | OK | OK |
+| 3.13.18 | 611 passed | OK | OK | OK |
+| 3.14.10 | 611 passed | OK | OK | OK |
 
 Ejecución paralela con 4 workers, orden aleatorio y criterio de estabilidad de
 19 ejecuciones. Textual probado: `8.2.8` en toda la matriz (`>=8.2.8,<9.0`).
@@ -105,11 +105,12 @@ Fecha de validación: 2026-12-15.
 Fecha de validación: 2026-12-16.
 
 - Versión **0.9.0** en `src/pse/__init__.py` y `uv.lock` verificado con `uv lock --check`; tag anotado `v0.9.0` creado tras la CI de Gitea en verde.
-- `pytest -q -n 4` (orden aleatorio): **608 passed** en la matriz local Python 3.11.18, 3.12.16, 3.13.18 y 3.14.10; 0 fallos, 0 omitidos. Cobertura **96,30 %** (14963 statements, 553 missing; `pse/application/context.py` y `pse/interface/cli_context.py` al 100 %).
+- `pytest -q -n 4` (orden aleatorio): **611 passed** en la matriz local Python 3.11.18, 3.12.16, 3.13.18 y 3.14.10; 0 fallos, 0 omitidos. Cobertura **96,30 %** (14963 statements, 554 missing; `pse/application/context.py` y `pse/interface/cli_context.py` al 100 %).
 - `ruff check .`, `ruff format --check .`, `mypy src`, `uv lock --check`, `actionlint 1.7.12` en verde; `uv build` con wheel y sdist y `twine check` efímero superado.
 - Instalación limpia de wheel y sdist en las cuatro versiones desde un directorio externo al repositorio, con `pse --version`, `scripts/smoke_installation.py`, `pse doctor` y smoke real de `pse context` sobre un proyecto de ejemplo ejecutado desde otro directorio.
 - `pse context`: 40 tests nuevos (`tests/unit/test_context_unit.py`, `tests/integration/test_context_cli.py`, `tests/unit/test_cli_docs.py` y arquitectura) que cubren proyecto vacío, salida exacta determinista, límites de archivos/bytes/profundidad, truncado, exclusiones por defecto/personalizadas y `.gitignore` seguro/no interpretado, secretos nunca mostrados y enmascarado con bloques PEM, symlink que escapa, rutas con espacios/Unicode, binarios, archivo enorme, UTF-8 inválido, vallas ampliadas, `--output` con/sin `--force`, códigos 3/4/5/6/7 sin trazas, solo lectura del proyecto, ausencia de red/subproceso/proveedor/configuración e idempotencia.
 - `docs/CLI.md` verificado literalmente contra `pse --help` y `pse <cmd> --help` (ancho 80); instalación global/actualización/desinstalación/`--editable`, CMD/PowerShell, `set`/`setx`, `doctor`/`backup`/`restore` y `pse context` documentados.
+- `docs/GUIA_USO.md` en español para Windows, enlazada desde `README.md` y `CLI.md`; `tests/unit/test_usage_docs.py` comprueba que aparecen todos los subcomandos y opciones reales, que los bloques de comandos usan solo opciones existentes y que el sdist incluye la guía.
 - CI de Gitea `.gitea/workflows/ci.yml`: job `clean-install` con smoke de `pse context` desde otro directorio; cuatro ejecuciones en verde en `main` (sin intermitencias) y ejecución del tag `v0.9.0` en verde.
 - Pendientes deliberados de `pse context`: salida JSON/XML y `.gitignore` completo/anidado; detalle en `PENDING.md` y ADR-049.
 

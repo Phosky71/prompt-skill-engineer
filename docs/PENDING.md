@@ -16,6 +16,7 @@ Todo lo que sigue está fuera del alcance de 0.9.0 y no debe implementarse de fo
 - Completado: `docs/CLI.md` con ayuda real de todos los comandos, instalación global (`uv tool install`, `uv tool update-shell`, `where pse`/`where.exe pse`, actualización, desinstalación, `--editable`), CMD/PowerShell, `PSE_*` (`set`/`setx`), `doctor`/`backup`/`restore` y `pse context`; enlazado desde README y `USER_GUIDE.md`; ADR-049.
 - Completado: versión 0.9.0, lockfile verificado, matriz local 3.11–3.14, wheel/sdist con `twine check`, instalación limpia y smoke de `pse context` desde otro directorio; CI de Gitea en verde cuatro veces y en el tag `v0.9.0`.
 - Pendiente / limitación deliberada: `pse context` no interpreta `.gitignore` completos ni anidados (solo subconjunto seguro de la raíz; negaciones, `**`, clases, escapes o archivos inválidos se marcan como `no interpretado`), no sigue symlinks ni junctions internos (se omiten como `symlink (no seguido)`), no ofrece salida JSON/XML, no comprime la salida y omite archivos mayores que `--max-file-bytes` sin truncarlos.
+- Completado: guía de uso diario [`GUIA_USO.md`](GUIA_USO.md) para Windows (CMD/PowerShell), enlazada desde README y `CLI.md`, con ejemplos verificados con el binario instalado y test de sincronización frente a la ayuda real.
 - Pendiente: decisión de producto sobre formatos adicionales de salida o un parser de `.gitignore` más completo; no son necesarios para el contrato actual.
 
 ## Fase 10 / migración a Gitea (0.8.2)

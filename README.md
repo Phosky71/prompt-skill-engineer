@@ -303,7 +303,8 @@ autorización expresa.
 
 ## Documentación
 
-- [`docs/CLI.md`](docs/CLI.md): instalación global, comandos, opciones, códigos de salida y `pse context`.
+- [`docs/GUIA_USO.md`](docs/GUIA_USO.md): guía práctica de uso diario en Windows (instalación global, CMD/PowerShell, ejemplos reales y `pse context`).
+- [`docs/CLI.md`](docs/CLI.md): referencia técnica de la CLI, opciones, códigos de salida y `pse context`.
 - [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md): recorrido detallado por los flujos.
 - [`docs/RELEASE.md`](docs/RELEASE.md): proceso de lanzamiento y checklist.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): capas, arranque y persistencia.
