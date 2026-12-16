@@ -12,7 +12,7 @@ De mayor a menor prioridad:
 4. Archivo TOML indicado por `PSE_CONFIG_FILE`; si no se indica, se usa `./pse.toml` cuando existe.
 5. Valores por defecto.
 
-`PSE_CONFIG_FILE` debe apuntar a un archivo existente; si no, el arranque falla con un error claro. La ausencia del `pse.toml` por defecto es válida. Los valores vacíos de variables de entorno se ignoran (`env_ignore_empty`); los espacios en blanco en campos que no los admiten producen error de validación.
+`PSE_CONFIG_FILE` debe apuntar a un archivo existente; si no, el arranque falla con un error claro. La ausencia del `pse.toml` por defecto es válida. `pse context` no carga esta configuración ni usa `PSE_DATA_DIR`/`--data-dir`; sus únicas opciones están en [`CLI.md`](CLI.md#pse-context). Los valores vacíos de variables de entorno se ignoran (`env_ignore_empty`); los espacios en blanco en campos que no los admiten producen error de validación.
 
 El archivo `.env` está en `.gitignore`. No guardes secretos reales en `pse.toml` versionado; usa variables de entorno o un `.env` local no versionado.
 
@@ -227,4 +227,6 @@ uv lock --check
 
 La CI activa de Gitea Actions (`.gitea/workflows/ci.yml`) usa `uv sync --frozen`
 en un runner Linux `ubuntu-latest` para Python 3.11–3.14. Windows y macOS no
-tienen runner disponible en Gitea y no se verifican en esa CI.
+tienen runner disponible en Gitea y no se verifican en esa CI. La referencia
+completa de la CLI, instalación global y variables en CMD/PowerShell está en
+[`CLI.md`](CLI.md).

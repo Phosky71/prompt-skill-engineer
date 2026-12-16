@@ -6,7 +6,7 @@ por proyecto. El estado vive en SQLite y los artefactos son archivos normales y
 editables. No es un servicio web, no requiere un agente externo y no necesita
 red para arrancar.
 
-- Versión **0.8.2**, esquema SQLite **8**, Python **3.11–3.14**.
+- Versión **0.9.0**, esquema SQLite **8**, Python **3.11–3.14**.
 - Siete secciones de menú funcionales, sin módulos pendientes.
 - Contenido importado o almacenado tratado siempre como **datos**: nunca se ejecuta.
 - El conocimiento solo llega a un proveedor mediante un **paquete de contexto
@@ -29,20 +29,23 @@ uv sync --frozen --extra dev
 ```powershell
 uv build
 uv venv .venv-pse --python 3.12
-uv pip install --python .venv-pse\Scripts\python.exe dist\prompt_skill_engineer-0.8.2-py3-none-any.whl
+uv pip install --python .venv-pse\Scripts\python.exe dist\prompt_skill_engineer-0.9.0-py3-none-any.whl
 .\.venv-pse\Scripts\pse.exe --version
 ```
 
 También puede instalarse como herramienta aislada:
 
 ```powershell
-uv tool install dist\prompt_skill_engineer-0.8.2-py3-none-any.whl
+uv tool install dist\prompt_skill_engineer-0.9.0-py3-none-any.whl
 pse --version
 pse doctor
+pse context --help
 ```
 
-El sdist se instala igual (`uv pip install dist\prompt_skill_engineer-0.8.2.tar.gz`)
-y compila el wheel desde el código fuente.
+El sdist se instala igual (`uv pip install dist\prompt_skill_engineer-0.9.0.tar.gz`)
+y compila el wheel desde el código fuente. La referencia completa de
+instalación global, actualización, desinstalación, variables de entorno y
+opciones está en [`docs/CLI.md`](docs/CLI.md).
 
 ## Licencia
 
@@ -226,6 +229,27 @@ mostrar su valor**, último respaldo (fecha, completo o solo base de datos y
 posición en la rotación), restauración interrumpida pendiente y tamaño de datos.
 No crea directorios ni modifica la base en su modo por defecto.
 
+## Contexto de proyecto para pegar o guardar (`pse context`)
+
+`pse context` lee un proyecto en **solo lectura** y genera un contexto Markdown
+(árbol, archivos omitidos con su motivo, secretos enmascarados y contenidos de
+texto) para pegarlo en un chat o guardarlo en un archivo:
+
+```powershell
+pse context                              # directorio actual, salida UTF-8 por stdout
+pse context "C:\ruta\proyecto"           # ruta relativa o absoluta, con espacios
+pse context -o "C:\ruta\contexto.md"     # guardar; no sobrescribe sin --force
+pse context --force -o "C:\ruta\contexto.md" --max-files 40 --max-depth 5
+```
+
+Excluye por defecto `.git`, `node_modules`, `.venv`, cachés, logs y archivos
+sensibles (`.env*`, claves privadas, `*.pem`, `*.key`, `id_rsa*`, credenciales);
+no existe una opción para incluir secretos y los detectados en texto se
+enmascaran con `***`. No sigue symlinks ni junctions, no ejecuta código del
+proyecto, no usa red ni proveedor de IA y no lee la configuración `PSE_*`. El
+detalle de opciones, límites, `.gitignore`, códigos de salida y ejemplos está
+en [`docs/CLI.md`](docs/CLI.md).
+
 ## Privacidad
 
 - El contenido de prompts, skills y conocimiento se trata como datos y nunca se
@@ -238,7 +262,8 @@ No crea directorios ni modifica la base en su modo por defecto.
 - Project Knowledge no envía nada sin paquete aprobado; `never_send` bloquea
   incluso paquetes ya aprobados.
 - Los secretos se detectan y enmascaran antes de salir a un proveedor, y nunca
-  se escriben en logs ni en el índice.
+  se escriben en logs ni en el índice. `pse context` excluye archivos sensibles
+  y enmascara secretos en el texto sin posibilidad de incluirlos.
 - Los artefactos y la base de datos se crean con permisos restrictivos en
   sistemas POSIX (0700/0600); Windows hereda las ACL del perfil de usuario.
 
@@ -252,6 +277,7 @@ No crea directorios ni modifica la base en su modo por defecto.
 | El proveedor falla | `pse doctor --verify-provider`; revisa clave y modelo |
 | Faltan recursos tras instalar | Reinstala desde un wheel verificado; `python scripts/smoke_installation.py --data-dir ...` |
 | La TUI se ve mal | Usa una terminal con soporte de color y al menos 100×30 |
+| `pse context` devuelve código 3, 4, 5, 6 o 7 | Consulta [`docs/CLI.md`](docs/CLI.md#códigos-de-salida-de-pse-context); revisa ruta, permisos y `--force` |
 
 ## Desarrollo y calidad
 
@@ -277,6 +303,7 @@ autorización expresa.
 
 ## Documentación
 
+- [`docs/CLI.md`](docs/CLI.md): instalación global, comandos, opciones, códigos de salida y `pse context`.
 - [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md): recorrido detallado por los flujos.
 - [`docs/RELEASE.md`](docs/RELEASE.md): proceso de lanzamiento y checklist.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): capas, arranque y persistencia.
@@ -293,6 +320,8 @@ autorización expresa.
 
 - Contenido importado = datos inertes; nunca `eval`, `exec`, subprocess ni
   deserialización insegura.
+- `pse context` es de solo lectura, sin red ni proveedor, no sigue enlaces y
+  nunca escribe en el proyecto salvo `--output`.
 - La skill original no se modifica; exportar al origen exige confirmación.
 - Los secretos se leen del entorno o de un `.env` local ignorado, se enmascaran
   en UI y logs y no se escriben en SQLite en claro.

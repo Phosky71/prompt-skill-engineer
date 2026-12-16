@@ -2,12 +2,21 @@
 
 ## Fases funcionales futuras
 
-Todo lo que sigue está fuera del alcance de 0.8.2 y no debe implementarse de forma anticipada. Ver `ROADMAP.md`.
+Todo lo que sigue está fuera del alcance de 0.9.0 y no debe implementarse de forma anticipada. Ver `ROADMAP.md`.
 
 - Publicación en PyPI/GitHub Releases y URL/visibilidad pública: no autorizadas; no hay URL pública configurada.
 - Verificación real de Reflection: no hay clave en el entorno.
 - Importación de conocimiento desde ZIP, URL, PDF u otros binarios.
 - Embeddings, recuperación vectorial y sincronización multiusuario (fuera de alcance).
+
+## Fase 12 / CLI y `pse context` (0.9.0)
+
+- Completado: `pse context [RUTA]` de solo lectura con salida Markdown UTF-8 por `stdout` o `--output`/`--force`, límites configurables (`--max-files`, `--max-bytes`, `--max-file-bytes`, `--max-depth`), `--include`/`--exclude` repetibles, `--tree-only`, `--no-tree` y `--no-date`; prioriza README/metadatos/docs/entrypoints y marca truncado y omisiones con motivo.
+- Completado: garantías de seguridad con tests: solo lectura, sin ejecución de contenido, sin red/proveedor/configuración PSE, secretos excluidos por nombre sin opción de inclusión y enmascarados en texto, `.gitignore` de raíz con subconjunto seguro, symlinks/junctions no seguidos, rutas seguras, binarios/lectura acotada, UTF-8 tolerante y códigos de salida 0/2/3/4/5/6/7 sin trazas.
+- Completado: `docs/CLI.md` con ayuda real de todos los comandos, instalación global (`uv tool install`, `uv tool update-shell`, `where pse`/`where.exe pse`, actualización, desinstalación, `--editable`), CMD/PowerShell, `PSE_*` (`set`/`setx`), `doctor`/`backup`/`restore` y `pse context`; enlazado desde README y `USER_GUIDE.md`; ADR-049.
+- Completado: versión 0.9.0, lockfile verificado, matriz local 3.11–3.14, wheel/sdist con `twine check`, instalación limpia y smoke de `pse context` desde otro directorio; CI de Gitea en verde cuatro veces y en el tag `v0.9.0`.
+- Pendiente / limitación deliberada: `pse context` no interpreta `.gitignore` completos ni anidados (solo subconjunto seguro de la raíz; negaciones, `**`, clases, escapes o archivos inválidos se marcan como `no interpretado`), no sigue symlinks ni junctions internos (se omiten como `symlink (no seguido)`), no ofrece salida JSON/XML, no comprime la salida y omite archivos mayores que `--max-file-bytes` sin truncarlos.
+- Pendiente: decisión de producto sobre formatos adicionales de salida o un parser de `.gitignore` más completo; no son necesarios para el contrato actual.
 
 ## Fase 10 / migración a Gitea (0.8.2)
 
@@ -108,6 +117,7 @@ Detalle y fuentes en `REFLECTION_BEAM.md`.
 | Runner Gitea único | Solo existe el runner de instancia `operiasystems-runner` online con etiquetas `ubuntu-latest` y `operia-trusted`; no hay runners de repositorio/org ni Windows/macOS | La CI cubre solo Linux; registrar runners adicionales es configuración externa no autorizada. |
 | Run 150 en cola | Run del tag histórico `v0.8.1` con etiquetas de runner antiguas no disponibles; API Gitea 1.27.3 sin endpoint de cancelación y `DELETE` rechaza runs no terminados | Actualizar Gitea o retirarlo mediante intervención externa autorizada. |
 | Metadatos sin URL pública | `[project.urls]` está vacío y el README usa enlaces relativos | Completar cuando exista una URL pública accesible. |
+| `.gitignore` de `pse context` | Solo se interpreta un subconjunto seguro del `.gitignore` de la raíz; el resto se reporta como no interpretado | Documentado en `CLI.md` y ADR-049; usar `--exclude` o ampliar con tests si se requiere. |
 | Versiones append-only, sin delete | No se puede purgar historial por API | Decisión deliberada; si se necesita, diseñar archivado/purga con auditoría. |
 | Lock de escritura solo por proceso | Dos procesos podrían competir por el mismo artefacto | SQLite/unique detectan conflictos; evaluar lock de sistema o single-instance. |
 | La integridad del archivo canónico se comprueba en get/verify/save/UI, no en cada listado | Un cambio externo no se muestra en el listado hasta abrir/verificar | Añadir estado de integridad al listado si el coste se acepta. |

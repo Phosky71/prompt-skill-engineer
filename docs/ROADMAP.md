@@ -13,7 +13,7 @@ El contrato de ejecución denomina **Fase 1 — cimentación técnica** a la bas
 - **Fase 7 del contrato** = "Phase 5 - Skill Suite Architect". **Completada.**
 - **Fase 8 del contrato** = "Phase 6 - Knowledge and lifecycle". **Completada en su alcance de conocimiento por proyecto.**
 - **Fase 9 y 9.1 del contrato** = endurecimiento, empaquetado, respaldos completos, licencia MIT y actualización de Textual. **Completadas**; la CI remota se completó en Fase 10.
-- **Fase 10 del contrato** = preparación de lanzamiento y primera CI remota. **Completada históricamente**; el remoto anterior se conserva localmente como `github-archive` y su CI quedó bloqueada por límite de gasto. La CI activa y la versión 0.8.2 se gestionan en Gitea (Fase 11).
+- **Fase 10 del contrato** = preparación de lanzamiento y primera CI remota. **Completada históricamente**; el remoto anterior se conserva localmente como `github-archive` y su CI quedó bloqueada por límite de gasto. La CI activa se gestiona en Gitea (Fases 11 y 12).
 
 ## Phase 0 — Repository foundation — COMPLETADA
 
@@ -200,6 +200,18 @@ Criterios de aceptación verificados en `docs/QUALITY_GATES.md` y en el informe 
 - [ ] Run 150 del tag histórico `v0.8.1` en cola: API Gitea 1.27.3 sin endpoint de cancelación y DELETE rechaza runs no terminados; requiere actualización o intervención externa.
 - [ ] Runners Windows/macOS en Gitea: no disponibles; Windows solo se prueba localmente y macOS no queda verificado en la nueva CI.
 - [ ] URL pública accesible, publicación en PyPI/GitHub Releases, cambio de visibilidad, Reflection real y decisión sobre el correo de autoría: pendientes de autorización/decisión.
+
+## Fase 12 - `pse context` y CLI documentada (0.9.0) - COMPLETADA
+
+- [x] Comando `pse context [RUTA]` de solo lectura con salida Markdown UTF-8 por `stdout` o `--output`/`--force`.
+- [x] Opciones `--max-files`, `--max-bytes`, `--max-file-bytes`, `--max-depth`, `--include`/`--exclude` repetibles, `--tree-only`, `--no-tree` y `--no-date`, con valores por defecto reutilizados de `ImportLimits`.
+- [x] Cabecera, árbol, omitidos con motivo, secretos enmascarados y contenidos con lenguaje y vallas seguras; prioridad de contexto y truncado explícito.
+- [x] Garantías de seguridad con tests: solo lectura, sin ejecución, sin red ni proveedor/configuración, secretos no incluibles y enmascarados, `.gitignore` de raíz con subconjunto seguro, symlinks/junctions no seguidos, rutas seguras, binarios y lectura acotada, UTF-8 tolerante y códigos de salida 0/2/3/4/5/6/7.
+- [x] `docs/CLI.md` en español con ayuda real de todos los comandos, instalación global/actualización/desinstalación/`--editable`, CMD/PowerShell, `PSE_*` (`set`/`setx`), `doctor`/`backup`/`restore`, `pse context` y solución de problemas; enlazado desde README y `USER_GUIDE.md`.
+- [x] README, `USER_GUIDE.md`, `CHANGELOG.md`, ADR-049, `PENDING.md`, `ROADMAP.md`, `project-state.md`, `ARCHITECTURE.md`, `CONFIGURATION.md`, `RELEASE.md`, `QUALITY_GATES.md` y `RELEASE_NOTES_0.9.0.md` actualizados.
+- [x] Versión 0.9.0, lockfile verificado, matriz local 3.11–3.14, cobertura ≥96 %, build/twine, instalación limpia de wheel y sdist en las cuatro versiones con smoke de `pse context` desde otro directorio.
+- [x] CI de Gitea en `main` en verde cuatro veces y tag anotado `v0.9.0` creado y subido tras la CI en verde.
+- [ ] Pendientes deliberados: salida JSON/XML y `.gitignore` completo/anidado en `pse context` (ver `PENDING.md`).
 
 ## Política
 

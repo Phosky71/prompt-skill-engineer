@@ -4,11 +4,11 @@ Este documento describe cómo construir, verificar e instalar PSE sin publicar
 nada. El repositorio remoto privado en Gitea está configurado localmente como
 `origin` y no tiene URL pública versionada; el remoto anterior se conserva
 localmente como `github-archive`, sin push nuevo y con su CI bloqueada por límite
-de gasto. El tag anotado `v0.8.1` existe en el historial no reescrito
-(`2554dc7`); `v0.8.2` se prepara para crearse solo cuando la CI de Gitea esté en
-verde. La publicación en PyPI o GitHub Releases sigue requiriendo
-**autorización expresa del usuario**; no hay credenciales de publicación ni
-workflow de publicación configurados.
+de gasto. Los tags anotados `v0.8.1` (`2554dc7`) y `v0.8.2` (`5ceed7e`) existen
+en el historial no reescrito; `v0.9.0` se crea tras la CI de Gitea en verde.
+La publicación en PyPI o GitHub Releases sigue requiriendo **autorización
+expresa del usuario**; no hay credenciales de publicación ni workflow de
+publicación configurados.
 
 ## 1. Verificaciones previas
 
@@ -47,8 +47,8 @@ uv build
 
 Genera en `dist/`:
 
-- `prompt_skill_engineer-0.8.2-py3-none-any.whl`
-- `prompt_skill_engineer-0.8.2.tar.gz`
+- `prompt_skill_engineer-0.9.0-py3-none-any.whl`
+- `prompt_skill_engineer-0.9.0.tar.gz`
 
 Verificación automática de contenido:
 
@@ -67,9 +67,12 @@ explícitos. Inspección manual
 recomendada:
 
 ```powershell
-python -m zipfile -l dist\prompt_skill_engineer-0.8.2-py3-none-any.whl
-tar -tf dist\prompt_skill_engineer-0.8.2.tar.gz
+python -m zipfile -l dist\prompt_skill_engineer-0.9.0-py3-none-any.whl
+tar -tf dist\prompt_skill_engineer-0.9.0.tar.gz
 ```
+
+El sdist incluye `docs/CLI.md` y el workflow `.gitea/workflows/ci.yml`; el
+test de empaquetado comprueba ambos.
 
 ## 4. Instalación limpia
 
@@ -85,25 +88,28 @@ foreach ($v in "3.11","3.12","3.13","3.14") {
   uv pip install --python "wheel-$v\Scripts\python.exe" (Resolve-Path "<repo>\dist\*.whl")
   "wheel-$v\Scripts\pse.exe" --version
   "wheel-$v\Scripts\python.exe" "<repo>\scripts\smoke_installation.py" --data-dir "data-wheel-$v"
+  "wheel-$v\Scripts\pse.exe" context --no-date --output "context-wheel-$v.md" "<repo>"
 }
 Pop-Location
 ```
 
 Repite con el `.tar.gz` para el sdist. El smoke comprueba versión, plantillas,
 `app.tcss`, migraciones desde vacío, arranque headless real de `PSEApp` y cierre
-ordenado. Resultado esperado:
+ordenado, y `pse context` se ejecuta como binario instalado desde un directorio
+fuera del repositorio sobre un proyecto de ejemplo. Resultado esperado:
 
 ```text
-pse 0.8.2
-SMOKE OK version=0.8.2 python=3.11.18 schema=8 templates=6 css_chars=3569
+pse 0.9.0
+SMOKE OK version=0.9.0 python=3.11.18 schema=8 templates=6 css_chars=3569
 ```
 
-Instalación aislada recomendada:
+Instalación aislada recomendada (referencia completa en [`CLI.md`](CLI.md)):
 
 ```powershell
-uv tool install dist\prompt_skill_engineer-0.8.2-py3-none-any.whl
+uv tool install dist\prompt_skill_engineer-0.9.0-py3-none-any.whl
 pse --version
 pse doctor
+pse context --help
 ```
 
 Para desinstalar: `uv tool uninstall prompt-skill-engineer`.
@@ -120,7 +126,8 @@ lista de empaquetado. El workflow incluye:
 - job `audit` con `pip-audit==2.10.1` sobre el entorno bloqueado;
 - build de sdist/wheel, inspección de recursos y artefacto descargable;
 - instalación limpia del wheel **y del sdist** en la matriz Linux, con versión,
-  smoke headless y `pse doctor`;
+  smoke headless, `pse doctor` y smoke de `pse context` ejecutado desde otro
+  directorio sobre un proyecto de ejemplo;
 - job `reflection` solo por `workflow_dispatch` con `verify_provider=true` y el
   secreto `PSE_AI_API_KEY`, nunca por defecto.
 
@@ -201,25 +208,26 @@ bloqueada por límite de gasto y su remoto se conserva localmente como
 
 ## 7. Checklist de lanzamiento
 
-- [x] `uv lock --check` en verde.
-- [x] Matriz local 3.11-3.14 en verde (568 tests por versión).
-- [x] Criterio de estabilidad histórico cumplido (19 ejecuciones, 0 fallos).
-- [x] Cobertura ≥95 % (96,11 %).
+- [x] `uv lock --check` en verde (proyecto 0.9.0).
+- [x] Matriz local 3.11-3.14 en verde (608 tests por versión).
+- [x] Criterio de estabilidad histórico cumplido (19 ejecuciones, 0 fallos) y CI de Gitea en verde cuatro veces en `main` sin intermitencias.
+- [x] Cobertura ≥96 % (96,30 %; `context.py` y `cli_context.py` al 100 %).
 - [x] ruff, format y mypy en verde.
-- [x] `tests/test_packaging.py` y `tests/test_ci_workflow.py` en verde.
-- [x] Wheel y sdist instalados en las cuatro versiones, smoke OK.
-- [x] `uv tool install` verificado.
+- [x] `tests/test_packaging.py`, `tests/test_ci_workflow.py`, `tests/unit/test_cli_docs.py` y tests de `pse context` en verde.
+- [x] Wheel y sdist instalados en las cuatro versiones, smoke headless, `pse doctor` y `pse context` desde otro directorio OK.
+- [x] `uv tool install` y `uv tool update-shell` documentados y sintaxis verificada; instalación aislada con `uv tool install` comprobada en entorno temporal.
 - [x] Acciones de CI fijadas por SHA y workflow Gitea validado localmente con `actionlint` y test de regresión.
 - [x] CI migrada a `.gitea/workflows/ci.yml`; workflow duplicado anterior eliminado y retirado del sdist.
 - [x] Remoto Gitea privado configurado localmente como `origin`; remoto anterior conservado como `github-archive` sin push nuevo.
 - [x] Inventario de runners verificado: 0 runners autoalojados en GitHub; 1 runner de instancia en Gitea (`ubuntu-latest`/`operia-trusted`); sin migración ni instalación (`INSTALAR_RUNNER_WINDOWS=no`); referencias obsoletas retiradas de docs y tests.
-- [x] Versión 0.8.2 en la única fuente y `uv.lock` regenerado; notas de versión en `docs/RELEASE_NOTES_0.8.2.md`.
+- [x] Versión 0.9.0 en la única fuente y `uv.lock` verificado; notas de versión en `docs/RELEASE_NOTES_0.9.0.md`; notas históricas de 0.8.2 conservadas en `docs/RELEASE_NOTES_0.8.2.md`.
 - [x] `[project.urls]` retirado y README con enlaces relativos; sin URL interna ni URL pública en archivos versionados.
 - [x] Job de auditoría `pip-audit` y smoke de wheel/sdist configurados en el workflow Gitea.
 - [x] `pse doctor` sin secretos y en modo lectura.
 - [x] Backups, rotación y restauración probados.
 - [x] Licencia MIT decidida, añadida y verificada en wheel/sdist.
-- [ ] CI de Gitea en verde en `main` y tag anotado `v0.8.2` creado tras esa verificación.
+- [x] CI de Gitea en verde en `main` y tag anotado `v0.9.0` creado tras esa verificación (y CI del tag en verde).
+- [x] `pse context` documentado en `docs/CLI.md` con opciones, límites, seguridad, `.gitignore` y códigos de salida; ayuda real verificada por test.
 - [ ] URL pública accesible para completar `[project.urls]` y enlaces públicos.
 - [ ] Autorización explícita para publicar en PyPI/GitHub Releases o cambiar la visibilidad a pública.
 - [ ] Runners Windows/macOS en Gitea para validar esos sistemas en CI (no disponibles en esta fase).

@@ -174,6 +174,35 @@ Muestra la configuración efectiva con la clave enmascarada (`Clave de API: ***`
 proveedor, modelo, rutas, límites y esquema SQLite. No permite editar secretos
 desde la TUI.
 
+## CLI y `pse context`
+
+PSE se instala como herramienta global con `uv tool install` desde el wheel o
+sdist; la instalación completa, actualización, desinstalación, `--editable`,
+variables `PSE_*` y la ayuda real de cada comando están en
+[`CLI.md`](CLI.md).
+
+Además de la TUI, la CLI ofrece `doctor`, `backup`, `restore` y el comando de
+solo lectura `context`:
+
+```powershell
+pse context
+pse context "C:\ruta\proyecto" -o "C:\ruta\contexto.md"
+pse context --force -o contexto.md --max-files 40 --max-depth 5
+pse context --include "*.py" --exclude "tests/*" --tree-only
+```
+
+`pse context` lee el proyecto desde cualquier directorio, sin modificarlo,
+ejecutarlo ni usar red o proveedor de IA. Genera Markdown UTF-8 con cabecera
+(ruta relativa, fecha, contadores y límites), árbol de directorios, archivos
+omitidos con su motivo, secretos enmascarados y bloques de código con lenguaje
+por extensión. Los archivos `.env*`, claves privadas y credenciales se excluyen
+siempre; no hay opción para incluirlos. `--no-date` hace la salida determinista
+para comparaciones y `--tree-only`/`--no-tree` controlan el árbol y los
+contenidos. Los códigos de salida (0, 2, 3, 4, 5, 6 y 7), los valores por
+defecto (100 archivos, 2.000.000 bytes totales, 200.000 bytes por archivo y
+profundidad 6), el subconjunto seguro de `.gitignore` y la solución de
+problemas están documentados en [`CLI.md`](CLI.md#pse-context).
+
 ## Copia de seguridad y restauración
 
 ```powershell
@@ -211,7 +240,12 @@ Un respaldo con esquema más nuevo que la aplicación se rechaza sin tocar nada.
 pse doctor
 pse doctor --verify-provider
 pse doctor --repair
+pse backup --db-only
+pse restore <ruta>\pse-...zip --yes
 ```
+
+Los códigos de salida comunes y los de cada comando se detallan en
+[`CLI.md`](CLI.md#códigos-de-salida-de-doctor-backup-y-restore).
 
 `doctor` es de solo lectura por defecto e informa también del último respaldo
 (fecha, si es completo o solo base de datos y si está dentro de la rotación) y

@@ -487,6 +487,66 @@ regresión comprueba una carga inicial y una recarga posterior.
 (perdía la carga inicial garantizada o la actualización al volver de pantallas
 hijas) y añadir esperas más largas a los tests (habría ocultado la carrera).
 
+## ADR-049: `pse context` de solo lectura con Markdown determinista
+
+**Estado:** Aceptada.
+
+`pse context` se implementa en dos módulos: `application/context.py` para el
+escaneo y renderizado (sin infraestructura, interfaz, inteligencia ni red) y
+`interface/cli_context.py` para la ejecución CLI y los códigos de salida. La
+rama `context` de `pse.interface.app.main` se despacha **antes** de
+`load_settings`, de modo que el comando no lee `PSE_*`/`pse.toml`, no construye
+proveedores y no depende de configuración externa. El contenido del proyecto se
+trata siempre como texto inerte: no hay `eval`, `exec`, `subprocess` ni
+importación de módulos del proyecto, y los tests de arquitectura y de ejecución
+lo garantizan.
+
+Se reutilizan las utilidades existentes en lugar de duplicarlas: los límites y
+sus valores por defecto vienen de `ImportLimits` (100 archivos, 200.000 bytes
+por archivo, 2.000.000 bytes totales, profundidad 6); la redacción de secretos
+usa `redact_knowledge`/`contains_secret` (ampliados para cubrir el bloque PEM
+completo); los nombres reservados y caracteres prohibidos salen de
+`domain.paths`; y `resolve_inside_root` se extrajo de `ArtifactPathResolver`
+para compartir la comprobación de contención tras resolver enlaces.
+
+La salida Markdown es determinista salvo la fecha UTC de la cabecera, omitible
+con `--no-date`; árbol y listas se ordenan por ruta y los contenidos por
+prioridad de contexto (README, metadatos, documentación, entrypoints, resto),
+con truncado explícito al agotar el presupuesto y omisiones motivadas. Las
+vallas de código se amplían si el contenido contiene tildes triples. `stdout` se
+reconfigura a UTF-8 para consolas Windows y `--output` escribe UTF-8 con LF,
+sin sobrescribir sin `--force`.
+
+Secretos y rutas son barreras de seguridad no configurables: los nombres
+sensibles (`.env*`, `.envrc`, `*.pem`, `*.key`, `id_rsa*`, credenciales, `.ssh`,
+`.aws`, `.gnupg`) se excluyen siempre y no existe opción para incluirlos; los
+secretos detectados en archivos de texto se enmascaran y se informa la ruta sin
+mostrar el valor. No se siguen symlinks ni junctions (se detectan reparse
+points de Windows), se rechaza travesía/nombres reservados/rutas largas, se
+guarda un conjunto de directorios visitados frente a bucles y las entradas
+ilegibles se omiten sin abortar el resto. Los binarios se detectan por bytes
+nulos o proporción de controles y se omiten; UTF-8 inválido se decodifica con
+sustitución. El `.gitignore` de la raíz solo se interpreta si usa el
+subconjunto seguro documentado; si contiene negaciones, `**`, clases, escapes o
+es inválido se marca como `no interpretado` sin simularlo.
+
+Códigos de salida distintos y documentados: 0 correcto, 2 argumentos/uso, 3 ruta
+inexistente, 4 no es directorio, 5 permisos, 6 salida existente sin `--force` y
+7 otro error de E/S.
+
+**Alternativas descartadas:** resumir el proyecto con un proveedor de IA (el
+comando debe funcionar sin red y sin configuración), seguir symlinks dentro de
+la raíz (mayor superficie de escape y bucles), omitir archivos con UTF-8
+inválido en lugar de sustituir (contradice la tolerancia requerida), interpretar
+`.gitignore` completo con negaciones y `**` (ambigüedad y riesgo de exclusiones
+falsas), sobrescribir `--output` silenciosamente y permitir incluir secretos
+mediante una opción.
+
+**Consecuencias:** el contexto generado puede contener datos del proyecto; el
+usuario decide dónde lo pega o guarda. El subconjunto de `.gitignore` y la
+ausencia de salida JSON quedan como mejoras futuras, no como comportamiento
+implícito.
+
 ## Decisiones abiertas
 
 - Verificación real de Reflection con una cuenta: modelo disponible, cuotas, retención y comportamiento multi-turno.
@@ -495,5 +555,6 @@ hijas) y añadir esperas más largas a los tests (habría ocultado la carrera).
 - Edición manual de la especificación/prompt desde la UI y confirmación ítem a ítem.
 - Integración Git, snapshots y comparación de versiones.
 - Publicación en PyPI/GitHub y configuración del remoto.
+- Formatos adicionales de salida para `pse context` (JSON/XML) y soporte de `.gitignore` anidado o con negaciones; el subconjunto seguro actual está documentado en ADR-049.
 - Política de consentimiento y retención de datos en proveedores.
 - Checksums de migraciones y coordinación entre múltiples procesos.

@@ -2,13 +2,38 @@
 
 Todos los cambios relevantes del proyecto se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el versionado semántico.
 
-## [Unreleased]
+## [0.9.0] - 2026-12-16
+
+### Añadido (Fase 12)
+
+- Comando `pse context [RUTA]` de solo lectura con `argparse`: imprime Markdown UTF-8 por `stdout` o lo guarda con `-o/--output` (sin sobrescribir sin `--force`); opciones `--max-files`, `--max-bytes`, `--max-file-bytes`, `--max-depth`, `--include`/`--exclude` repetibles, `--tree-only`, `--no-tree` y `--no-date`.
+- Salida Markdown determinista con cabecera (ruta relativa del proyecto, fecha UTC omitible, contadores y límites aplicados), árbol de directorios, archivos y directorios omitidos con motivo, secretos enmascarados por ruta y bloques de código con ruta relativa, lenguaje por extensión y vallas ampliadas si el contenido contiene triple tilde.
+- Priorización de contexto (README, metadatos del proyecto, documentación principal, entrypoints y resto), presupuesto de bytes con truncado explícito (`truncado: X de Y bytes`) y límites de archivos/profundidad/exploración informados en la salida.
+- Seguridad de `pse context`: solo lectura (único archivo creado `--output`), sin ejecución de código (`eval`, `exec`, `subprocess` o importación de módulos del proyecto), sin red ni proveedor de IA y sin leer `PSE_*`/`pse.toml`; exclusiones por defecto de `.git`, `node_modules`, `.venv*`, cachés, binarios y logs; subconjunto seguro del `.gitignore` de la raíz con estado explícito (`interpretado`/`no interpretado`); sin seguimiento de symlinks ni junctions; rechazo de travesía, nombres reservados de Windows, rutas largas y bucles; lectura acotada; binarios omitidos; UTF-8 inválido sustituido sin fallar; continuación ante entradas ilegibles.
+- Secretos siempre excluidos por nombre o directorio (`.env*`, `.envrc`, `*.pem`, `*.key`, `id_rsa*`, credenciales conocidas, `.ssh`/`.aws`/`.gnupg`), sin opción para incluirlos; los detectados en texto se enmascaran con la utilidad existente (`redact_knowledge`), ampliada para sustituir el bloque completo de claves privadas PEM. Cada exclusión y enmascarado se informa sin mostrar el valor.
+- Códigos de salida documentados para `pse context`: 0 correcto, 2 uso/argumentos, 3 ruta inexistente, 4 no es directorio, 5 permisos, 6 `--output` existente sin `--force` y 7 otro error de E/S; errores claros sin traza.
+- `docs/CLI.md` en español con instalación global (`uv tool install`, `uv tool update-shell`, `where pse`/`where.exe pse`, actualización, desinstalación, `--editable`), uso desde CMD/PowerShell, opciones globales, variables `PSE_*` (`set`/`setx`), ayuda real de todos los comandos, `doctor`/`backup`/`restore`, `pse context`, códigos de salida y solución de problemas; enlazado desde README y `USER_GUIDE.md`.
+- Tests nuevos: `tests/unit/test_context_unit.py`, `tests/integration/test_context_cli.py`, `tests/unit/test_cli_docs.py` (coincidencia literal de la ayuda documentada) y test de arquitectura de imports prohibidos en los módulos de contexto; smoke de `pse context` instalado desde otro directorio añadido al job `clean-install` de Gitea Actions.
+- ADR-049; documentación actualizada en README, `USER_GUIDE.md`, `CLI.md`, `ARCHITECTURE.md`, `CONFIGURATION.md`, `RELEASE.md`, `QUALITY_GATES.md`, `PENDING.md`, `ROADMAP.md`, `project-state.md` y notas de versión `RELEASE_NOTES_0.9.0.md`.
+- Versión **0.9.0** en `src/pse/__init__.py`; `uv.lock` regenerado/verificado con `uv lock --check`; tag anotado `v0.9.0` creado tras la CI de Gitea en verde.
 
 ### Cambiado
 
-- Inventario de runners (solo lectura, 2026-12-15): GitHub devuelve 0 runners autoalojados para el repositorio y la cuenta no tiene organizaciones accesibles; Gitea tiene 0 runners de repositorio, 0 de organización y 1 de instancia (`operiasystems-runner`, online, etiquetas `ubuntu-latest` y `operia-trusted`); en el equipo local no se encontraron servicios, procesos ni directorios típicos de runner. Sin migración ni instalación (`INSTALAR_RUNNER_WINDOWS=no`); sin cambios de versión ni de código empaquetado.
+- `resolve_inside_root` extraído en `pse/application/paths.py` y reutilizado por `ArtifactPathResolver` y por el escáner de `pse context`.
+- `redact_knowledge` enmascara ahora el bloque completo `-----BEGIN ... PRIVATE KEY----- ... -----END ... PRIVATE KEY-----` además de los patrones existentes.
+- Inventario de runners (solo lectura, 2026-12-15): GitHub devuelve 0 runners autoalojados para el repositorio y la cuenta no tiene organizaciones accesibles; Gitea tiene 0 runners de repositorio, 0 de organización y 1 de instancia (`operiasystems-runner`, online, etiquetas `ubuntu-latest` y `operia-trusted`); en el equipo local no se encontraron servicios, procesos ni directorios típicos de runner. Sin migración ni instalación (`INSTALAR_RUNNER_WINDOWS=no`).
 - Limpieza documental y de tests: retiradas referencias obsoletas a etiquetas de runner y configuraciones del remoto anterior; historial y CHANGELOG conservan el registro histórico.
 - Run `150` del tag histórico `v0.8.1` (workflow anterior) sigue en cola: la API de Gitea 1.27.3 no expone cancelación y `DELETE` rechaza runs no terminados; queda documentado como pendiente de actualización o intervención externa.
+
+### Calidad (0.9.0)
+
+- Matriz local en Python 3.11.18, 3.12.16, 3.13.18 y 3.14.10: **608 tests passed** en cada versión; cobertura global **96,30 %** (14963 statements, 553 missing; `pse/application/context.py` y `pse/interface/cli_context.py` al 100 %).
+- `ruff check .`, `ruff format --check .`, `mypy src`, `uv lock --check` y `actionlint` en verde; build de wheel y sdist con `twine check` efímero; instalación limpia de wheel y sdist en las cuatro versiones con smoke de `pse context` desde otro directorio.
+- CI de Gitea en `main` ejecutada cuatro veces en verde y en el tag `v0.9.0` en verde; sin intermitencias.
+
+### Pendiente (0.9.0)
+
+- Se mantienen los pendientes de publicación/URL pública/visibilidad, verificación real de Reflection, runners Windows/macOS, retirada del run `150` y decisión sobre el correo de autoría; detalle en `PENDING.md`. `pse context` no incluye todavía salida JSON ni interpretación completa de `.gitignore` (solo subconjunto seguro documentado).
 
 ## [0.8.2] - 2026-12-15
 

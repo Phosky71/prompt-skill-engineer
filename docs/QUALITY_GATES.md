@@ -19,10 +19,10 @@ En Linux/macOS, sustituye `.\.venv\Scripts\python.exe` por `.venv/bin/python`.
 
 | Versión | Tests | Ruff | Format | Mypy |
 |---|---|---|---|---|
-| 3.11.18 | 568 passed | OK | OK | OK |
-| 3.12.16 | 568 passed | OK | OK | OK |
-| 3.13.18 | 568 passed | OK | OK | OK |
-| 3.14.10 | 568 passed | OK | OK | OK |
+| 3.11.18 | 608 passed | OK | OK | OK |
+| 3.12.16 | 608 passed | OK | OK | OK |
+| 3.13.18 | 608 passed | OK | OK | OK |
+| 3.14.10 | 608 passed | OK | OK | OK |
 
 Ejecución paralela con 4 workers, orden aleatorio y criterio de estabilidad de
 19 ejecuciones. Textual probado: `8.2.8` en toda la matriz (`>=8.2.8,<9.0`).
@@ -51,8 +51,9 @@ Entornos usados: `.venv311` (creado por el usuario y preservado), `.venv312`, `.
 16. **Estabilidad:** 10 ejecuciones consecutivas en la versión principal y 3 en cada una de las demás, con orden aleatorio y 4 workers, 0 fallos; sin `skip`, `xfail` ni reintentos automáticos.
 17. **Seguridad de cadena de suministro:** `pip-audit` sin vulnerabilidades conocidas; reglas `S` de Ruff; acciones de CI fijadas por SHA, runner Gitea `ubuntu-latest`, `persist-credentials: false` y permisos de solo lectura; permisos restrictivos; logs sin secretos ni contenido sensible; `LICENSE` MIT incluido en wheel/sdist y declarado con PEP 639; archivos de respaldo validados contra zip-slip, enlaces, rutas absolutas, nombres reservados y zip bombs.
 18. **Volumen:** 5.000 artefactos con versión, 2.000 entradas de conocimiento y una suite de 500 miembros; inserción <15 s, consultas paginadas/búsqueda <2 s y análisis de suite <2 s; respaldo completo de 1.000 artefactos <30 s, con umbrales documentados en `tests/integration/test_volume.py` y `tests/integration/test_backup_artifacts.py`.
-19. **Cobertura:** umbral `--cov-fail-under=95` con margen real ≥1 punto (96,11 % en la validación final).
+19. **Cobertura:** umbral `--cov-fail-under=95` con margen real ≥1 punto (96,30 % en la validación final; `context.py` y `cli_context.py` al 100 %).
 20. **Aislamiento:** tests con directorios temporales, sin red, credenciales ni servicios reales; variables `PSE_*` y `.env` aislados.
+21. **CLI y contexto (`pse context`):** solo lectura con el único archivo `--output`; sin ejecución de contenido, red, proveedor ni carga de configuración; secretos excluidos por nombre sin opción de inclusión y enmascarados en texto; `.gitignore` de raíz con subconjunto seguro informado; sin seguir symlinks/junctions; rutas, nombres reservados, bucles y límites probados con tests unitarios e integración; códigos 0/2/3/4/5/6/7 documentados; `docs/CLI.md` coincide literalmente con la ayuda real (`tests/unit/test_cli_docs.py`) y smoke de `pse context` instalado desde otro directorio en la matriz y en CI.
 
 ## Resultado registrado de Fase 9.1
 
@@ -98,6 +99,19 @@ Fecha de validación: 2026-12-15.
 - `[project.urls]` vacío y README con enlaces relativos; wheel/sdist validados con `twine check` efímero; `METADATA` sin `Project-URL`, URLs internas ni correos.
 - Instalación limpia de wheel y sdist en 3.11–3.14 (8/8) con `pse --version`, smoke headless y `pse doctor`.
 - **Limitaciones:** Gitea solo tiene el runner de instancia Linux (`operiasystems-runner`, etiqueta usada `ubuntu-latest`); Windows se prueba localmente y macOS no queda verificado en la nueva CI. El remoto anterior se conserva localmente como `github-archive` sin push nuevo. No hay URL pública configurada. Reflection Beam no está verificado en vivo por ausencia de clave. Los respaldos no están cifrados. El historial no se reescribió y conserva el correo de autoría pendiente de decisión.
+
+## Resultado de la Fase 12 y versión 0.9.0
+
+Fecha de validación: 2026-12-16.
+
+- Versión **0.9.0** en `src/pse/__init__.py` y `uv.lock` verificado con `uv lock --check`; tag anotado `v0.9.0` creado tras la CI de Gitea en verde.
+- `pytest -q -n 4` (orden aleatorio): **608 passed** en la matriz local Python 3.11.18, 3.12.16, 3.13.18 y 3.14.10; 0 fallos, 0 omitidos. Cobertura **96,30 %** (14963 statements, 553 missing; `pse/application/context.py` y `pse/interface/cli_context.py` al 100 %).
+- `ruff check .`, `ruff format --check .`, `mypy src`, `uv lock --check`, `actionlint 1.7.12` en verde; `uv build` con wheel y sdist y `twine check` efímero superado.
+- Instalación limpia de wheel y sdist en las cuatro versiones desde un directorio externo al repositorio, con `pse --version`, `scripts/smoke_installation.py`, `pse doctor` y smoke real de `pse context` sobre un proyecto de ejemplo ejecutado desde otro directorio.
+- `pse context`: 40 tests nuevos (`tests/unit/test_context_unit.py`, `tests/integration/test_context_cli.py`, `tests/unit/test_cli_docs.py` y arquitectura) que cubren proyecto vacío, salida exacta determinista, límites de archivos/bytes/profundidad, truncado, exclusiones por defecto/personalizadas y `.gitignore` seguro/no interpretado, secretos nunca mostrados y enmascarado con bloques PEM, symlink que escapa, rutas con espacios/Unicode, binarios, archivo enorme, UTF-8 inválido, vallas ampliadas, `--output` con/sin `--force`, códigos 3/4/5/6/7 sin trazas, solo lectura del proyecto, ausencia de red/subproceso/proveedor/configuración e idempotencia.
+- `docs/CLI.md` verificado literalmente contra `pse --help` y `pse <cmd> --help` (ancho 80); instalación global/actualización/desinstalación/`--editable`, CMD/PowerShell, `set`/`setx`, `doctor`/`backup`/`restore` y `pse context` documentados.
+- CI de Gitea `.gitea/workflows/ci.yml`: job `clean-install` con smoke de `pse context` desde otro directorio; cuatro ejecuciones en verde en `main` (sin intermitencias) y ejecución del tag `v0.9.0` en verde.
+- Pendientes deliberados de `pse context`: salida JSON/XML y `.gitignore` completo/anidado; detalle en `PENDING.md` y ADR-049.
 
 ## Supuestos de plataforma
 

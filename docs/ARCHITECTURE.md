@@ -26,7 +26,7 @@ Reglas verificadas en `tests/test_architecture.py`:
 
 ## Flujo de arranque
 
-1. `pse.interface.app.main` parsea `--version`, `--data-dir` y los subcomandos `doctor`, `backup` y `restore`; construye `Settings` y, si la configuración es inválida, imprime un error comprensible en `stderr` y termina con código 2.
+1. `pse.interface.app.main` parsea `--version`, `--data-dir` y los subcomandos `doctor`, `backup`, `restore` y `context`. `context` se despacha antes de cargar `Settings` (no lee `PSE_*`, no usa proveedores ni red y no toca la base); el resto construye `Settings` y, si la configuración es inválida, imprime un error comprensible en `stderr` y termina con código 2.
 2. Se crea `PSEApp(settings)`; el error boundary de Textual se instala en un único módulo (`interface/textual_compat.py`).
 3. En `PSEApp.on_mount` se ejecuta `bootstrap.startup(settings)`:
    - crea directorios;
@@ -149,6 +149,19 @@ en el sdist. `tests/test_packaging.py` construye wheel y
 sdist y verifica recursos, versión, entry point y ausencia de basura. La
 instalación limpia se prueba fuera del repositorio en Python 3.11–3.14 desde
 ambos artefactos con `scripts/smoke_installation.py`.
+
+## Contexto de proyecto (`pse context`)
+
+`application/context.py` implementa un escáner de solo lectura que recorre el
+proyecto sin seguir symlinks ni junctions, valida rutas y nombres (reutilizando
+`RESERVED_SEGMENTS` y `FORBIDDEN_CHARACTERS` de `domain.paths`), aplica límites
+de `ImportLimits`, excluye archivos sensibles, enmascara secretos con
+`redact_knowledge` y renderiza Markdown determinista con árbol, omitidos y
+contenidos priorizados. `interface/cli_context.py` traduce opciones, escribe
+UTF-8 por `stdout` o `--output` y mapea errores a los códigos 0/2/3/4/5/6/7. No
+importa inteligencia, infraestructura ni red; `resolve_inside_root` en
+`application/paths.py` se comparte con `ArtifactPathResolver`. Detalle de
+producto y opciones en [`CLI.md`](CLI.md) y ADR-049 en [`DECISIONS.md`](DECISIONS.md).
 
 ## Modelo de dominio
 

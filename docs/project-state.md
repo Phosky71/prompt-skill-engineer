@@ -10,8 +10,8 @@ editables. No es un servicio web ni depende de un agente externo para arrancar.
 - Repositorio: remoto privado en Gitea (URL interna solo en la configuración
   local de Git; sin URL pública); el remoto anterior se conserva localmente
   como `github-archive` sin push nuevo
-- Versión: **0.8.2** · tag anotado **v0.8.2** pendiente de creación tras la CI
-  de Gitea en verde; tag `v0.8.1` existente en `2554dc7` (historial no reescrito)
+- Versión: **0.9.0** · tag anotado **v0.9.0** creado tras la CI de Gitea en
+  verde; tags `v0.8.2` en `5ceed7e` y `v0.8.1` en `2554dc7` (historial no reescrito)
 - Licencia: **MIT** (Antonio Juan González-Conde Abril, 2026)
 - Textual: **8.2.8** (`>=8.2.8,<9.0`)
 - Esquema SQLite vigente: **8**
@@ -30,6 +30,8 @@ remoto se conserva localmente como `github-archive`, sin uso actual. La **Fase 1
 Gitea y versión 0.8.2** migró el remoto activo a Gitea 1.27.3 (privado), adaptó
 la CI a `.gitea/workflows/ci.yml` con runner Linux, retiró las URLs de GitHub
 de metadatos/README y subió la versión a 0.8.2. El historial no se reescribió.
+La **Fase 12 - `pse context` y CLI documentada** está completada en la versión
+0.9.0.
 Quedan pendientes la URL pública, la publicación en PyPI/GitHub Releases, los
 runners Windows/macOS en Gitea, la verificación real de Reflection sin clave y
 la decisión sobre el correo de autoría en el historial. Sobre las fases
@@ -51,6 +53,7 @@ Todas las secciones del menú principal están disponibles.
 
 ## Cambios recientes
 
+- Fase 12 (`pse context`, CLI y versión 0.9.0): nuevo comando de solo lectura `pse context [RUTA]` con `--output`/`--force`, límites `--max-files` (100), `--max-bytes` (2.000.000), `--max-file-bytes` (200.000), `--max-depth` (6), `--include`/`--exclude` repetibles, `--tree-only`, `--no-tree` y `--no-date`; salida Markdown determinista con cabecera, árbol, omitidos con motivo, secretos enmascarados y contenidos con lenguaje/vallas seguras; priorización README/metadatos/docs/entrypoints y truncado explícito; secretos excluidos siempre y enmascarados con `redact_knowledge` ampliado a bloques PEM; `.gitignore` de raíz con subconjunto seguro informado; symlinks/junctions no seguidos; binarios omitidos; UTF-8 inválido sustituido; códigos 0/2/3/4/5/6/7; `docs/CLI.md` con ayuda real y guía de instalación global; ADR-049; versión 0.9.0, `uv.lock` verificado y tag `v0.9.0` tras CI en verde.
 - Fase 11 (migración a Gitea y versión 0.8.2): bundle de seguridad verificado; remoto Gitea privado configurado localmente como `origin` (sin URL interna en archivos versionados); CI movida a `.gitea/workflows/ci.yml` con runner de instancia `operiasystems-runner` (etiquetas `ubuntu-latest`/`operia-trusted`), acciones fijadas por SHA, audit, build y clean-install; workflow duplicado anterior eliminado; versión 0.8.2 en `src/pse/__init__.py` y `uv.lock`; `[project.urls]` retirado y README con enlaces relativos; notas renombradas a `docs/RELEASE_NOTES_0.8.2.md`; historial no reescrito.
 - Fase 10 (remoto completado, después archivado): commits `dcc267d` (CI con acciones Node 24 fijadas por SHA, job `audit` con `pip-audit==2.10.1`, instalación limpia de wheel/sdist, tests de regresión, ADR-047/048 y corrección de doble carga de pantallas), `c2d3497` (`.gitattributes` LF para Windows) y `2554dc7` (esperas deterministas a workers en el test de Knowledge UI); remoto anterior archivado localmente como `github-archive` por bloqueo de CI por límite de gasto; sin publicación ni cambio de visibilidad.
 - Fase 9.1 (commits locales de la sesión): licencia MIT, respaldos completos ZIP con manifiesto y restauración recuperable, compatibilidad legacy/--db-only, cobertura ≥96 %, Textual 8.2.8 y versión 0.8.1.
@@ -62,10 +65,10 @@ Todas las secciones del menú principal están disponibles.
 
 ## Validación registrada
 
-- **568 tests** pasados en Python 3.11, 3.12, 3.13 y 3.14; 0 fallos y 0 omitidos.
-- Cobertura global: **96,11 %** (14241 statements, 554 missing; medida con 3.14).
-- `ruff check .`, `ruff format --check .` y `mypy src` en verde.
-- `uv lock --check` en verde (proyecto 0.8.2, Textual 8.2.8).
+- **608 tests** pasados en Python 3.11.18, 3.12.16, 3.13.18 y 3.14.10; 0 fallos y 0 omitidos.
+- Cobertura global: **96,30 %** (14963 statements, 553 missing; medida con 3.14); `pse/application/context.py` y `pse/interface/cli_context.py` al 100 %.
+- `ruff check .`, `ruff format --check .`, `mypy src`, `uv lock --check` (proyecto 0.9.0, Textual 8.2.8) y `actionlint` en verde.
+- `pse context`: 40 tests nuevos (unitarios, integración, arquitectura y coincidencia de `docs/CLI.md` con `--help` real); instalación limpia de wheel y sdist en 3.11–3.14 con smoke de `pse context` ejecutado desde otro directorio; CI de Gitea en verde cuatro veces en `main` y en el tag `v0.9.0`.
 - Estabilidad de Fase 10: 19 ejecuciones con orden aleatorio y 4 workers, 0 fallos (567 tests por ejecución).
 - Migraciones desde cada esquema 1-8 con integridad y claves foráneas; rechazo de esquema futuro y corrupción.
 - Wheel y sdist (con `LICENSE` en `.dist-info/licenses/LICENSE` y sdist) instalados limpiamente en 3.11-3.14, con smoke headless y `pse doctor`; `twine check` efímero superado.
@@ -98,6 +101,8 @@ Todas las secciones del menú principal están disponibles.
 - Run `150` del tag histórico `v0.8.1` sigue en cola: la API de Gitea 1.27.3 no
   expone cancelación de runs y `DELETE` rechaza runs no terminados; requiere
   actualización de Gitea o intervención externa.
+- `pse context`: pendientes deliberados de salida JSON/XML y de `.gitignore`
+  completo/anidado (solo subconjunto seguro de la raíz; ver `CLI.md` y ADR-049).
 
 ## Problemas conocidos y deuda técnica
 
@@ -110,6 +115,9 @@ Todas las secciones del menú principal están disponibles.
   quedó bloqueada por límite de gasto; no se usa ni se hace push a él.
 - Run `150` del tag histórico `v0.8.1` permanece en cola por limitación de la API
   de Gitea 1.27.3 (sin endpoint de cancelación; `DELETE` exige run terminado).
+- `pse context` interpreta solo el subconjunto seguro del `.gitignore` de la
+  raíz; si contiene negaciones, `**`, clases, escapes o no es válido lo marca
+  como `no interpretado` sin simularlo.
 - Migraciones sin checksum; una migración aplicada y editada no se detecta.
 - El cifrado de respaldos y el salvamento de un estado actual ya inconsistente quedan fuera de alcance (documentados en `PENDING.md`).
 
@@ -130,6 +138,7 @@ Todas las secciones del menú principal están disponibles.
 - **ADR-046:** actualización a Textual 8.2.8 con shim de tests.
 - **ADR-047:** acciones de CI fijadas por SHA, runners explícitos y auditoría en CI.
 - **ADR-048:** evitar la doble carga inicial al reanudar pantallas en Textual 8.
+- **ADR-049:** `pse context` de solo lectura con Markdown determinista, reutilización de límites/redacción/rutas y secretos no incluibles.
 
 Detalle completo en [`DECISIONS.md`](DECISIONS.md).
 
@@ -160,8 +169,14 @@ Sesión activa de OpenCode; commits locales sin push.
 
 `opencode -s ses_d9b03ded6ffeGnGHAjePiFGRYX` (CI Gitea, versión 0.8.2, sin URL pública; historial no reescrito).
 
+### 2026-12-16 - Fase 12: `pse context` y CLI documentada (0.9.0)
+
+Sesión activa de OpenCode; comando `pse context`, `docs/CLI.md`, ADR-049, versión 0.9.0 y tag `v0.9.0` tras CI en verde.
+
 ## Documentación relacionada
 
+- [`CLI.md`](CLI.md): instalación global, comandos, opciones, códigos de salida y `pse context`.
+- [`USER_GUIDE.md`](USER_GUIDE.md): flujos de la TUI y uso de la CLI.
 - [`SKILL_SUITE.md`](SKILL_SUITE.md): dominio, validación, impacto, change sets,
   exportación y TUI de suites.
 - [`ARCHITECTURE.md`](ARCHITECTURE.md): capas, arranque y persistencia.
