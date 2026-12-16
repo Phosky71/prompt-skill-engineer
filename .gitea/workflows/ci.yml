@@ -142,6 +142,12 @@ jobs:
             data_dir="$RUNNER_TEMP/pse-smoke-$kind-${{ matrix.python-version }}"
             "$PYTHON" scripts/smoke_installation.py --data-dir "$data_dir"
             "$PYTHON" -m pse --data-dir "$data_dir" doctor
+            example="$RUNNER_TEMP/pse-context-example-$kind-${{ matrix.python-version }}"
+            mkdir -p "$example"
+            printf '# Proyecto de ejemplo\n' > "$example/README.md"
+            context_out="$RUNNER_TEMP/pse-context-$kind-${{ matrix.python-version }}.md"
+            (cd "$example" && "$venv/bin/pse" context --no-date --output "$context_out")
+            grep -q "# Contexto del proyecto" "$context_out"
           done
 
   reflection:
