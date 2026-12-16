@@ -16,6 +16,7 @@ from textual.containers import Vertical
 from textual.widgets import Footer, Header, Static
 
 from pse import __version__
+from pse.application.context import DEFAULT_CONTEXT_LIMITS
 from pse.bootstrap import ApplicationContext, startup
 from pse.domain.errors import ConfigurationError, PersistenceError, PSEError
 from pse.infrastructure.backups import create_backup_async, restore_backup_async
@@ -27,6 +28,11 @@ from pse.infrastructure.doctor import (
     verify_provider,
 )
 from pse.infrastructure.settings import Settings, load_settings
+from pse.interface.cli_context import (
+    non_empty_pattern,
+    positive_int,
+    run_context_command,
+)
 from pse.interface.screens.error import ErrorScreen
 from pse.interface.screens.main_menu import MainMenuScreen
 from pse.interface.textual_compat import TextualErrorBoundary
@@ -169,6 +175,102 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="No pedir confirmación interactiva.",
     )
+    context = commands.add_parser(
+        "context",
+        help="Genera contexto Markdown de solo lectura de un proyecto.",
+        description=(
+            "Lee un proyecto en modo solo lectura y escribe un contexto Markdown en "
+            "UTF-8 (árbol, archivos omitidos, secretos enmascarados y contenidos). "
+            "No ejecuta código del proyecto, no usa red y no llama a proveedores de IA."
+        ),
+    )
+    context.add_argument(
+        "path",
+        nargs="?",
+        type=Path,
+        default=Path("."),
+        metavar="RUTA",
+        help="Directorio del proyecto (por defecto: directorio actual).",
+    )
+    context.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        default=None,
+        metavar="ARCHIVO",
+        help="Escribe la salida en ARCHIVO (UTF-8); por defecto se imprime por stdout.",
+    )
+    context.add_argument(
+        "--force",
+        action="store_true",
+        help="Sobrescribe ARCHIVO si ya existe.",
+    )
+    context.add_argument(
+        "--max-files",
+        type=positive_int,
+        default=DEFAULT_CONTEXT_LIMITS.max_files,
+        metavar="N",
+        help=(f"Máximo de archivos incluidos (por defecto: {DEFAULT_CONTEXT_LIMITS.max_files})."),
+    )
+    context.add_argument(
+        "--max-bytes",
+        type=positive_int,
+        default=DEFAULT_CONTEXT_LIMITS.max_total_bytes,
+        metavar="N",
+        help=(
+            "Presupuesto total de bytes de contenido "
+            f"(por defecto: {DEFAULT_CONTEXT_LIMITS.max_total_bytes})."
+        ),
+    )
+    context.add_argument(
+        "--max-file-bytes",
+        type=positive_int,
+        default=DEFAULT_CONTEXT_LIMITS.max_file_bytes,
+        metavar="N",
+        help=(f"Tamaño máximo por archivo (por defecto: {DEFAULT_CONTEXT_LIMITS.max_file_bytes})."),
+    )
+    context.add_argument(
+        "--max-depth",
+        type=positive_int,
+        default=DEFAULT_CONTEXT_LIMITS.max_depth,
+        metavar="N",
+        help=(
+            "Profundidad máxima de directorios explorada "
+            f"(por defecto: {DEFAULT_CONTEXT_LIMITS.max_depth})."
+        ),
+    )
+    context.add_argument(
+        "--include",
+        action="append",
+        type=non_empty_pattern,
+        default=None,
+        metavar="PATRÓN",
+        help="Incluye solo archivos que coincidan con PATRÓN (repetible).",
+    )
+    context.add_argument(
+        "--exclude",
+        action="append",
+        type=non_empty_pattern,
+        default=None,
+        metavar="PATRÓN",
+        help="Excluye archivos o directorios que coincidan con PATRÓN (repetible).",
+    )
+    mode = context.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--tree-only",
+        action="store_true",
+        help="Muestra solo cabecera, árbol y archivos omitidos (sin contenidos).",
+    )
+    mode.add_argument(
+        "--no-tree",
+        action="store_true",
+        help="Omite la sección del árbol de directorios.",
+    )
+    context.add_argument(
+        "--no-date",
+        action="store_true",
+        help="Omite la fecha de la cabecera para salida determinista.",
+    )
     return parser
 
 
@@ -257,6 +359,8 @@ async def _restore(settings: Settings, backup: Path, *, assume_yes: bool) -> int
 def main(argv: Sequence[str] | None = None) -> None:
     """CLI entry point."""
     arguments = _build_parser().parse_args(argv)
+    if arguments.command == "context":
+        raise SystemExit(run_context_command(arguments))
     try:
         settings = (
             load_settings(data_dir=arguments.data_dir)

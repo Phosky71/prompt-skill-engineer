@@ -189,6 +189,42 @@ class KnowledgeExportError(KnowledgeError):
     """Knowledge export could not be published or verified."""
 
 
+class ContextError(PSEError):
+    """Read-only project context generation failed."""
+
+    default_user_message = "No se pudo generar el contexto del proyecto."
+
+
+class ContextPathNotFoundError(ContextError):
+    """The requested project context path does not exist."""
+
+    default_user_message = "La ruta indicada no existe."
+
+
+class ContextNotDirectoryError(ContextError):
+    """The requested project context path is not a directory."""
+
+    default_user_message = "La ruta indicada no es un directorio."
+
+
+class ContextPermissionError(ContextError):
+    """The process lacks permissions to read the project or write the output."""
+
+    default_user_message = "No se pudo leer o escribir por falta de permisos."
+
+
+class ContextOutputExistsError(ContextError):
+    """The output file already exists and --force was not provided."""
+
+    default_user_message = "El archivo de salida ya existe. Usa --force para sobrescribirlo."
+
+
+class ContextOutputWriteError(ContextError):
+    """The output file could not be written."""
+
+    default_user_message = "No se pudo escribir el archivo de salida."
+
+
 class PromptArtifactEditedError(PromptError):
     """The canonical prompt file was edited outside the application."""
 
