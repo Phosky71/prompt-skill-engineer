@@ -42,6 +42,7 @@ from pse.application.suite.config import SuiteConfig
 from pse.application.suite.ports import SuiteRepositories
 from pse.application.suite.prompt_loader import load_suite_templates
 from pse.application.suite.service import SuiteArchitectService
+from pse.infrastructure import credentials
 from pse.infrastructure.database import Database, apply_migrations
 from pse.infrastructure.logging import reset_logging
 from pse.infrastructure.repositories.interview_sqlite import build_interview_repositories
@@ -91,6 +92,18 @@ def isolated_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Non
 def clean_logging() -> Iterator[None]:
     yield
     reset_logging()
+
+
+@pytest.fixture(autouse=True)
+def block_real_credential_store(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep every test away from the real OS credential store."""
+    status = credentials.BackendStatus(
+        usable=False,
+        label="almacén de pruebas",
+        backend_id="tests.disabled",
+        reason="almacén de credenciales deshabilitado en la suite de tests",
+    )
+    monkeypatch.setattr(credentials, "current_backend", lambda: (None, status))
 
 
 @pytest.fixture

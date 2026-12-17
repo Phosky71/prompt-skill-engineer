@@ -10,11 +10,12 @@ De mayor a menor prioridad:
 2. Variables de entorno con prefijo `PSE_`.
 3. Archivo `.env` del directorio actual.
 4. Archivo TOML indicado por `PSE_CONFIG_FILE`; si no se indica, se usa `./pse.toml` cuando existe.
-5. Valores por defecto.
+5. Perfil no secreto del proveedor guardado en `<data_dir>/provider.json` por `pse provider set` (`provider`, `base_url`, `model` y `approved_hosts`; nunca la clave).
+6. Valores por defecto.
 
 `PSE_CONFIG_FILE` debe apuntar a un archivo existente; si no, el arranque falla con un error claro. La ausencia del `pse.toml` por defecto es válida. `pse context` no carga esta configuración ni usa `PSE_DATA_DIR`/`--data-dir`; sus únicas opciones están en [`CLI.md`](CLI.md#pse-context). Los valores vacíos de variables de entorno se ignoran (`env_ignore_empty`); los espacios en blanco en campos que no los admiten producen error de validación.
 
-El archivo `.env` está en `.gitignore`. No guardes secretos reales en `pse.toml` versionado; usa variables de entorno o un `.env` local no versionado.
+El archivo `.env` está en `.gitignore`. No guardes secretos reales en `pse.toml` ni en `.env`; usa el entorno de la sesión o el almacén seguro mediante `pse provider set`. `pse provider set` tampoco escribe secretos en `.env`: solo guarda la configuración no secreta en `<data_dir>/provider.json` y la clave en el almacén del sistema.
 
 ## Variables de entorno
 
@@ -26,10 +27,10 @@ El archivo `.env` está en `.gitignore`. No guardes secretos reales en `pse.toml
 | `PSE_LOGS_DIR` | `logs_dir` | `<data_dir>/logs` | Logs rotados |
 | `PSE_LOG_LEVEL` | `log_level` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` |
 | `PSE_LOG_CONSOLE` | `log_console` | `false` | Log de depuración a `stderr` (opt-in) |
-| `PSE_AI_PROVIDER` | `ai_provider` | `fake` | `fake` o `reflection` |
-| `PSE_AI_BASE_URL` | `ai_base_url` | `https://api.reflection.ai/openai/v1` | URL base del proveedor |
-| `PSE_AI_API_KEY` | `ai_api_key` | vacío | Secreto; nunca se registra ni se persiste |
-| `PSE_AI_MODEL` | `ai_model` | `Beam-1.0-501B-A23B` | Identificador del modelo |
+| `PSE_AI_PROVIDER` | `ai_provider` | `fake` | `fake`, `reflection` u `openai_compatible` |
+| `PSE_AI_BASE_URL` | `ai_base_url` | `https://api.reflection.ai/openai/v1` | URL base validada; obligatoria con `openai_compatible` |
+| `PSE_AI_API_KEY` | `ai_api_key` | vacío | Secreto; resolución `PSE_AI_API_KEY` (entorno/configuración) > almacén de credenciales > ninguna; nunca se registra ni persiste en archivos |
+| `PSE_AI_MODEL` | `ai_model` | `Beam-1.0-501B-A23B` | Identificador del modelo; obligatorio con `openai_compatible` |
 | `PSE_AI_TIMEOUT_SECONDS` | `ai_timeout_seconds` | `60` | Timeout de petición (1–600 s) |
 | `PSE_AI_MAX_COMPLETION_TOKENS` | `ai_max_completion_tokens` | vacío | Límite opcional de tokens de salida |
 | `PSE_INTERVIEW_LANGUAGE` | `interview_language` | `es` | Idioma de las plantillas (`es`, `en`, etc.) |
@@ -86,6 +87,9 @@ log_console = false
 
 ai_provider = "fake"
 ai_model = "Beam-1.0-501B-A23B"
+# Para openai_compatible define también ai_base_url (URL base validada).
+# pse provider set guarda provider, base_url y model en <data_dir>/provider.json
+# (no secreto) y la clave en el almacén seguro del sistema.
 ai_timeout_seconds = 60
 interview_language = "es"
 interview_history_limit = 8
@@ -124,7 +128,7 @@ knowledge_context_item_max_chars = 4000
 knowledge_search_max_candidates = 5000
 knowledge_duplicate_similarity = 0.9
 knowledge_use_fts = true
-# No pongas ai_api_key aquí. Usa PSE_AI_API_KEY en el entorno o .env.
+# No pongas ai_api_key aquí. Usa PSE_AI_API_KEY en el entorno o `pse provider set`.
 ```
 
 El TOML usa las claves planas del modelo, no una sección `[pse]`.
@@ -135,7 +139,7 @@ El TOML usa las claves planas del modelo, no una sección `[pse]`.
 - Rotación: 1 MB por archivo, 5 copias.
 - Formato: fecha, nivel, logger y mensaje.
 - La consola (`stderr`) solo se activa con `PSE_LOG_CONSOLE=true` o `log_console = true`; está pensada para depuración y se mantiene separada de la TUI.
-- `RedactingFormatter` enmascara el valor de `PSE_AI_API_KEY` y patrones como `Bearer ...`, `api_key=...` y `sk-...`, incluidos los tracebacks.
+- `RedactingFormatter` enmascara el valor de `PSE_AI_API_KEY`, la clave resuelta del almacén de credenciales y patrones como `Bearer ...`, `api_key=...` y `sk-...`, incluidos los tracebacks.
 - La pantalla de error muestra un mensaje comprensible y la ruta del log, no el contenido técnico.
 
 ## Proveedor de IA
@@ -150,7 +154,39 @@ $env:PSE_AI_API_KEY = "<clave>"
 pse
 ```
 
-El proveedor se construye al arrancar para la entrevista y el prompt, pero **no se envía ninguna petición** hasta que el usuario inicia una entrevista o genera/revisa un prompt. `fake` es el valor por defecto para que el flujo completo sea local y determinista. Si `PSE_AI_PROVIDER=reflection` y falta la clave, el arranque de la TUI sigue funcionando y las pantallas de entrevista/prompt muestran que el proveedor no está disponible. Consulta [`REFLECTION_BEAM.md`](REFLECTION_BEAM.md).
+Para usar cualquier servicio compatible con OpenAI Chat Completions:
+
+```powershell
+$env:PSE_AI_PROVIDER = "openai_compatible"
+$env:PSE_AI_BASE_URL = "https://proveedor.example/v1"
+$env:PSE_AI_MODEL = "mi-modelo"
+# PSE_AI_API_KEY en el entorno o clave guardada con `pse provider set`
+pse provider show
+pse doctor --verify-provider
+```
+
+También puedes ejecutar `pse provider set` (interactivo con entrada oculta o
+`--key-stdin`), `pse provider show` y `pse provider clear` (con `--yes` para
+omitir confirmación). La primera vez que se configura un host distinto de
+Reflection se muestra el destino y se exige escribir `CONFIRMAR`; los hosts
+autorizados se guardan en `provider.json` (no secreto). La clave **nunca** se
+acepta como argumento de línea de comandos.
+
+La URL base debe ser `https` (o `http` solo en loopback/red privada, con aviso
+explícito), no puede incluir credenciales embebidas, consultas, fragmentos ni
+terminar en `/chat/completions`, `/responses` o `/models`, y normaliza la barra
+final. TLS se verifica siempre, no se siguen redirecciones y timeout y tamaño de
+respuesta están acotados. El proveedor genérico solo usa Chat Completions sin
+streaming y `GET /models` opcional para la verificación (degrada con mensaje
+claro si no existe).
+
+El proveedor se construye al arrancar para la entrevista y el prompt, pero **no
+se envía ninguna petición** hasta que el usuario inicia una entrevista o
+genera/revisa un prompt. Si `PSE_AI_PROVIDER=reflection` u `openai_compatible` y
+falta la clave, el arranque de la TUI sigue funcionando y las pantallas de
+entrevista/prompt muestran que el proveedor no está disponible. Detalle completo
+de proveedores, validación, errores y almacén de credenciales en
+[`PROVIDERS.md`](PROVIDERS.md) y [`REFLECTION_BEAM.md`](REFLECTION_BEAM.md).
 
 ## Entrevista
 
@@ -187,7 +223,16 @@ Los valores `PSE_KNOWLEDGE_*` limitan entradas, importación, búsqueda y paquet
 
 ## Secretos y privacidad
 
-- No guardes claves en el repositorio, en SQLite ni en logs.
+- No guardes claves en el repositorio, en SQLite, en `pse.toml`, en
+  `provider.json` ni en logs. `pse provider set` solo escribe la clave en el
+  almacén seguro del sistema (`keyring`, servicio `pse`) y nunca en archivos.
+- Resolución de la clave: `PSE_AI_API_KEY` en el entorno/configuración >
+  almacén de credenciales del sistema para el perfil `<proveedor>@<host>` >
+  ninguna. Los informes muestran el origen y el backend, nunca el valor.
+- Solo se admiten backends seguros del sistema (Windows Credential Manager,
+  macOS Keychain, Secret Service/libsecret, KWallet; cadena solo con todos
+  seguros). Se rechazan `keyrings.alt`, `fail`, nulo y desconocidos; sin backend
+  utilizable se informa y `PSE_AI_API_KEY` sigue siendo la alternativa.
 - Los resúmenes de configuración muestran `***` o `(no configurada)`.
 - No se envía el proyecto completo a un proveedor. La entrevista envía idea, especificación, preguntas/contradicciones abiertas e historial acotado.
 - El contenido importado se trata como datos, nunca se ejecuta.
@@ -200,7 +245,8 @@ Los valores `PSE_KNOWLEDGE_*` limitan entradas, importación, búsqueda y paquet
 | Artefactos | `artifacts_dir` (archivos normales) |
 | Logs | `logs_dir/pse.log` y rotaciones |
 | Exportaciones por defecto | `<data_dir>/exports/prompt-<session_id>.md` si no se indica ruta |
-| Credenciales | Solo entorno/.env, nunca SQLite |
+| Perfil de proveedor (no secreto) | `<data_dir>/provider.json` (`provider`, `base_url`, `model`, `approved_hosts`) |
+| Credenciales | Variable de entorno `PSE_AI_API_KEY` o almacén seguro del sistema (`keyring`, servicio `pse`); nunca SQLite ni archivos |
 
 Los archivos `.sqlite3`, `.db`, `.env`, `workspace/`, `pse.toml` y los entornos `.venv*` están excluidos por `.gitignore`.
 

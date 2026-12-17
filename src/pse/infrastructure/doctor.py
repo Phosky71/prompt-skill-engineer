@@ -18,8 +18,9 @@ from pydantic import BaseModel, ValidationError
 from pse import __version__
 from pse.application.ports import Repositories
 from pse.bootstrap import provider_config_from_settings
-from pse.domain.errors import PersistenceError, PSEError
+from pse.domain.errors import PersistenceError, ProviderCapabilityUnavailableError, PSEError
 from pse.infrastructure.backups import BackupInfo, list_backups
+from pse.infrastructure.credentials import resolve_provider_credential
 from pse.infrastructure.database import Database
 from pse.infrastructure.database.migrations import (
     LATEST_SCHEMA_VERSION,
@@ -67,6 +68,11 @@ class DoctorReport:
     backups: tuple[BackupInfo, ...]
     verification: ProviderVerification | None = None
     extra: tuple[tuple[str, str], ...] = field(default_factory=tuple)
+    base_url: str = ""
+    base_url_host: str = ""
+    credential_origin: str = "ninguna"
+    credential_backend: str | None = None
+    base_url_warning: str | None = None
 
     @property
     def ok(self) -> bool:
@@ -300,13 +306,34 @@ async def collect_report(settings: Settings) -> DoctorReport:
 
     available = default_registry().available()
     provider_ok = settings.ai_provider in available
-    credentials = settings.ai_api_key_value is not None
+    credential = resolve_provider_credential(
+        settings.ai_provider, str(settings.ai_base_url), settings.ai_api_key_value
+    )
+    credentials = credential.has_value
+    if settings.ai_provider.strip().lower() == "fake":
+        credential_backend = "no aplica (proveedor fake)"
+    elif credential.backend is not None:
+        credential_backend = credential.backend.describe()
+    else:
+        credential_backend = "no consultado"
     checks.append(
         _check(
             "Proveedor",
             "ok" if provider_ok else "error",
             f"{settings.ai_provider} ({'registrado' if provider_ok else 'desconocido'}; "
-            f"credencial {'presente' if credentials else 'ausente'})",
+            f"credencial {'presente' if credentials else 'ausente'}; "
+            f"origen: {credential.origin_label})",
+        )
+    )
+    url_warning = settings.ai_base_url_warning
+    url_detail = f"{settings.ai_base_url_host} ({settings.ai_base_url})"
+    if url_warning is not None:
+        url_detail += f"; {url_warning}"
+    checks.append(
+        _check(
+            "URL base",
+            "warning" if url_warning is not None else "ok",
+            url_detail,
         )
     )
 
@@ -367,7 +394,13 @@ async def collect_report(settings: Settings) -> DoctorReport:
         credentials_present=credentials,
         data_bytes=data_bytes,
         backups=backups,
+        verification=None,
         extra=tuple(extra),
+        base_url=str(settings.ai_base_url),
+        base_url_host=settings.ai_base_url_host,
+        credential_origin=credential.origin_label,
+        credential_backend=credential_backend,
+        base_url_warning=url_warning,
     )
 
 
@@ -385,9 +418,20 @@ def format_report(report: DoctorReport) -> str:
         f"Proveedor: {report.provider} / {report.model} "
         f"(credencial {'presente' if report.credentials_present else 'ausente'})",
         f"Tamaño de datos: {report.data_bytes} bytes",
-        "",
-        "Comprobaciones:",
     ]
+    if report.base_url_host:
+        lines.append(f"Host de destino: {report.base_url_host} ({report.base_url})")
+        lines.append(f"Modelo: {report.model}")
+    if report.credential_origin:
+        lines.append(f"Origen de la clave: {report.credential_origin}")
+    if report.credential_backend:
+        lines.append(f"Backend de credenciales: {report.credential_backend}")
+    lines.extend(
+        [
+            "",
+            "Comprobaciones:",
+        ]
+    )
     symbols = {"ok": "OK", "warning": "AVISO", "error": "ERROR", "info": "INFO"}
     for check in report.checks:
         lines.append(f"[{symbols[check.status]}] {check.name}: {check.detail}")
@@ -432,17 +476,46 @@ async def verify_provider(settings: Settings) -> ProviderVerification:
         return ProviderVerification(
             status="info", detail="proveedor fake: no hay servicio remoto que verificar"
         )
-    if settings.ai_api_key_value is None:
+    host = settings.ai_base_url_host
+    credential = resolve_provider_credential(
+        settings.ai_provider, str(settings.ai_base_url), settings.ai_api_key_value
+    )
+    context = (
+        f"host={host}; modelo={settings.ai_model}; origen de la clave={credential.origin_label}"
+    )
+    if not credential.has_value:
+        detail = f"no hay credencial configurada; verificación en vivo no ejecutada ({context}"
+        if credential.backend is not None and not credential.backend.usable:
+            detail += f"; almacén: {credential.backend.reason or credential.backend.label}"
+        detail += ")"
         return ProviderVerification(
             status="warning",
-            detail="no hay credencial configurada; verificación en vivo no ejecutada",
+            detail=detail,
+            responses=(f"destino: {context}",),
         )
 
     from pse.bootstrap import create_provider
 
-    responses: list[str] = []
+    responses: list[str] = [f"destino: {context}"]
     provider = create_provider(settings)
     try:
+        models_probe = getattr(provider, "list_models", None)
+        if callable(models_probe):
+            try:
+                models = await models_probe(timeout_seconds=min(settings.ai_timeout_seconds, 30.0))
+            except ProviderCapabilityUnavailableError as exc:
+                responses.append(f"catálogo de modelos: {exc.user_message}")
+            except PSEError as exc:
+                responses.append(
+                    f"catálogo de modelos no comprobado: {exc.user_message} "
+                    f"[{exc.__class__.__name__}]"
+                )
+            else:
+                present = settings.ai_model in models
+                responses.append(
+                    f"catálogo de modelos: {len(models)} disponibles; modelo configurado "
+                    f"{'presente' if present else 'ausente'} (GET /models)"
+                )
         started = time.perf_counter()
         try:
             ping = await provider.complete(
@@ -459,7 +532,10 @@ async def verify_provider(settings: Settings) -> ProviderVerification:
         except PSEError as exc:
             return ProviderVerification(
                 status="error",
-                detail=f"conectividad/autenticación falló: {exc.__class__.__name__}",
+                detail=(
+                    f"conectividad/autenticación falló: {exc.user_message} "
+                    f"[{exc.__class__.__name__}]; {context}"
+                ),
                 responses=tuple(responses),
             )
         latency_ms = (time.perf_counter() - started) * 1000
@@ -494,7 +570,10 @@ async def verify_provider(settings: Settings) -> ProviderVerification:
         except PSEError as exc:
             return ProviderVerification(
                 status="error",
-                detail=f"generación estructurada falló: {exc.__class__.__name__}",
+                detail=(
+                    f"generación estructurada falló: {exc.user_message} "
+                    f"[{exc.__class__.__name__}]; {context}"
+                ),
                 responses=tuple(responses),
             )
         latency_ms = (time.perf_counter() - started) * 1000
@@ -503,7 +582,7 @@ async def verify_provider(settings: Settings) -> ProviderVerification:
         except (ValidationError, ValueError):
             return ProviderVerification(
                 status="error",
-                detail="la salida estructurada no cumple el esquema solicitado",
+                detail=f"la salida estructurada no cumple el esquema solicitado; {context}",
                 responses=tuple(responses),
             )
         usage = structured.usage.total_tokens if structured.usage is not None else 0
@@ -526,7 +605,9 @@ async def verify_provider(settings: Settings) -> ProviderVerification:
                 timeout_seconds=min(settings.ai_timeout_seconds, 30.0),
             )
         except PSEError as exc:
-            responses.append(f"error esperado con modelo inválido: {exc.__class__.__name__}")
+            responses.append(
+                f"error esperado con modelo inválido: {exc.user_message} [{exc.__class__.__name__}]"
+            )
         else:
             responses.append("modelo inválido aceptado: el mapeo de errores no se pudo comprobar")
         finally:
@@ -536,7 +617,9 @@ async def verify_provider(settings: Settings) -> ProviderVerification:
 
     return ProviderVerification(
         status="ok",
-        detail="conectividad, autenticación, salida estructurada y errores comprobados",
+        detail=(
+            f"conectividad, autenticación, salida estructurada y errores comprobados; {context}"
+        ),
         responses=tuple(responses),
     )
 

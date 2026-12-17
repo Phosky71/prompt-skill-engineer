@@ -142,6 +142,7 @@ jobs:
             data_dir="$RUNNER_TEMP/pse-smoke-$kind-${{ matrix.python-version }}"
             "$PYTHON" scripts/smoke_installation.py --data-dir "$data_dir"
             "$PYTHON" -m pse --data-dir "$data_dir" doctor
+            "$PYTHON" -m pse --data-dir "$data_dir" provider show | grep -q "Proveedor: fake"
             example="$RUNNER_TEMP/pse-context-example-$kind-${{ matrix.python-version }}"
             mkdir -p "$example"
             printf '# Proyecto de ejemplo\n' > "$example/README.md"

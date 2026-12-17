@@ -30,6 +30,10 @@ def _documented_help(label: str) -> str:
         ("pse backup", ["backup", "--help"]),
         ("pse restore", ["restore", "--help"]),
         ("pse context", ["context", "--help"]),
+        ("pse provider", ["provider", "--help"]),
+        ("pse provider set", ["provider", "set", "--help"]),
+        ("pse provider show", ["provider", "show", "--help"]),
+        ("pse provider clear", ["provider", "clear", "--help"]),
     ],
 )
 def test_cli_docs_help_blocks_match_real_help(

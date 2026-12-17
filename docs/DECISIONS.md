@@ -547,6 +547,51 @@ usuario decide dónde lo pega o guarda. El subconjunto de `.gitignore` y la
 ausencia de salida JSON quedan como mejoras futuras, no como comportamiento
 implícito.
 
+## ADR-050: Proveedor `openai_compatible` y clave en el almacén seguro del sistema
+
+**Estado:** Aceptada.
+
+Se añade el proveedor `openai_compatible` como adaptador independiente sobre
+el puerto `AIProvider` existente. Solo implementa Chat Completions sin streaming
+(`POST /chat/completions`) y la consulta opcional `GET /models` para
+verificación; no implementa Responses, streaming, tools ni extensiones. El
+proveedor `reflection` **no** se reescribe sobre el genérico: su adaptador
+conserva el tratamiento específico de `reasoning_content`/`reasoning_effort`,
+errores y valores por defecto. La documentación oficial de Reflection,
+reverificada el 2026-12-17, sigue usando `https://api.reflection.ai/openai/v1`;
+convertirlo al genérico habría cambiado su comportamiento sin beneficio.
+
+La URL base se valida en un módulo de dominio puro (`domain/provider_url.py`)
+usado por `Settings`, por el proveedor y por la CLI: `https` obligatorio, `http`
+solo en loopback o redes privadas explícitas con aviso, rechazo de credenciales
+embebidas, consultas, fragmentos y endpoints completos, y normalización de la
+barra final. El cliente usa `verify=True` fijo, `follow_redirects=False` en
+cliente y petición, timeout acotado y lectura máxima de respuesta de 2 MiB; los
+cuerpos de error ni siquiera se leen y los mensajes traducen 401/403/404/429/5xx
+sin cabeceras ni cuerpos.
+
+La configuración no secreta del proveedor se persiste en
+`<data_dir>/provider.json` como capa de menor prioridad que entorno, `.env` y
+TOML, de modo que la precedencia actual se conserva. Los hosts distintos de
+Reflection requieren confirmación textual `CONFIRMAR` la primera vez y quedan
+en `approved_hosts`; el perfil nunca admite campos de clave. La clave vive en
+`PSE_AI_API_KEY` (entorno/configuración) o en el almacén del sistema vía
+`keyring` (`SERVICE_NAME="pse"`, usuario estable `<proveedor>@<host>[:<puerto>]`).
+La resolución es entorno/configuración > almacén > ninguna y los informes
+muestran origen y backend, nunca el valor. Se admiten solo backends seguros del
+sistema (Windows Credential Manager, macOS Keychain, Secret Service/libsecret,
+KWallet y cadenas con todos sus miembros seguros) y se rechazan `keyrings.alt`,
+`fail`, nulo y desconocidos; sin backend seguro se informa y se puede seguir con
+la variable de entorno. Las lecturas usan `get_password` explícito.
+
+**Alternativas descartadas:** guardar la clave en `.env` o SQLite (contradice
+el requisito de no persistirla en claro); aceptar cualquier backend de keyring
+(`keyrings.alt` escribe en claro); usar `get_credential` ambiguo; reutilizar el
+adaptador de Reflection para el genérico (rompería su contrato específico);
+permitir `http` en cualquier host o redirecciones automáticas (filtración de la
+clave); y escribir la clave como argumento CLI (visible en historial y lista de
+procesos).
+
 ## Decisiones abiertas
 
 - Verificación real de Reflection con una cuenta: modelo disponible, cuotas, retención y comportamiento multi-turno.

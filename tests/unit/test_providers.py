@@ -25,7 +25,7 @@ def _fake_config(**overrides: object) -> ProviderConfig:
 
 def test_default_registry_contains_builtin_providers() -> None:
     registry = default_registry()
-    assert registry.available() == ("fake", "reflection")
+    assert registry.available() == ("fake", "openai_compatible", "reflection")
 
 
 def test_registry_creates_fake_provider() -> None:

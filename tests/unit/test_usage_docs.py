@@ -24,33 +24,41 @@ def _options(parser: argparse.ArgumentParser) -> set[str]:
     return {option for action in parser._actions for option in action.option_strings}
 
 
-def _parser_metadata() -> tuple[dict[str, argparse.ArgumentParser], dict[str, set[str]]]:
+def _parser_metadata() -> tuple[
+    dict[str, argparse.ArgumentParser],
+    dict[tuple[str, ...], set[str]],
+]:
     parser = app_module._build_parser()
     commands = _subcommands(parser)
-    options = {"": _options(parser)}
+    options: dict[tuple[str, ...], set[str]] = {(): _options(parser)}
     for name, subparser in commands.items():
-        options[name] = _options(subparser)
+        options[(name,)] = _options(subparser)
+        for child_name, child_parser in _subcommands(subparser).items():
+            options[(name, child_name)] = _options(child_parser)
     return commands, options
 
 
 def test_usage_guide_lists_every_subcommand_and_cli_option() -> None:
     text = USAGE_GUIDE.read_text(encoding="utf-8")
     commands, options = _parser_metadata()
-    assert {"doctor", "backup", "restore", "context"}.issubset(commands)
+    assert {"doctor", "backup", "restore", "context", "provider"}.issubset(commands)
 
     for name in commands:
         assert re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", text), (
             f"usage guide does not mention subcommand {name}"
         )
-        for option in options[name]:
-            assert re.search(rf"(?<![\w-]){re.escape(option)}(?![\w-])", text), (
-                f"usage guide does not mention option {option} of {name}"
+    for path, allowed in options.items():
+        if len(path) == 1:
+            label = path[0]
+        elif len(path) > 1:
+            label = " ".join(path)
+            assert re.search(rf"(?<![\w-]){re.escape(path[-1])}(?![\w-])", text), (
+                f"usage guide does not mention nested subcommand {label}"
             )
-
-    for option in options[""]:
-        assert re.search(rf"(?<![\w-]){re.escape(option)}(?![\w-])", text), (
-            f"usage guide does not mention global option {option}"
-        )
+        for option in allowed:
+            assert re.search(rf"(?<![\w-]){re.escape(option)}(?![\w-])", text), (
+                f"usage guide does not mention option {option} of {' '.join(path) or 'pse'}"
+            )
 
 
 def test_usage_guide_command_blocks_only_use_existing_options() -> None:
@@ -85,6 +93,7 @@ def test_usage_guide_command_blocks_only_use_existing_options() -> None:
                 continue
 
             subcommand: str | None = None
+            nested: str | None = None
             index = 0
             while index < len(args):
                 token = args[index]
@@ -95,7 +104,7 @@ def test_usage_guide_command_blocks_only_use_existing_options() -> None:
                     index += 2
                     continue
                 if token.startswith("-"):
-                    if token not in options[""]:
+                    if token not in options[()]:
                         errors.append(f"{line}: unknown global option {token}")
                     index += 1
                     continue
@@ -107,9 +116,25 @@ def test_usage_guide_command_blocks_only_use_existing_options() -> None:
                 index += 1
 
             if subcommand is None:
-                allowed = options[""]
+                allowed = options[()]
             else:
-                allowed = options[""] | options[subcommand]
+                allowed = options[()] | options[(subcommand,)]
+                nested_commands = {
+                    path[1] for path in options if len(path) == 2 and path[0] == subcommand
+                }
+                if nested_commands and index < len(args) and args[index] in nested_commands:
+                    nested = args[index]
+                    index += 1
+                    allowed |= options[(subcommand, nested)]
+
+            if subcommand is not None and nested is None:
+                nested_commands = {
+                    path[1] for path in options if len(path) == 2 and path[0] == subcommand
+                }
+                if nested_commands:
+                    for token in args[index:]:
+                        if token.startswith("-") and token != "--" and token not in allowed:
+                            errors.append(f"{line}: unknown option {token} for {subcommand}")
 
             for token in args[index:]:
                 if token.startswith("-") and token != "--" and token not in allowed:

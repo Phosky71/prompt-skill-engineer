@@ -84,6 +84,7 @@ def test_sdist_contains_sources_and_no_build_junk(tmp_path: Path) -> None:
     assert ".gitea/workflows/ci.yml" in relative
     assert "docs/CLI.md" in relative
     assert "docs/GUIA_USO.md" in relative
+    assert "docs/PROVIDERS.md" in relative
     assert "MIT License" in (PROJECT_ROOT / "LICENSE").read_text(encoding="utf-8")
     assert not [name for name in names if _forbidden(name)]
     assert "dist/" not in relative
@@ -95,7 +96,7 @@ def test_version_has_a_single_source() -> None:
     assert project["dynamic"] == ["version"]
     assert "version" not in project
     assert pyproject["tool"]["hatch"]["version"]["path"] == "src/pse/__init__.py"
-    assert pse.__version__ == "0.9.0"
+    assert pse.__version__ == "0.10.0"
 
 
 def test_package_metadata_matches_runtime_version() -> None:

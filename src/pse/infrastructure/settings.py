@@ -7,6 +7,7 @@ by ``PSE_CONFIG_FILE`` or defaults to ``./pse.toml`` when it exists.
 
 from __future__ import annotations
 
+import logging
 import os
 import tomllib
 from pathlib import Path
@@ -14,12 +15,12 @@ from pathlib import Path
 import platformdirs
 from pydantic import (
     Field,
-    HttpUrl,
     SecretStr,
     ValidationError,
     field_validator,
     model_validator,
 )
+from pydantic.fields import FieldInfo
 from pydantic_settings import (
     BaseSettings,
     PydanticBaseSettingsSource,
@@ -29,10 +30,17 @@ from pydantic_settings import (
 )
 
 from pse.domain.errors import ConfigurationError
+from pse.domain.provider_url import (
+    DEFAULT_REFLECTION_BASE_URL,
+    DEFAULT_REFLECTION_MODEL,
+    validate_base_url,
+)
 from pse.domain.redaction import mask_secret
 from pse.infrastructure.permissions import restrict_directory
+from pse.infrastructure.provider_profile import profile_settings_values
 
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
+logger = logging.getLogger(__name__)
 
 
 def default_data_dir() -> Path:
@@ -49,6 +57,54 @@ def _config_file_path() -> Path | None:
         return path.resolve()
     default = Path("pse.toml")
     return default.resolve() if default.is_file() else None
+
+
+class _ProviderProfileSettingsSource(PydanticBaseSettingsSource):
+    """Lowest-priority persisted non-secret provider profile."""
+
+    def __init__(self, settings_cls: type[BaseSettings], data_dir: Path) -> None:
+        super().__init__(settings_cls)
+        self._data_dir = data_dir
+
+    def get_field_value(self, field: FieldInfo, field_name: str) -> tuple[object, str, bool]:
+        del field, field_name
+        return None, "", False
+
+    def __call__(self) -> dict[str, object]:
+        return profile_settings_values(self._data_dir)
+
+
+def _profile_data_dir(
+    init_settings: PydanticBaseSettingsSource,
+    env_settings: PydanticBaseSettingsSource,
+    dotenv_settings: PydanticBaseSettingsSource,
+    toml_source: PydanticBaseSettingsSource | None,
+) -> Path:
+    sources: list[PydanticBaseSettingsSource] = [init_settings, env_settings, dotenv_settings]
+    if toml_source is not None:
+        sources.append(toml_source)
+    for source in sources:
+        try:
+            values = source()
+        except Exception as exc:
+            logger.debug(
+                "Could not inspect settings source for provider profile path: %s",
+                type(exc).__name__,
+            )
+            continue
+        raw = values.get("data_dir")
+        if raw is None:
+            continue
+        if isinstance(raw, Path):
+            candidate = raw
+        elif isinstance(raw, str):
+            if not raw.strip():
+                continue
+            candidate = Path(raw)
+        else:
+            continue
+        return candidate.expanduser().resolve()
+    return default_data_dir().resolve()
 
 
 class Settings(BaseSettings):
@@ -77,9 +133,9 @@ class Settings(BaseSettings):
         max_length=100,
         pattern=r"^[a-z0-9][a-z0-9_-]*$",
     )
-    ai_base_url: HttpUrl = HttpUrl("https://api.reflection.ai/openai/v1")
+    ai_base_url: str = DEFAULT_REFLECTION_BASE_URL
     ai_api_key: SecretStr | None = None
-    ai_model: str = Field(default="Beam-1.0-501B-A23B", min_length=1, max_length=200)
+    ai_model: str = Field(default=DEFAULT_REFLECTION_MODEL, min_length=1, max_length=200)
     ai_timeout_seconds: float = Field(default=60.0, ge=1.0, le=600.0)
     ai_max_completion_tokens: int | None = Field(default=None, gt=0)
 
@@ -148,12 +204,33 @@ class Settings(BaseSettings):
             return value.strip().lower()
         return value
 
+    @field_validator("ai_base_url", mode="before")
+    @classmethod
+    def _validate_base_url(cls, value: object) -> object:
+        if isinstance(value, str):
+            return validate_base_url(value).url
+        return value
+
     @field_validator("ai_model", mode="before")
     @classmethod
     def _strip_model(cls, value: object) -> object:
         if isinstance(value, str):
             return value.strip()
         return value
+
+    @model_validator(mode="after")
+    def _validate_provider_requirements(self) -> Settings:
+        if self.ai_provider == "openai_compatible":
+            if "ai_base_url" not in self.model_fields_set:
+                raise ValueError(
+                    "ai_base_url (PSE_AI_BASE_URL) is required when "
+                    "ai_provider is openai_compatible"
+                )
+            if "ai_model" not in self.model_fields_set:
+                raise ValueError(
+                    "ai_model (PSE_AI_MODEL) is required when ai_provider is openai_compatible"
+                )
+        return self
 
     @model_validator(mode="after")
     def _derive_and_resolve_paths(self) -> Settings:
@@ -192,8 +269,12 @@ class Settings(BaseSettings):
             dotenv_settings,
         ]
         config_file = _config_file_path()
+        toml_source: PydanticBaseSettingsSource | None = None
         if config_file is not None:
-            sources.append(TomlConfigSettingsSource(settings_cls, toml_file=config_file))
+            toml_source = TomlConfigSettingsSource(settings_cls, toml_file=config_file)
+            sources.append(toml_source)
+        profile_dir = _profile_data_dir(init_settings, env_settings, dotenv_settings, toml_source)
+        sources.append(_ProviderProfileSettingsSource(settings_cls, profile_dir))
         sources.append(file_secret_settings)
         return tuple(sources)
 
@@ -208,6 +289,14 @@ class Settings(BaseSettings):
     @property
     def log_level_name(self) -> str:
         return self.log_level.upper()
+
+    @property
+    def ai_base_url_host(self) -> str:
+        return validate_base_url(self.ai_base_url).host
+
+    @property
+    def ai_base_url_warning(self) -> str | None:
+        return validate_base_url(self.ai_base_url).warning
 
     @property
     def ai_api_key_value(self) -> str | None:
@@ -258,6 +347,7 @@ class Settings(BaseSettings):
             ("Log a consola", "sí" if self.log_console else "no"),
             ("Proveedor de IA", self.ai_provider),
             ("URL base del proveedor", str(self.ai_base_url)),
+            ("Host de destino", self.ai_base_url_host),
             ("Modelo", self.ai_model),
             ("Timeout (s)", f"{self.ai_timeout_seconds:g}"),
             ("Clave de API", mask_secret(self.ai_api_key_value)),

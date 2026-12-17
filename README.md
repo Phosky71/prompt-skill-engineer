@@ -6,7 +6,10 @@ por proyecto. El estado vive en SQLite y los artefactos son archivos normales y
 editables. No es un servicio web, no requiere un agente externo y no necesita
 red para arrancar.
 
-- Versión **0.9.0**, esquema SQLite **8**, Python **3.11–3.14**.
+- Versión **0.10.0**, esquema SQLite **8**, Python **3.11–3.14**.
+- Proveedores `fake` (por defecto), `reflection` y `openai_compatible`
+  (cualquier servidor compatible con OpenAI Chat Completions), con clave en
+  entorno o en el almacén seguro del sistema (`keyring`).
 - Siete secciones de menú funcionales, sin módulos pendientes.
 - Contenido importado o almacenado tratado siempre como **datos**: nunca se ejecuta.
 - El conocimiento solo llega a un proveedor mediante un **paquete de contexto
@@ -29,20 +32,20 @@ uv sync --frozen --extra dev
 ```powershell
 uv build
 uv venv .venv-pse --python 3.12
-uv pip install --python .venv-pse\Scripts\python.exe dist\prompt_skill_engineer-0.9.0-py3-none-any.whl
+uv pip install --python .venv-pse\Scripts\python.exe dist\prompt_skill_engineer-0.10.0-py3-none-any.whl
 .\.venv-pse\Scripts\pse.exe --version
 ```
 
 También puede instalarse como herramienta aislada:
 
 ```powershell
-uv tool install dist\prompt_skill_engineer-0.9.0-py3-none-any.whl
+uv tool install dist\prompt_skill_engineer-0.10.0-py3-none-any.whl
 pse --version
 pse doctor
 pse context --help
 ```
 
-El sdist se instala igual (`uv pip install dist\prompt_skill_engineer-0.9.0.tar.gz`)
+El sdist se instala igual (`uv pip install dist\prompt_skill_engineer-0.10.0.tar.gz`)
 y compila el wheel desde el código fuente. La referencia completa de
 instalación global, actualización, desinstalación, variables de entorno y
 opciones está en [`docs/CLI.md`](docs/CLI.md).
@@ -83,8 +86,9 @@ pse --data-dir C:\ruta\datos doctor
 | Variable | Valor por defecto | Uso |
 |---|---|---|
 | `PSE_DATA_DIR` | directorio de usuario | Datos, artefactos, logs y backups |
-| `PSE_AI_PROVIDER` | `fake` | `fake` (offline) o `reflection` |
-| `PSE_AI_API_KEY` | vacío | Credencial de Reflection; nunca se muestra ni se registra |
+| `PSE_AI_PROVIDER` | `fake` | `fake` (offline), `reflection` u `openai_compatible` |
+| `PSE_AI_BASE_URL` | `https://api.reflection.ai/openai/v1` | URL base validada del proveedor |
+| `PSE_AI_API_KEY` | vacío | Credencial del proveedor; se prefiere el almacén seguro |
 | `PSE_AI_MODEL` | `Beam-1.0-501B-A23B` | Modelo solicitado |
 | `PSE_LOG_LEVEL` | `INFO` | Nivel de log |
 | `PSE_BACKUP_BEFORE_MIGRATION` | `true` | Copia antes de migrar datos existentes |
@@ -95,9 +99,23 @@ valores por defecto. Detalle completo en
 [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md).
 
 Con `fake` todo es determinista y offline: ideal para probar la aplicación. Con
-`reflection` cada acción que consulta al modelo exige que el usuario la inicie.
-El conocimiento añade una barrera adicional: paquete previsualizado, aprobación
+`reflection` u `openai_compatible` cada acción que consulta al modelo exige que
+el usuario la inicie. La clave se resuelve en este orden: `PSE_AI_API_KEY`
+(entorno/configuración) > almacén de credenciales seguro del sistema (`pse
+provider set`) > ninguna; nunca se guarda en archivos ni se muestra. El
+conocimiento añade una barrera adicional: paquete previsualizado, aprobación
 por hash y registro de envío.
+
+```powershell
+pse provider set      # proveedor, URL base, modelo y clave con entrada oculta
+pse provider show     # proveedor, host, modelo, origen de la clave y backend
+pse provider clear    # borra la clave del almacén (pide confirmación; --yes)
+```
+
+La primera vez que se configura un host distinto de Reflection hay que
+confirmar explícitamente el destino. Detalle de proveedores, validación de URL,
+backends aceptados y resolución de clave en
+[`docs/PROVIDERS.md`](docs/PROVIDERS.md).
 
 ## Las siete secciones
 
@@ -304,6 +322,7 @@ autorización expresa.
 ## Documentación
 
 - [`docs/GUIA_USO.md`](docs/GUIA_USO.md): guía práctica de uso diario en Windows (instalación global, CMD/PowerShell, ejemplos reales y `pse context`).
+- [`docs/PROVIDERS.md`](docs/PROVIDERS.md): proveedores, `openai_compatible`, validación de URL, comandos `pse provider` y almacén de credenciales.
 - [`docs/CLI.md`](docs/CLI.md): referencia técnica de la CLI, opciones, códigos de salida y `pse context`.
 - [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md): recorrido detallado por los flujos.
 - [`docs/RELEASE.md`](docs/RELEASE.md): proceso de lanzamiento y checklist.
@@ -324,8 +343,11 @@ autorización expresa.
 - `pse context` es de solo lectura, sin red ni proveedor, no sigue enlaces y
   nunca escribe en el proyecto salvo `--output`.
 - La skill original no se modifica; exportar al origen exige confirmación.
-- Los secretos se leen del entorno o de un `.env` local ignorado, se enmascaran
-  en UI y logs y no se escriben en SQLite en claro.
+- Los secretos se leen del entorno, del almacén seguro del sistema o de un
+  `.env` local ignorado; se enmascaran en UI, logs y errores y no se escriben en
+  SQLite ni en archivos de perfil.
+- El proveedor genérico valida siempre la URL base, verifica TLS, no sigue
+  redirecciones y acota timeout y tamaño de respuesta.
 - Los artefactos son archivos legibles; SQLite guarda metadatos y hashes.
 - Las rutas se resuelven dentro de `artifacts_dir`, rechazando travesía,
   absolutas, nombres reservados y symlinks que escapan.

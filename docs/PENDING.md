@@ -2,12 +2,25 @@
 
 ## Fases funcionales futuras
 
-Todo lo que sigue está fuera del alcance de 0.9.0 y no debe implementarse de forma anticipada. Ver `ROADMAP.md`.
+Todo lo que sigue está fuera del alcance de 0.10.0 y no debe implementarse de forma anticipada. Ver `ROADMAP.md`.
 
 - Publicación en PyPI/GitHub Releases y URL/visibilidad pública: no autorizadas; no hay URL pública configurada.
 - Verificación real de Reflection: no hay clave en el entorno.
+- Streaming SSE, API Responses, tool calling y structured outputs nativos en proveedores: fuera de alcance de `openai_compatible`.
 - Importación de conocimiento desde ZIP, URL, PDF u otros binarios.
 - Embeddings, recuperación vectorial y sincronización multiusuario (fuera de alcance).
+
+## Fase 13 / proveedor genérico y almacén de credenciales (0.10.0)
+
+- Completado: proveedor `openai_compatible` solo Chat Completions sin streaming y `GET /models` opcional, reutilizando `AIProvider`, registro, límites y redacción; `fake` y `reflection` sin regresiones.
+- Completado: validación de URL base en todos los caminos (`https`; `http` solo loopback/red privada con aviso), normalización de barra final, rechazo de credenciales/consultas/fragmentos/endpoints, TLS siempre verificado, sin redirecciones, timeout y respuesta acotados.
+- Completado: `keyring>=25.7,<26.0` con servicio `pse`, usuario estable por perfil `proveedor@host`, lectura `get_password`, allowlist de backends seguros y rechazo de `keyrings.alt`/fail/nulo/desconocidos; resolución entorno/configuración > almacén > ninguna; informes de origen y backend sin valor.
+- Completado: comandos `pse provider set|show|clear`, entrada oculta o `--key-stdin`, rechazo de clave como argumento, confirmación textual de host nuevo distinto de Reflection persistida por host, perfil no secreto `provider.json` bajo la precedencia actual.
+- Completado: `pse doctor` y `pse doctor --verify-provider` con host, modelo, origen, backend, tres peticiones mínimas genéricas y degradación clara de `/models`; errores 401/403/404/429/5xx traducidos sin cuerpos ni cabeceras.
+- Completado: tests sin red con `httpx.MockTransport` y keyring en memoria, fixture que bloquea el almacén real, cobertura de URL/clave/CLI/doctor/redirecciones/errores/timeout/tamaño/enmascarado y ausencia de marcadores en salidas, logs y archivos.
+- Completado: `docs/PROVIDERS.md`, ADR-050, versión 0.10.0 en `src/pse/__init__.py` y `uv.lock`, documentación actualizada y CI con smoke de `pse provider show` y `pse context`; verificación manual Windows con servidor simulado y entrada temporal del Administrador de credenciales, limpiada al terminar.
+- Pendiente: verificación real de Reflection sigue sin clave en el entorno; backends Linux sin D-Bus/sesión gráfica no están disponibles en la CI y se usa la alternativa `PSE_AI_API_KEY`; streaming/Responses/tools nativos y políticas de consentimiento/retención siguen fuera de alcance.
+- Pendiente: publicación en PyPI/GitHub Releases, URL pública y visibilidad siguen requiriendo autorización expresa; run histórico `150` y runners Windows/macOS sin cambios.
 
 ## Fase 12 / CLI y `pse context` (0.9.0)
 

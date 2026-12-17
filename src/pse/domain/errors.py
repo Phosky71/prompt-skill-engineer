@@ -309,10 +309,22 @@ class ProviderResponseError(ProviderError):
     )
 
 
+class ProviderCapabilityUnavailableError(ProviderError):
+    """The provider does not implement an optional capability (for example /models)."""
+
+    default_user_message = "El proveedor no ofrece la función opcional solicitada; se omite."
+
+
 class ProviderTimeoutError(ProviderError):
     """The provider did not answer within the configured timeout."""
 
     default_user_message = "El proveedor de IA tardó demasiado en responder. Inténtalo de nuevo."
+
+
+class CredentialStoreError(ConfigurationError):
+    """The system credential store is unavailable, insecure or failed."""
+
+    default_user_message = "No se pudo acceder al almacén de credenciales del sistema."
 
 
 class ProviderNetworkError(ProviderError):

@@ -1,11 +1,15 @@
 # Example configuration. Copy to ../pse.toml (ignored by Git) or point
-# PSE_CONFIG_FILE at this file. Do not put API keys here; use PSE_AI_API_KEY.
+# PSE_CONFIG_FILE at this file. Do not put API keys here; use PSE_AI_API_KEY
+# in the environment or `pse provider set` for the system credential store.
 #
 # data_dir = "C:/path/to/local/data"
 log_level = "INFO"
 log_console = false
 
 ai_provider = "fake"
+# For openai_compatible (or reflection), pse provider set stores provider,
+# base URL and model in <data_dir>/provider.json (non-secret) below env/.env/TOML.
+# ai_base_url = "https://proveedor.example/v1"
 ai_model = "Beam-1.0-501B-A23B"
 ai_timeout_seconds = 60
 # ai_max_completion_tokens = 8192

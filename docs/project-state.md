@@ -10,9 +10,12 @@ editables. No es un servicio web ni depende de un agente externo para arrancar.
 - Repositorio: remoto privado en Gitea (URL interna solo en la configuración
   local de Git; sin URL pública); el remoto anterior se conserva localmente
   como `github-archive` sin push nuevo
-- Versión: **0.9.0** · tag anotado **v0.9.0** creado tras la CI de Gitea en
-  verde; tags `v0.8.2` en `5ceed7e` y `v0.8.1` en `2554dc7` (historial no reescrito)
+- Versión: **0.10.0** · tag anotado **v0.10.0** creado tras la CI de Gitea en
+  verde; tags `v0.9.0` en `97858f9`, `v0.8.2` en `5ceed7e` y `v0.8.1` en
+  `2554dc7` (historial no reescrito)
 - Licencia: **MIT** (Antonio Juan González-Conde Abril, 2026)
+- Proveedores: `fake` (por defecto), `reflection` y `openai_compatible`;
+  credenciales en `PSE_AI_API_KEY` o almacén seguro `keyring` (servicio `pse`)
 - Textual: **8.2.8** (`>=8.2.8,<9.0`)
 - Esquema SQLite vigente: **8**
 - Lenguaje: Python **3.11-3.14**
@@ -30,8 +33,13 @@ remoto se conserva localmente como `github-archive`, sin uso actual. La **Fase 1
 Gitea y versión 0.8.2** migró el remoto activo a Gitea 1.27.3 (privado), adaptó
 la CI a `.gitea/workflows/ci.yml` con runner Linux, retiró las URLs de GitHub
 de metadatos/README y subió la versión a 0.8.2. El historial no se reescribió.
-La **Fase 12 - `pse context` y CLI documentada** está completada en la versión
-0.9.0.
+La **Fase 12 - `pse context` y CLI documentada** quedó completada en la versión
+0.9.0. La **Fase 13 - Proveedor `openai_compatible` y almacén de credenciales**
+está completada en la versión 0.10.0: proveedor genérico solo Chat Completions
+sin streaming y `GET /models` opcional, validación estricta de URL, comandos
+`pse provider set|show|clear`, clave en `keyring` con backends seguros
+únicamente, resolución entorno/configuración > almacén > ninguna y
+`doctor --verify-provider` con host, modelo y origen sin exponer la clave.
 Quedan pendientes la URL pública, la publicación en PyPI/GitHub Releases, los
 runners Windows/macOS en Gitea, la verificación real de Reflection sin clave y
 la decisión sobre el correo de autoría en el historial. Sobre las fases
@@ -53,6 +61,7 @@ Todas las secciones del menú principal están disponibles.
 
 ## Cambios recientes
 
+- Fase 13 (proveedor genérico, clave segura y versión 0.10.0): `openai_compatible` (Chat Completions sin streaming y `GET /models` opcional para verificación) con URL base validada (`https`, `http` solo loopback/red privada con aviso, sin credenciales/consultas/fragmentos/endpoints, barra final normalizada), TLS siempre verificado, sin redirecciones, timeout y respuesta acotados a 2 MiB y errores 401/403/404/429/5xx traducidos sin cuerpos ni cabeceras; perfil no secreto `<data_dir>/provider.json` bajo la precedencia actual; `keyring>=25.7,<26.0` con servicio `pse`, usuario `proveedor@host`, solo backends seguros, rechazo de `keyrings.alt`/fail/nulo/desconocidos y orden `PSE_AI_API_KEY` > almacén > ninguna; comandos `pse provider set|show|clear` con entrada oculta/`--key-stdin` y confirmación textual de host nuevo; `doctor`/`--verify-provider` muestran host, modelo, origen y backend; `docs/PROVIDERS.md`, ADR-050 y tests sin red con keyring en memoria; `fake`, `reflection` y `pse context` conservan su comportamiento; verificación manual Windows con servidor simulado y entrada temporal del Administrador de credenciales limpiada.
 - Fase 12 (`pse context`, CLI y versión 0.9.0): nuevo comando de solo lectura `pse context [RUTA]` con `--output`/`--force`, límites `--max-files` (100), `--max-bytes` (2.000.000), `--max-file-bytes` (200.000), `--max-depth` (6), `--include`/`--exclude` repetibles, `--tree-only`, `--no-tree` y `--no-date`; salida Markdown determinista con cabecera, árbol, omitidos con motivo, secretos enmascarados y contenidos con lenguaje/vallas seguras; priorización README/metadatos/docs/entrypoints y truncado explícito; secretos excluidos siempre y enmascarados con `redact_knowledge` ampliado a bloques PEM; `.gitignore` de raíz con subconjunto seguro informado; symlinks/junctions no seguidos; binarios omitidos; UTF-8 inválido sustituido; códigos 0/2/3/4/5/6/7; `docs/CLI.md` con ayuda real y guía de instalación global; ADR-049; versión 0.9.0, `uv.lock` verificado y tag `v0.9.0` tras CI en verde.
 - Guía de uso diario [`GUIA_USO.md`](GUIA_USO.md) en español para Windows (CMD y PowerShell): instalación global, uso desde cualquier directorio, ejemplos reales de todos los comandos, `pse context` en profundidad, configuración, backups, solución de problemas y límites conocidos; enlazada desde README y `CLI.md`, con test determinista de sincronización con la ayuda real y verificación del sdist.
 - Fase 11 (migración a Gitea y versión 0.8.2): bundle de seguridad verificado; remoto Gitea privado configurado localmente como `origin` (sin URL interna en archivos versionados); CI movida a `.gitea/workflows/ci.yml` con runner de instancia `operiasystems-runner` (etiquetas `ubuntu-latest`/`operia-trusted`), acciones fijadas por SHA, audit, build y clean-install; workflow duplicado anterior eliminado; versión 0.8.2 en `src/pse/__init__.py` y `uv.lock`; `[project.urls]` retirado y README con enlaces relativos; notas renombradas a `docs/RELEASE_NOTES_0.8.2.md`; historial no reescrito.
@@ -66,7 +75,8 @@ Todas las secciones del menú principal están disponibles.
 
 ## Validación registrada
 
-- **611 tests** pasados en Python 3.11.18, 3.12.16, 3.13.18 y 3.14.10; 0 fallos y 0 omitidos.
+- **Fase 13 (0.10.0):** **781 tests** pasados en Python 3.11.18, 3.12.16, 3.13.18 y 3.14.10; 0 fallos y 0 omitidos; cobertura global **96,40 %** (15.817 statements; 569/570 missing según versión; `--cov-fail-under=96`). `ruff check`, `ruff format --check`, `mypy src` (171 archivos), `uv lock --check` (proyecto 0.10.0, `keyring` 25.7.0), `actionlint` y `pip-audit` (sin vulnerabilidades conocidas; proyecto no publicado en PyPI y omitido) en verde. `uv build` con wheel y sdist 0.10.0, `twine check` efímero superado e instalación limpia 8/8 de wheel/sdist en 3.11–3.14 con smoke de `pse provider show` y `pse context` desde otro directorio. Verificación manual Windows con servidor loopback simulado: host nuevo confirmado con `CONFIRMAR`, clave en el Administrador de credenciales (`pse`, usuario único `openai_compatible@127.0.0.1:<puerto>`), `provider show` sin clave, `doctor --verify-provider` con `GET /models` + 3 Chat Completions y códigos 0, `provider clear` borró la entrada temporal y sandbox limpio; estado previo de herramienta restaurado. Reflection en vivo: no verificado (sin claves en entorno).
+- **Fase 12 (0.9.0):** **611 tests** pasados en Python 3.11.18, 3.12.16, 3.13.18 y 3.14.10; 0 fallos y 0 omitidos.
 - Cobertura global: **96,30 %** (14963 statements, 554 missing; medida con 3.14); `pse/application/context.py` y `pse/interface/cli_context.py` al 100 %.
 - `ruff check .`, `ruff format --check .`, `mypy src`, `uv lock --check` (proyecto 0.9.0, Textual 8.2.8) y `actionlint` en verde.
 - `pse context`: 40 tests nuevos (unitarios, integración, arquitectura y coincidencia de `docs/CLI.md` con `--help` real); `docs/GUIA_USO.md` enlazada desde README y `CLI.md`, con test de sincronización frente a la ayuda real (`tests/unit/test_usage_docs.py`) y verificación del sdist; instalación limpia de wheel y sdist en 3.11–3.14 con smoke de `pse context` ejecutado desde otro directorio; CI de Gitea en verde cuatro veces en `main` y en el tag `v0.9.0`.
@@ -81,6 +91,12 @@ Todas las secciones del menú principal están disponibles.
 
 ## Trabajo activo y pendientes
 
+- Verificación real de Reflection Beam: no hay `PSE_AI_API_KEY` ni
+  `REFLECTION_API_KEY` en el entorno (reverificado el 2026-12-17).
+- Proveedores: `openai_compatible` no implementa streaming, API Responses, tool
+  calling ni structured outputs nativos; `/models` es opcional y degrada con
+  mensaje claro. En Linux sin sesión gráfica/D-Bus no hay backend de credenciales
+  y se usa `PSE_AI_API_KEY`; no se guarda la clave en claro.
 - Reimportación del formato Markdown exportado de conocimiento.
 - Edición masiva y visualización navegable del grafo de conocimiento.
 - Reimportación de una suite exportada para reconstruir la definición.
@@ -140,6 +156,7 @@ Todas las secciones del menú principal están disponibles.
 - **ADR-047:** acciones de CI fijadas por SHA, runners explícitos y auditoría en CI.
 - **ADR-048:** evitar la doble carga inicial al reanudar pantallas en Textual 8.
 - **ADR-049:** `pse context` de solo lectura con Markdown determinista, reutilización de límites/redacción/rutas y secretos no incluibles.
+- **ADR-050:** proveedor `openai_compatible` aislado, validación estricta de URL, perfil no secreto, almacén `keyring` con allowlist segura y resolución entorno/configuración > almacén > ninguna.
 
 Detalle completo en [`DECISIONS.md`](DECISIONS.md).
 
@@ -174,9 +191,14 @@ Sesión activa de OpenCode; commits locales sin push.
 
 Sesión activa de OpenCode; comando `pse context`, `docs/CLI.md`, ADR-049, versión 0.9.0 y tag `v0.9.0` tras CI en verde.
 
+### 2026-12-17 - Fase 13: proveedor genérico y clave segura (0.10.0)
+
+Sesión activa de OpenCode; proveedor `openai_compatible`, almacén `keyring`, comandos `pse provider`, ADR-050, `docs/PROVIDERS.md`, versión 0.10.0 y tag `v0.10.0` tras CI en verde.
+
 ## Documentación relacionada
 
 - [`GUIA_USO.md`](GUIA_USO.md): guía práctica de uso diario en Windows, ejemplos reales, atajos, configuración, copias y solución de problemas.
+- [`PROVIDERS.md`](PROVIDERS.md): proveedores, `openai_compatible`, validación de URL, comandos `pse provider`, almacén de credenciales y verificación.
 - [`CLI.md`](CLI.md): instalación global, comandos, opciones, códigos de salida y `pse context`.
 - [`USER_GUIDE.md`](USER_GUIDE.md): flujos de la TUI y uso de la CLI.
 - [`SKILL_SUITE.md`](SKILL_SUITE.md): dominio, validación, impacto, change sets,

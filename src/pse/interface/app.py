@@ -9,6 +9,7 @@ import sys
 from collections.abc import Sequence
 from dataclasses import replace
 from pathlib import Path
+from typing import NoReturn
 
 from textual.app import App, ComposeResult
 from textual.binding import Binding
@@ -33,6 +34,7 @@ from pse.interface.cli_context import (
     positive_int,
     run_context_command,
 )
+from pse.interface.cli_provider import run_provider_command
 from pse.interface.screens.error import ErrorScreen
 from pse.interface.screens.main_menu import MainMenuScreen
 from pse.interface.textual_compat import TextualErrorBoundary
@@ -135,8 +137,20 @@ class PSEApp(App[None]):
         return self._had_error
 
 
+class _PSEArgumentParser(argparse.ArgumentParser):
+    """Argument parser that never echoes unrecognised argument values."""
+
+    def error(self, message: str) -> NoReturn:
+        if message.startswith("unrecognized arguments:"):
+            message = (
+                "unrecognized arguments (argumentos no reconocidos; la clave de API no se "
+                "acepta como argumento, usa la entrada oculta o --key-stdin)"
+            )
+        super().error(message)
+
+
 def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+    parser = _PSEArgumentParser(
         prog="pse",
         description="Prompt & Skill Engineer, local terminal application.",
     )
@@ -271,6 +285,52 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Omite la fecha de la cabecera para salida determinista.",
     )
+    provider = commands.add_parser(
+        "provider",
+        help="Configura proveedor, URL base, modelo y clave en el almacén seguro.",
+    )
+    provider_sub = provider.add_subparsers(dest="provider_command", required=True)
+    provider_set = provider_sub.add_parser(
+        "set",
+        help="Configura proveedor, URL base, modelo y clave (entrada oculta o --key-stdin).",
+    )
+    provider_set.add_argument(
+        "--provider",
+        dest="provider_name",
+        default=None,
+        metavar="NOMBRE",
+        help="Proveedor (fake, reflection u openai_compatible); si se omite, se pregunta.",
+    )
+    provider_set.add_argument(
+        "--base-url",
+        default=None,
+        metavar="URL",
+        help="URL base del proveedor; si se omite, se pregunta.",
+    )
+    provider_set.add_argument(
+        "--model",
+        default=None,
+        metavar="MODELO",
+        help="Modelo del proveedor; si se omite, se pregunta.",
+    )
+    provider_set.add_argument(
+        "--key-stdin",
+        action="store_true",
+        help="Lee la clave de API desde stdin en lugar de entrada oculta.",
+    )
+    provider_sub.add_parser(
+        "show",
+        help="Muestra proveedor, host de destino, modelo, origen de la clave y backend.",
+    )
+    provider_clear = provider_sub.add_parser(
+        "clear",
+        help="Borra la clave del almacén de credenciales (pide confirmación).",
+    )
+    provider_clear.add_argument(
+        "--yes",
+        action="store_true",
+        help="No pedir confirmación interactiva.",
+    )
     return parser
 
 
@@ -356,9 +416,24 @@ async def _restore(settings: Settings, backup: Path, *, assume_yes: bool) -> int
     return 0
 
 
+def _reject_key_arguments(raw_arguments: Sequence[str]) -> None:
+    forbidden = {"--key", "--api-key", "--apikey", "--token", "--secret", "--password"}
+    for token in raw_arguments:
+        option = token.split("=", 1)[0].strip().lower()
+        if option in forbidden or token.strip().lower().startswith("--key-stdin="):
+            print(
+                "Error: la clave de API no se acepta como argumento de línea de comandos; "
+                "usa la entrada oculta o --key-stdin.",
+                file=sys.stderr,
+            )
+            raise SystemExit(2)
+
+
 def main(argv: Sequence[str] | None = None) -> None:
     """CLI entry point."""
-    arguments = _build_parser().parse_args(argv)
+    raw_arguments = list(sys.argv[1:] if argv is None else argv)
+    _reject_key_arguments(raw_arguments)
+    arguments = _build_parser().parse_args(raw_arguments)
     if arguments.command == "context":
         raise SystemExit(run_context_command(arguments))
     try:
@@ -371,6 +446,8 @@ def main(argv: Sequence[str] | None = None) -> None:
         print(f"Error de configuración: {exc}", file=sys.stderr)
         raise SystemExit(2) from exc
 
+    if arguments.command == "provider":
+        raise SystemExit(run_provider_command(settings, arguments))
     if arguments.command == "doctor":
         raise SystemExit(
             asyncio.run(

@@ -20,8 +20,8 @@ uv build
 
 Genera el wheel y el sdist en `dist\`. Para la versión actual:
 
-- `dist\prompt_skill_engineer-0.9.0-py3-none-any.whl`
-- `dist\prompt_skill_engineer-0.9.0.tar.gz`
+- `dist\prompt_skill_engineer-0.10.0-py3-none-any.whl`
+- `dist\prompt_skill_engineer-0.10.0.tar.gz`
 
 ### Instalación global con `uv tool install`
 
@@ -29,13 +29,13 @@ Genera el wheel y el sdist en `dist\`. Para la versión actual:
 ejecutable `pse` en el directorio de binarios de herramientas de `uv`:
 
 ```powershell
-uv tool install .\dist\prompt_skill_engineer-0.9.0-py3-none-any.whl
+uv tool install .\dist\prompt_skill_engineer-0.10.0-py3-none-any.whl
 ```
 
 También se puede instalar el sdist (compila el wheel al instalar):
 
 ```powershell
-uv tool install .\dist\prompt_skill_engineer-0.9.0.tar.gz
+uv tool install .\dist\prompt_skill_engineer-0.10.0.tar.gz
 ```
 
 Si el directorio de binarios de `uv` aún no está en `PATH`, añádelo a la
@@ -66,15 +66,15 @@ pse --version
 pse --help
 ```
 
-La versión esperada es `pse 0.9.0` y la ayuda debe listar los comandos
-`doctor`, `backup`, `restore` y `context`.
+La versión esperada es `pse 0.10.0` y la ayuda debe listar los comandos
+`doctor`, `backup`, `restore`, `context` y `provider`.
 
 ### Actualizar y desinstalar
 
 Para actualizar desde un wheel local nuevo (por ejemplo tras `uv build`):
 
 ```powershell
-uv tool install --force .\dist\prompt_skill_engineer-0.9.0-py3-none-any.whl
+uv tool install --force .\dist\prompt_skill_engineer-0.10.0-py3-none-any.whl
 ```
 
 Cuando el paquete esté disponible en un índice configurado,
@@ -142,7 +142,7 @@ Las opciones globales van antes del subcomando:
 
 | Opción | Efecto |
 |---|---|
-| `--version` | Muestra `pse 0.9.0` y termina con código 0. |
+| `--version` | Muestra `pse 0.10.0` y termina con código 0. |
 | `-h`, `--help` | Muestra la ayuda y termina con código 0. |
 | `--data-dir DIRECTORIO` | Directorio de datos alternativo para la TUI, `doctor`, `backup` y `restore`. `pse context` no lee ni escribe datos de PSE y lo ignora. |
 
@@ -156,8 +156,10 @@ frecuentes:
 | Variable | Uso |
 |---|---|
 | `PSE_DATA_DIR` | Raíz de datos locales (SQLite, artefactos, logs, backups). |
-| `PSE_AI_PROVIDER` | `fake` (por defecto, sin red) o `reflection`. |
-| `PSE_AI_API_KEY` | Credencial del proveedor; nunca se muestra ni se registra. |
+| `PSE_AI_PROVIDER` | `fake` (por defecto, sin red), `reflection` u `openai_compatible`. |
+| `PSE_AI_BASE_URL` | URL base del proveedor (validada; por defecto la de Reflection). |
+| `PSE_AI_MODEL` | Modelo solicitado (por defecto `Beam-1.0-501B-A23B`). |
+| `PSE_AI_API_KEY` | Credencial del proveedor; se prefiere el almacén seguro del sistema y nunca se muestra ni se registra. |
 | `PSE_LOG_LEVEL` | `DEBUG`, `INFO`, `WARNING`, `ERROR` o `CRITICAL`. |
 | `PSE_BACKUP_KEEP` | Número de backups conservados (1–100). |
 
@@ -183,8 +185,11 @@ $env:PSE_DATA_DIR = "C:\ruta\datos"
 ```
 
 Evita guardar secretos como `PSE_AI_API_KEY` con `setx` o en `pse.toml`
-versionado; usa una variable de la sesión o un `.env` local no versionado.
-`pse context` no usa ninguna variable `PSE_*` ni proveedor de IA.
+versionado; usa una variable de la sesión, un `.env` local no versionado o
+guarda la clave con `pse provider set` en el almacén seguro del sistema. La
+clave siempre tiene prioridad desde `PSE_AI_API_KEY` (entorno/configuración)
+sobre el almacén. `pse context` no usa ninguna variable `PSE_*` ni proveedor
+de IA.
 
 ## Ayuda real de la CLI
 
@@ -195,17 +200,19 @@ Las siguientes salidas corresponden literalmente a `pse --help` y a cada
 
 ```text
 usage: pse [-h] [--version] [--data-dir DATA_DIR]
-           {doctor,backup,restore,context} ...
+           {doctor,backup,restore,context,provider} ...
 
 Prompt & Skill Engineer, local terminal application.
 
 positional arguments:
-  {doctor,backup,restore,context}
+  {doctor,backup,restore,context,provider}
     doctor              Diagnóstico de solo lectura; no modifica datos.
     backup              Crear una copia de seguridad verificada.
     restore             Restaurar una copia de seguridad.
     context             Genera contexto Markdown de solo lectura de un
                         proyecto.
+    provider            Configura proveedor, URL base, modelo y clave en el
+                        almacén seguro.
 
 options:
   -h, --help            show this help message and exit
@@ -285,6 +292,59 @@ options:
                         determinista.
 ```
 
+### `pse provider --help`
+
+```text
+usage: pse provider [-h] {set,show,clear} ...
+
+positional arguments:
+  {set,show,clear}
+    set             Configura proveedor, URL base, modelo y clave (entrada
+                    oculta o --key-stdin).
+    show            Muestra proveedor, host de destino, modelo, origen de la
+                    clave y backend.
+    clear           Borra la clave del almacén de credenciales (pide
+                    confirmación).
+
+options:
+  -h, --help        show this help message and exit
+```
+
+### `pse provider set --help`
+
+```text
+usage: pse provider set [-h] [--provider NOMBRE] [--base-url URL]
+                        [--model MODELO] [--key-stdin]
+
+options:
+  -h, --help         show this help message and exit
+  --provider NOMBRE  Proveedor (fake, reflection u openai_compatible); si se
+                     omite, se pregunta.
+  --base-url URL     URL base del proveedor; si se omite, se pregunta.
+  --model MODELO     Modelo del proveedor; si se omite, se pregunta.
+  --key-stdin        Lee la clave de API desde stdin en lugar de entrada
+                     oculta.
+```
+
+### `pse provider show --help`
+
+```text
+usage: pse provider show [-h]
+
+options:
+  -h, --help  show this help message and exit
+```
+
+### `pse provider clear --help`
+
+```text
+usage: pse provider clear [-h] [--yes]
+
+options:
+  -h, --help  show this help message and exit
+  --yes       No pedir confirmación interactiva.
+```
+
 ## Comandos existentes
 
 ### `pse`
@@ -297,9 +357,12 @@ proveedor `fake` por defecto y no accede a la red.
 
 Diagnóstico de solo lectura del estado local. Informa de versión de
 aplicación/Python/esquema, rutas, integridad SQLite, claves foráneas,
-artefactos frente a sus hashes, journals pendientes, FTS5, proveedor,
-presencia de credenciales sin mostrar su valor, último respaldo y tamaño de
-datos. No crea directorios ni modifica la base en su modo por defecto.
+artefactos frente a sus hashes, journals pendientes, FTS5, proveedor, host de
+destino, modelo, presencia y **origen** de la clave (entorno/configuración,
+almacén de credenciales o ninguna), backend de credenciales, URL base (con
+aviso si usa HTTP en loopback/red privada), último respaldo y tamaño de datos.
+No muestra el valor de la clave, no crea directorios y no modifica la base en
+su modo por defecto.
 
 Ejemplos:
 
@@ -312,8 +375,12 @@ pse doctor --verify-provider
 
 - `--repair`: reconcilia artefactos pendientes y exige escribir `REPARAR` por
   consola.
-- `--verify-provider`: hace tres peticiones mínimas al proveedor configurado;
-  es opt-in y nunca se ejecuta en la suite de tests.
+- `--verify-provider`: hace tres peticiones mínimas Chat Completions al
+  proveedor configurado (`fake` es informativo; sin credencial avisa y no sale
+  a la red); con `openai_compatible` consulta además opcionalmente `GET /models`
+  y degrada con mensaje claro si no existe. Muestra host, modelo y origen de la
+  clave, traduce 401/403/404/429/5xx sin repetir cuerpos ni cabeceras, y es
+  opt-in (no se ejecuta en la suite de tests).
 
 ### `pse backup`
 
@@ -355,6 +422,71 @@ no se restauran.
 | `0` | Operación correcta (o `--help` / `--version`). |
 | `1` | Fallo de diagnóstico, reparación, verificación del proveedor, respaldo o restauración. |
 | `2` | Error de argumentos o configuración, o confirmación cancelada/no escrita (`REPARAR` / `RESTAURAR`). |
+
+## `pse provider`
+
+Configura el proveedor, la URL base y el modelo en un perfil local no secreto
+(`<data_dir>/provider.json`) y guarda o borra la clave en el almacén de
+credenciales seguro del sistema (`keyring`, servicio `pse`, usuario estable
+`<proveedor>@<host>[:<puerto>]`). La referencia completa de validación de URL,
+resolución de clave, backends aceptados/rechazados y verificación está en
+[`PROVIDERS.md`](PROVIDERS.md).
+
+```text
+pse provider set [--provider NOMBRE] [--base-url URL] [--model MODELO] [--key-stdin]
+pse provider show
+pse provider clear [--yes]
+```
+
+### `pse provider set`
+
+Interactivo si faltan `--provider`, `--base-url` o `--model`: pregunta los
+valores no secretos y la clave con entrada oculta. La clave **nunca** se acepta
+como argumento de línea de comandos; alternativas: entrada oculta o
+`--key-stdin` (lee una línea de `stdin`). No existe `--key`/`--api-key` y su
+uso se rechaza sin reproducir el valor.
+
+- Proveedores: `fake`, `reflection`, `openai_compatible`. `fake` no pide URL ni
+  clave.
+- Validación de URL base: solo `https`; `http` solo en loopback (`localhost`,
+  `127.0.0.0/8`, `::1`) y redes privadas con aviso explícito; rechaza
+  credenciales embebidas, consultas, fragmentos y URLs que terminen en
+  `/chat/completions`, `/responses` o `/models`; normaliza la barra final.
+- Primera vez en un host distinto de Reflection (`api.reflection.ai`): muestra
+  el host de destino, avisa de que el contenido aprobado se enviará a ese
+  servicio y exige escribir `CONFIRMAR`. El host queda autorizado en el perfil
+  no secreto; un host nuevo vuelve a pedir confirmación.
+- Si el almacén no está disponible o es inseguro (por ejemplo `keyrings.alt`,
+  backend nulo o sin backend), termina con código 1, muestra el motivo y sugiere
+  `PSE_AI_API_KEY`; no guarda la clave en archivos.
+- La clave se escribe solo en el almacén; `provider.json` no contiene secretos.
+- Códigos: `0` correcto; `1` fallo del almacén/escritura; `2` argumentos o
+  configuración inválidos o confirmación cancelada.
+
+### `pse provider show`
+
+Muestra proveedor, URL base, host de destino, modelo, origen de la clave
+(`PSE_AI_API_KEY (entorno/configuración)`, `almacén de credenciales del
+sistema` o `ninguna`), backend de credenciales y perfil del almacén. Nunca
+muestra la clave ni usa red.
+
+### `pse provider clear`
+
+Borra la clave del almacén para el perfil configurado. Sin `--yes` pide
+escribir `BORRAR`; si se cancela (o `EOF`) sale con código 2 sin borrar nada. Si
+no hay clave guardada lo informa y sale con `0`. No modifica el perfil no
+secreto ni `PSE_AI_API_KEY`. Códigos: `0` correcto, `1` fallo del almacén, `2`
+confirmación cancelada.
+
+### Resolución de la clave
+
+Orden documentado y probado: `PSE_AI_API_KEY` (entorno o configuración cargada)
+> almacén de credenciales del sistema > ninguna. Solo se admiten backends
+seguros del sistema (Windows Credential Manager, macOS Keychain, Secret
+Service/libsecret, KWallet; cadena solo si todos son seguros) y se rechazan
+`keyrings.alt`, `fail`, nulo y desconocidos. Las lecturas usan siempre
+`get_password` explícito con servicio/ usuario. Los informes dicen el origen y
+el backend, nunca el valor.
 
 ## `pse context`
 
@@ -577,14 +709,17 @@ Windows muestra mal los caracteres del árbol o las tildes:
 | `.gitignore` aparece como `no interpretado` | Contiene sintaxis fuera del subconjunto seguro (negaciones, `**`, clases o escapes); usa `--exclude` o simplifica el archivo. |
 | `.env.example` no aparece | Se excluye por la regla de secretos `.env*`; no hay opción para incluirlo. Mantén una plantilla con otro nombre si necesitas documentarla. |
 | Faltan archivos por límite o tamaño | Revisa la sección de omitidos; ajusta `--max-files`, `--max-bytes`, `--max-file-bytes` o `--max-depth`. |
-| El proveedor o la configuración PSE fallan | No afecta a `pse context`: no lee `PSE_*` ni `pse.toml`. Para la TUI usa `pse doctor` y revisa [`CONFIGURATION.md`](CONFIGURATION.md). |
+| El proveedor o la configuración fallan | No afecta a `pse context`: no lee `PSE_*` ni `pse.toml`. Para la TUI usa `pse doctor`, `pse provider show` y revisa [`CONFIGURATION.md`](CONFIGURATION.md) y [`PROVIDERS.md`](PROVIDERS.md). |
+| `pse provider set` no guarda la clave | El backend no está disponible o es inseguro (`keyrings.alt`, nulo o sin sesión gráfica). Revisa el mensaje; usa `PSE_AI_API_KEY` en el entorno sin guardar la clave en archivos. |
 | La TUI no arranca o falla la base de datos | Ejecuta `pse doctor`; revisa `logs/pse.log` y restaura un respaldo si es necesario (`pse restore`). |
 
 ## Documentación relacionada
 
 - [`GUIA_USO.md`](GUIA_USO.md): guía práctica de uso diario en Windows, con ejemplos y casos de uso.
+- [`PROVIDERS.md`](PROVIDERS.md): proveedores, `openai_compatible`, validación de URL, comandos `pse provider` y almacén de credenciales.
 - [`USER_GUIDE.md`](USER_GUIDE.md): flujos de la TUI y uso de la CLI.
 - [`CONFIGURATION.md`](CONFIGURATION.md): variables `PSE_*`, `.env`, `pse.toml` y precedencia.
 - [`RELEASE.md`](RELEASE.md): construcción, verificación y lanzamiento.
-- [`DECISIONS.md`](DECISIONS.md): arquitectura y ADR de `pse context`.
+- [`DECISIONS.md`](DECISIONS.md): arquitectura, ADR-049 de `pse context` y ADR-050 de proveedor genérico y credenciales.
+- [`PROVIDERS.md`](PROVIDERS.md): proveedores, validación de URL y almacén seguro.
 - [`QUALITY_GATES.md`](QUALITY_GATES.md): puertas de calidad y validación.

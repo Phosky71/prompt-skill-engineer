@@ -47,6 +47,7 @@ from pse.application.suite.prompt_loader import load_suite_templates
 from pse.application.suite.service import SuiteArchitectService
 from pse.domain.errors import PersistenceError, PSEError
 from pse.infrastructure.backups import pre_migration_backup, recover_interrupted_restore
+from pse.infrastructure.credentials import resolve_provider_credential
 from pse.infrastructure.database.connection import Database
 from pse.infrastructure.database.migrations import (
     LATEST_SCHEMA_VERSION,
@@ -413,11 +414,14 @@ async def startup(settings: Settings) -> ApplicationContext:
 
 
 def provider_config_from_settings(settings: Settings) -> ProviderConfig:
-    """Map application settings to the provider-neutral configuration."""
+    """Map application settings and the resolved key to provider-neutral configuration."""
+    credential = resolve_provider_credential(
+        settings.ai_provider, str(settings.ai_base_url), settings.ai_api_key_value
+    )
     return ProviderConfig(
         name=settings.ai_provider,
         base_url=str(settings.ai_base_url),
-        api_key=settings.ai_api_key,
+        api_key=credential.value,
         model=settings.ai_model,
         timeout_seconds=settings.ai_timeout_seconds,
         max_completion_tokens=settings.ai_max_completion_tokens,

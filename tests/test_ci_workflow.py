@@ -29,6 +29,13 @@ def test_workflow_actions_are_pinned_to_full_commit_shas() -> None:
         )
 
 
+def test_workflow_smokes_provider_show_and_context() -> None:
+    text = _workflow_text()
+    assert 'provider show | grep -q "Proveedor: fake"' in text
+    assert 'pse" context' in text or "context --no-date --output" in text
+    assert "reflection live verification (opt-in)" in text
+
+
 def test_workflow_uses_least_privilege_and_gitea_runner() -> None:
     text = _workflow_text()
     assert re.search(r"(?m)^permissions:\n  contents: read$", text)

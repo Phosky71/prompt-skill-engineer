@@ -17,12 +17,12 @@ En Linux/macOS, sustituye `.\.venv\Scripts\python.exe` por `.venv/bin/python`.
 
 ## Matriz de Python
 
-| Versión | Tests | Ruff | Format | Mypy |
-|---|---|---|---|---|
-| 3.11.18 | 611 passed | OK | OK | OK |
-| 3.12.16 | 611 passed | OK | OK | OK |
-| 3.13.18 | 611 passed | OK | OK | OK |
-| 3.14.10 | 611 passed | OK | OK | OK |
+| Versión | Tests | Cobertura | Ruff | Format | Mypy |
+|---|---|---|---|---|---|
+| 3.11.18 | 781 passed | 96,40 % | OK | OK | OK |
+| 3.12.16 | 781 passed | 96,40 % | OK | OK | OK |
+| 3.13.18 | 781 passed | 96,40 % | OK | OK | OK |
+| 3.14.10 | 781 passed | 96,40 % | OK | OK | OK |
 
 Ejecución paralela con 4 workers, orden aleatorio y criterio de estabilidad de
 19 ejecuciones. Textual probado: `8.2.8` en toda la matriz (`>=8.2.8,<9.0`).
@@ -54,6 +54,7 @@ Entornos usados: `.venv311` (creado por el usuario y preservado), `.venv312`, `.
 19. **Cobertura:** umbral `--cov-fail-under=95` con margen real ≥1 punto (96,30 % en la validación final; `context.py` y `cli_context.py` al 100 %).
 20. **Aislamiento:** tests con directorios temporales, sin red, credenciales ni servicios reales; variables `PSE_*` y `.env` aislados.
 21. **CLI y contexto (`pse context`):** solo lectura con el único archivo `--output`; sin ejecución de contenido, red, proveedor ni carga de configuración; secretos excluidos por nombre sin opción de inclusión y enmascarados en texto; `.gitignore` de raíz con subconjunto seguro informado; sin seguir symlinks/junctions; rutas, nombres reservados, bucles y límites probados con tests unitarios e integración; códigos 0/2/3/4/5/6/7 documentados; `docs/CLI.md` coincide literalmente con la ayuda real (`tests/unit/test_cli_docs.py`) y smoke de `pse context` instalado desde otro directorio en la matriz y en CI.
+22. **Proveedores y credenciales:** `openai_compatible` solo Chat Completions sin streaming y `GET /models` opcional; validación de URL en todos los caminos con rechazo de credenciales/consultas/fragmentos/endpoints y aviso HTTP loopback/red privada; TLS siempre verificado, redirecciones no seguidas, timeout y respuesta máximos; `keyring` solo con backends seguros y rechazo de `keyrings.alt`/fail/nulo/desconocidos; clave nunca en logs, excepciones, `repr`, informes, SQLite, `.env`, archivos ni salida; origen entorno/configuración > almacén > ninguna; `pse provider set|show|clear`, confirmación de host nuevo, `doctor --verify-provider` con tres peticiones mínimas y degradación clara de `/models`; tests sin red con `MockTransport` y backend en memoria, fixture que bloquea el almacén real, y `pse context` sin red ni proveedor.
 
 ## Resultado registrado de Fase 9.1
 
@@ -113,6 +114,18 @@ Fecha de validación: 2026-12-16.
 - `docs/GUIA_USO.md` en español para Windows, enlazada desde `README.md` y `CLI.md`; `tests/unit/test_usage_docs.py` comprueba que aparecen todos los subcomandos y opciones reales, que los bloques de comandos usan solo opciones existentes y que el sdist incluye la guía.
 - CI de Gitea `.gitea/workflows/ci.yml`: job `clean-install` con smoke de `pse context` desde otro directorio; cuatro ejecuciones en verde en `main` (sin intermitencias) y ejecución del tag `v0.9.0` en verde.
 - Pendientes deliberados de `pse context`: salida JSON/XML y `.gitignore` completo/anidado; detalle en `PENDING.md` y ADR-049.
+
+## Resultado de la Fase 13 y versión 0.10.0
+
+Fecha de validación: 2026-12-17.
+
+- Versión **0.10.0** en `src/pse/__init__.py` y `uv.lock` verificado con `uv lock --check`; `keyring==25.7.0` (licencia MIT) y transitivas bloqueadas.
+- Matriz local Python 3.11.18, 3.12.16, 3.13.18 y 3.14.10: **781 passed** en cada versión con orden aleatorio y cobertura global **96,40 %** (`--cov-fail-under=96`; 15.817 statements; 569/570 sin cubrir según versión). La matriz final se ejecutó con `-n 2` para evitar fallos de presupuestos temporales bajo carga de la máquina; en ejecuciones previas `-n 4` con carga, tests de presupuesto temporal de respaldo/volumen/UI fallaron de forma transitoria y pasaron aislados; no hay `skip`, `xfail` ni reintentos ocultos.
+- `ruff check .`, `ruff format --check .`, `mypy src`, `uv lock --check` y `actionlint 1.7.12` en verde en los cuatro entornos; `pip-audit 2.10.1` sin vulnerabilidades conocidas sobre `.venv` (el propio proyecto no está en PyPI y se omite).
+- `uv build` con wheel y sdist 0.10.0; `twine check` efímero superado en ambos; instalación limpia 8/8 (wheel y sdist × 3.11–3.14) con `pse --version`, `scripts/smoke_installation.py`, `pse doctor`, `pse provider show` y `pse context` desde un directorio externo.
+- Verificación manual Windows desde otro directorio con servidor simulado loopback (Chat Completions y Models): `pse provider set` con confirmación de host y `--key-stdin`, entrada temporal visible en el Administrador de credenciales (`target=pse`, usuario único `openai_compatible@127.0.0.1:<puerto>`) y valor recuperable por `get_password`; `provider show` sin clave; `doctor --verify-provider` con `GET /models` + tres Chat Completions (ping, estructurado, modelo inválido 404) y códigos 0; `provider clear` borró la entrada temporal y el perfil no contiene la clave; sandbox limpiado y estado previo de herramienta restaurado (instalación editable apuntando al repositorio; al inicio `uv tool list` mostraba metadatos 0.9.0 obsoletos con ejecutable editable 0.10.0).
+- Reflection Beam en vivo: **no verificado** (sin `PSE_AI_API_KEY` ni `REFLECTION_API_KEY` en el entorno, reverificado el 2026-12-17); documentación oficial reverificada: base `https://api.reflection.ai/openai/v1`, adaptador conservado.
+- CI de Gitea: `.gitea/workflows/ci.yml` con smoke de `pse provider show` y `pse context`; se ejecuta en `main` (push y tres `workflow_dispatch`) y el tag anotado `v0.10.0` se crea y sube tras la CI en verde, observando también su CI.
 
 ## Supuestos de plataforma
 

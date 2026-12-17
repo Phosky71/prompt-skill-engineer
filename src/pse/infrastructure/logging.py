@@ -8,6 +8,7 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 from pse.domain.redaction import redact_text
+from pse.infrastructure.credentials import resolve_provider_credential
 from pse.infrastructure.permissions import restrict_directory, restrict_file
 from pse.infrastructure.settings import Settings
 
@@ -50,7 +51,20 @@ def configure_logging(settings: Settings) -> Path:
         logger.removeHandler(handler)
         handler.close()
 
-    secrets = tuple(secret for secret in (settings.ai_api_key_value,) if secret is not None)
+    secret_values: list[str] = []
+    if settings.ai_api_key_value:
+        secret_values.append(settings.ai_api_key_value)
+    try:
+        resolved = resolve_provider_credential(
+            settings.ai_provider, str(settings.ai_base_url), settings.ai_api_key_value
+        )
+    except Exception:
+        resolved = None
+    if resolved is not None and resolved.value is not None:
+        stored = resolved.value.get_secret_value()
+        if stored:
+            secret_values.append(stored)
+    secrets = tuple(dict.fromkeys(secret_values))
     formatter = RedactingFormatter("%(asctime)s %(levelname)s %(name)s %(message)s", secrets)
 
     file_handler = RotatingFileHandler(

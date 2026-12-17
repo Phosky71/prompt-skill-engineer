@@ -2,11 +2,42 @@
 
 Todos los cambios relevantes del proyecto se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el versionado semántico.
 
-## [Unreleased]
+## [0.10.0] - 2026-12-17
 
 ### Añadido
 
-- Guía práctica de uso diario [`docs/GUIA_USO.md`](GUIA_USO.md) en español para Windows (CMD y PowerShell), con instalación global, ejemplos reales de todos los comandos, `pse context` en profundidad, configuración, backups, solución de problemas y límites conocidos; enlazada desde `README.md` y `docs/CLI.md`, con test determinista de sincronización frente a la ayuda real de la CLI y verificación de que el sdist incluye la guía. Sin cambio de versión.
+- Proveedor genérico `openai_compatible` compatible con OpenAI Chat Completions sin streaming (`POST /chat/completions`) y consulta opcional `GET /models` para verificación (`openai_compatible.py`), reutilizando el puerto `AIProvider`, el registro, los límites y la redacción existentes; `fake` y `reflection` conservan su comportamiento.
+- Configuración no secreta `PSE_AI_PROVIDER=openai_compatible`, `PSE_AI_BASE_URL` y `PSE_AI_MODEL`, persistida por `pse provider set` en `<data_dir>/provider.json` (`provider`, `base_url`, `model`, `approved_hosts`) con precedencia por debajo de entorno/`.env`/TOML y sin contener nunca la clave.
+- Validación estricta de URL base en `domain/provider_url.py`, aplicada siempre en `Settings`, proveedor y CLI: solo `https`; `http` únicamente en loopback (`localhost`, `127.0.0.0/8`, `::1`) o redes privadas con aviso explícito; rechazo de credenciales embebidas, consultas, fragmentos y URLs terminadas en `/chat/completions`, `/responses` o `/models`; normalización de barra final.
+- Endurecimiento del cliente HTTP: TLS siempre verificado sin opción para desactivarlo, redirecciones no seguidas, timeout acotado y respuesta limitada a 2 MiB; errores 401/403/404/429/5xx traducidos a mensajes legibles sin repetir cuerpos ni cabeceras.
+- Almacén de credenciales con `keyring>=25.7,<26.0` (`infrastructure/credentials.py`), servicio `pse` y usuario estable `<proveedor>@<host>[:<puerto>]`; solo backends seguros del sistema, rechazo expreso de `keyrings.alt`, `fail`, nulo y desconocidos; lecturas explícitas con `get_password`; orden de resolución `PSE_AI_API_KEY` (entorno/configuración) > almacén > ninguna, con informe de origen y backend sin valor.
+- Comandos `pse provider set` (interactivo con entrada oculta o `--key-stdin`, sin clave como argumento), `pse provider show` (proveedor, host, modelo, origen y backend) y `pse provider clear` (confirmación `BORRAR` o `--yes`); primera configuración de un host distinto de Reflection con host de destino visible y confirmación textual `CONFIRMAR` persistida por host.
+- `pse doctor` y `pse doctor --verify-provider` ampliados con host, modelo, origen de la clave, backend y aviso por HTTP local; con `openai_compatible` mantienen las tres peticiones mínimas Chat Completions y añaden la comprobación opcional `GET /models`, degradando con mensaje claro si el servidor no la ofrece.
+- Documentación nueva `docs/PROVIDERS.md` y actualización de `README.md`, `docs/CLI.md`, `docs/GUIA_USO.md`, `docs/CONFIGURATION.md`, `docs/REFLECTION_BEAM.md`, `docs/DEPENDENCIES.md`, `docs/CHANGELOG.md`, `docs/DECISIONS.md` (ADR-050), `docs/PENDING.md`, `docs/ROADMAP.md` y `docs/project-state.md`.
+- Guía práctica de uso diario [`docs/GUIA_USO.md`](GUIA_USO.md) en español para Windows (CMD y PowerShell), con instalación global, ejemplos reales de todos los comandos, `pse context` en profundidad, configuración, backups, solución de problemas y límites conocidos; enlazada desde `README.md` y `docs/CLI.md`, con test determinista de sincronización frente a la ayuda real de la CLI y verificación de que el sdist incluye la guía.
+
+### Cambiado
+
+- Versión **0.10.0** en `src/pse/__init__.py`, `uv.lock`, documentación y tests de empaquetado/versión.
+- `Settings` incorpora el perfil no secreto `provider.json` como fuente de menor prioridad y valida la URL base; `pse doctor` y `pse provider show` informan del origen de la clave y del backend.
+- CI de Gitea: el smoke de instalación limpia de wheel y sdist incluye `pse provider show` además de `pse --version`, el smoke headless, `pse doctor` y `pse context`.
+
+### Seguridad
+
+- La clave nunca se escribe en logs, excepciones, `repr`, informes de `doctor`, SQLite, `.env` generados, `provider.json`, archivos ni salida del programa; la suite usa un backend keyring en memoria y una fixture que bloquea el almacén real, con marcadores ficticios comprobados en salidas, logs y archivos.
+- Validaciones de URL aplicadas en todos los caminos; redirecciones no seguidas (prueba de una sola petición y host configurado); TLS verificado sin opción de desactivación; cuerpos y cabeceras de error no reproducidos; `pse context` sigue sin red, proveedor ni configuración `PSE_*`.
+- `reflection` mantiene su adaptador específico sin cambios funcionales (verificado de nuevo contra la documentación oficial el 2026-12-17: base `https://api.reflection.ai/openai/v1`); `fake` sigue sin red ni lectura de clave.
+
+### Calidad (0.10.0)
+
+- Matriz local Python 3.11.18, 3.12.16, 3.13.18 y 3.14.10: **781 tests passed** en cada versión; cobertura global **96,40 %** (15.817 statements; 569/570 missing según versión, `--cov-fail-under=96`); `ruff check`, `ruff format --check`, `mypy src`, `uv lock --check`, `actionlint` y `pip-audit` en verde.
+- `uv build` y `twine check` efímero superados; instalación limpia 8/8 de wheel y sdist en 3.11–3.14 con smoke de `pse provider show` y `pse context` desde otro directorio.
+- Verificación manual Windows con servidor loopback simulado, confirmación de host, entrada temporal en el Administrador de credenciales y borrado con `provider clear`; sin claves en salidas, logs ni archivos; estado de herramienta restaurado.
+- CI de Gitea en `main` (push y tres `workflow_dispatch`) y en el tag `v0.10.0`; resultados reales consignados en el informe de la tarea y `docs/project-state.md`.
+
+### Pendiente (0.10.0)
+
+- Verificación real de Reflection sin clave; streaming/Responses/tools/structured outputs nativos fuera de alcance; publicación en PyPI/GitHub Releases, URL pública, visibilidad, runners Windows/macOS, run `150` y correo de autoría siguen pendientes de autorización/decisión (detalle en `docs/PENDING.md`).
 
 ## [0.9.0] - 2026-12-16
 

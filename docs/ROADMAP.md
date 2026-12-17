@@ -213,6 +213,15 @@ Criterios de aceptación verificados en `docs/QUALITY_GATES.md` y en el informe 
 - [x] CI de Gitea en `main` en verde cuatro veces y tag anotado `v0.9.0` creado y subido tras la CI en verde.
 - [ ] Pendientes deliberados: salida JSON/XML y `.gitignore` completo/anidado en `pse context` (ver `PENDING.md`).
 
+## Fase 13 - Proveedor `openai_compatible` y almacén de credenciales (0.10.0) - COMPLETADA
+
+- [x] Proveedor `openai_compatible` solo Chat Completions sin streaming y `GET /models` opcional para verificación; `fake` y `reflection` intactos.
+- [x] Configuración no secreta `PSE_AI_PROVIDER`, `PSE_AI_BASE_URL`, `PSE_AI_MODEL` con perfil `provider.json` bajo la precedencia actual; validación estricta de URL, TLS siempre verificado, sin redirecciones, timeout y respuesta acotados.
+- [x] Almacén `keyring` con servicio `pse`, usuario estable por perfil, solo backends seguros, resolución entorno/configuración > almacén > ninguna y ausencia de la clave en logs, excepciones, `repr`, informes, SQLite, archivos y salida.
+- [x] Comandos `pse provider set|show|clear` con entrada oculta/`--key-stdin`, confirmación textual de host nuevo y `--yes`; `doctor` y `doctor --verify-provider` con host, modelo, origen, backend, tres peticiones mínimas y degradación de `/models`.
+- [x] Tests sin red con `httpx.MockTransport` y keyring en memoria, cobertura ≥96 %, smoke de `pse provider show` y `pse context` en instalación limpia, documentación `docs/PROVIDERS.md` y ADR-050, versión 0.10.0, CI en verde y tag anotado `v0.10.0` tras la verificación.
+- [ ] Pendientes deliberados: verificación real de Reflection sin clave; streaming/Responses/tools nativos; publicación/URL pública/visibilidad y runners Windows/macOS fuera de alcance.
+
 ## Política
 
 No se implementan todas las fases a la vez. Cada fase debe tener criterios de aceptación, tests, documentación y un commit revisable. Nunca se hace `push` a un remoto sin autorización explícita del usuario.

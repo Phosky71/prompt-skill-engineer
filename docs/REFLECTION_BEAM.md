@@ -2,7 +2,9 @@
 
 ## Estado
 
-Fase 1 implementa un **adaptador de solo Chat Completions, sin streaming**, sobre la API oficial de Reflection. No se ha realizado ninguna llamada real: en el entorno de desarrollo no hay credenciales configuradas (`PSE_AI_API_KEY` y `REFLECTION_API_KEY` ausentes; reverificado el 2026-12-14). La documentación oficial se revisó de nuevo el **14 de diciembre de 2026**: base `https://api.reflection.ai/openai/v1`, `POST /chat/completions`, `Authorization: Bearer`, modelo `Beam-1.0-501B-A23B`, errores OpenAI, `x-request-id`, `Retry-After` y `x-should-retry`.
+Fase 1 implementa un **adaptador de solo Chat Completions, sin streaming**, sobre la API oficial de Reflection. No se ha realizado ninguna llamada real: en el entorno de desarrollo no hay credenciales configuradas (`PSE_AI_API_KEY` y `REFLECTION_API_KEY` ausentes; reverificado el 2026-12-17). La documentación oficial se revisó de nuevo el **17 de diciembre de 2026**: sigue vigente la base `https://api.reflection.ai/openai/v1`, `POST /chat/completions`, `Authorization: Bearer`, modelo `Beam-1.0-501B-A23B`, errores OpenAI, `x-request-id`, `Retry-After` y `x-should-retry`.
+
+Desde la versión 0.10.0 existe además el proveedor genérico `openai_compatible` ([`PROVIDERS.md`](PROVIDERS.md)). El proveedor `reflection` se mantiene **intacto y separado**: conserva su manejo específico de `reasoning_content`/`reasoning_effort`, cabeceras de retención y traducción de errores; no se ha rehecho como configuración de `openai_compatible` para no arriesgar su comportamiento. Ambos resuelven la clave con el mismo orden: `PSE_AI_API_KEY` (entorno/configuración) > almacén de credenciales del sistema para el perfil `reflection@api.reflection.ai` > ninguna; el valor nunca aparece en informes ni logs.
 
 La Fase 3 usa ese adaptador a través de `ProviderInterviewModel` para la entrevista adaptativa. La Fase 4 añade `ProviderPromptModel` para generación y revisión de prompts. La Fase 6 lo reutiliza para el análisis de skills importadas, con contexto recortado y secretos enmascarados. La Fase 8 lo usa para análisis de conocimiento y propuestas, siempre a partir de un paquete de contexto aprobado y registrado; no se envía conocimiento por otra vía. Sigue sin haber una verificación en vivo: el proveedor por defecto es `fake` y los tests no usan red.
 
@@ -61,7 +63,7 @@ Además, la documentación indica que:
 - No registra la clave, las cabeceras de autorización ni el contenido de los mensajes.
 - Acepta un `httpx.AsyncClient` inyectado para tests sin red (`httpx.MockTransport`).
 
-Configuración: `PSE_AI_PROVIDER=reflection`, `PSE_AI_API_KEY=<clave>`; `PSE_AI_BASE_URL` y `PSE_AI_MODEL` tienen valores por defecto verificados. `PSE_AI_API_KEY` no se guarda en SQLite ni se registra.
+Configuración: `PSE_AI_PROVIDER=reflection`, `PSE_AI_API_KEY=<clave>` (o clave guardada con `pse provider set` para el perfil Reflection); `PSE_AI_BASE_URL` y `PSE_AI_MODEL` tienen valores por defecto verificados y están sujetos a la validación común de URL. `PSE_AI_API_KEY` no se guarda en SQLite ni se registra. El adaptador Reflection no se ha modificado en 0.10.0 salvo la resolución común de la clave y la validación de URL de `Settings`.
 
 ## Uso en la entrevista
 
@@ -79,7 +81,7 @@ No se envía el proyecto completo: solo idea inicial, especificación, dimension
 |---|---|
 | Llamada real a la API | No hay credenciales en el entorno de desarrollo; no se inventan resultados |
 | Verificación de la entrevista multi-turno con Beam | Depende de la llamada real y de reintentos/razonamiento del proveedor |
-| Verificación mínima de conectividad/estructura/errores | Implementada como `pse doctor --verify-provider`; **no ejecutada** sin clave |
+| Verificación mínima de conectividad/estructura/errores | Implementada como `pse doctor --verify-provider` (también con `openai_compatible`); **no ejecutada** sin clave |
 | Verificación de generación/revisión con Beam | No hay clave; el flujo completo solo se probó con `fake` |
 | Structured outputs nativos | La entrevista usa JSON en el prompt + validación Pydantic; no se usa `response_format` del proveedor |
 | Streaming SSE | Documentado por Reflection (`stream: true`, `data: [DONE]`), fuera del alcance de Fase 1 |

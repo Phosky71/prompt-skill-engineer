@@ -36,13 +36,13 @@ uv build
 
 Esto crea el wheel y el sdist en `dist\`. Para la versión actual:
 
-- `dist\prompt_skill_engineer-0.9.0-py3-none-any.whl`
-- `dist\prompt_skill_engineer-0.9.0.tar.gz`
+- `dist\prompt_skill_engineer-0.10.0-py3-none-any.whl`
+- `dist\prompt_skill_engineer-0.10.0.tar.gz`
 
 Instala el wheel como herramienta aislada de usuario:
 
 ```powershell
-uv tool install C:\ruta\a\pse\dist\prompt_skill_engineer-0.9.0-py3-none-any.whl
+uv tool install C:\ruta\a\pse\dist\prompt_skill_engineer-0.10.0-py3-none-any.whl
 ```
 
 `uv tool install` crea un entorno propio para `pse` y coloca el ejecutable en el
@@ -50,13 +50,13 @@ directorio de binarios de herramientas de `uv`. Si ya estabas dentro de la raíz
 del repositorio, la ruta relativa equivalente es:
 
 ```powershell
-uv tool install .\dist\prompt_skill_engineer-0.9.0-py3-none-any.whl
+uv tool install .\dist\prompt_skill_engineer-0.10.0-py3-none-any.whl
 ```
 
 También se puede instalar el sdist (uv compila el wheel al instalar):
 
 ```powershell
-uv tool install C:\ruta\a\pse\dist\prompt_skill_engineer-0.9.0.tar.gz
+uv tool install C:\ruta\a\pse\dist\prompt_skill_engineer-0.10.0.tar.gz
 ```
 
 ### 1.3. Añadir `pse` al `PATH` con `uv tool update-shell`
@@ -89,11 +89,11 @@ pse --version
 Salida esperada de `pse --version`:
 
 ```text
-pse 0.9.0
+pse 0.10.0
 ```
 
 Si `where pse` o `where.exe pse` muestra la ruta del ejecutable y `pse
---version` devuelve `pse 0.9.0`, la herramienta está lista para usarse desde
+--version` devuelve `pse 0.10.0`, la herramienta está lista para usarse desde
 cualquier directorio.
 
 ### 1.5. Instalación desde el repositorio con `--editable`
@@ -117,7 +117,7 @@ wheel, desinstala y reinstala:
 
 ```powershell
 uv tool uninstall prompt-skill-engineer
-uv tool install C:\ruta\a\pse\dist\prompt_skill_engineer-0.9.0-py3-none-any.whl
+uv tool install C:\ruta\a\pse\dist\prompt_skill_engineer-0.10.0-py3-none-any.whl
 ```
 
 ### 1.6. Actualizar con `--force` y desinstalar
@@ -126,7 +126,7 @@ Si reconstruyes un wheel nuevo (por ejemplo tras `uv build`), actualiza la
 herramienta instalada con `--force`:
 
 ```powershell
-uv tool install --force C:\ruta\a\pse\dist\prompt_skill_engineer-0.9.0-py3-none-any.whl
+uv tool install --force C:\ruta\a\pse\dist\prompt_skill_engineer-0.10.0-py3-none-any.whl
 ```
 
 `uv tool upgrade prompt-skill-engineer` solo sirve cuando el paquete está
@@ -175,7 +175,7 @@ o, en un entorno virtual de desarrollo del repositorio:
 Salida esperada cuando el paquete está disponible en ese Python:
 
 ```text
-pse 0.9.0
+pse 0.10.0
 ```
 
 **Importante:** `uv tool install` aísla PSE en su propio entorno; no instala el
@@ -269,7 +269,7 @@ caracteres, con soporte de color.
 pse
 ```
 
-Contenido real de la pantalla inicial de una ejecución de PSE 0.9.0 (resumen de
+Contenido real de la pantalla inicial de una ejecución de PSE 0.10.0 (resumen de
 textos; los bordes, colores y el subtítulo pueden variar según la terminal):
 
 ```text
@@ -298,7 +298,7 @@ echo %ERRORLEVEL%
 ```
 
 ```text
-pse 0.9.0
+pse 0.10.0
 0
 ```
 
@@ -322,7 +322,7 @@ Salida de ejemplo (recortada; las rutas se muestran tal como las pasa `pse`):
 
 ```text
 PSE doctor
-Aplicación: 0.9.0
+Aplicación: 0.10.0
 Python: 3.14.10
 Esquema: 8 (último: 8)
 Datos: C:\ruta\a\datos
@@ -357,7 +357,7 @@ zona de comprobaciones; la ruta y los tamaños variarán en tu equipo):
 
 ```text
 PSE doctor
-Aplicación: 0.9.0
+Aplicación: 0.10.0
 Python: 3.14.10
 Esquema: 8 (último: 8)
 Datos: C:\ruta\a\datos
@@ -527,6 +527,47 @@ sección 4):
 
 La sección 4 explica todas las opciones, valores por defecto, exclusiones,
 prioridades y ejemplos completos.
+
+### 3.8. `pse provider` — proveedor compatible con OpenAI y clave segura
+
+`pse provider` configura el proveedor, la URL base, el modelo y la clave de API.
+La clave se guarda en el **almacén de credenciales seguro del sistema**
+(Administrador de credenciales de Windows, Llavero de macOS o Secret
+Service/KWallet en Linux) y nunca en archivos, SQLite, logs ni argumentos de
+línea de comandos. El orden de resolución es `PSE_AI_API_KEY` en el
+entorno/configuración > almacén de credenciales > ninguna. El detalle completo
+está en [`docs/PROVIDERS.md`](PROVIDERS.md).
+
+```powershell
+pse provider set
+pse provider set --provider openai_compatible --base-url https://proveedor.example/v1 --model mi-modelo
+pse provider show
+pse provider clear
+pse provider clear --yes
+```
+
+- `pse provider set` pregunta proveedor, URL base y modelo si no se pasan
+  `--provider`, `--base-url` y `--model`; pide la clave con entrada oculta (o la
+  lee de `stdin` con `--key-stdin`). No existe opción para pasar la clave como
+  argumento.
+- La primera vez que se configura un host distinto de Reflection
+  (`api.reflection.ai`) muestra el host de destino y exige escribir
+  `CONFIRMAR`; el host queda autorizado para próximas configuraciones.
+- `pse provider show` muestra proveedor, URL base, host de destino, modelo,
+  origen de la clave y backend, nunca la clave ni hace red.
+- `pse provider clear` pide escribir `BORRAR` salvo con `--yes` y borra solo la
+  clave del almacén para el perfil configurado.
+- Códigos de salida: `0` correcto, `1` fallo del almacén/escritura, `2`
+  argumentos o configuración inválidos o confirmación cancelada.
+
+La URL base debe ser `https`; `http` solo se admite en loopback
+(`localhost`, `127.0.0.0/8`, `::1`) o red privada, con aviso explícito. Se
+rechazan credenciales embebidas, consultas, fragmentos y URLs que terminen en
+`/chat/completions`, `/responses` o `/models`; se indica la URL base (por
+ejemplo acabada en `/v1`). Con `openai_compatible`, `pse doctor
+--verify-provider` hace las tres peticiones mínimas de Chat Completions, consulta
+opcionalmente `GET /models` (degrada con mensaje claro si el servidor no lo
+implementa) y muestra host, modelo y origen de la clave.
 
 ## 4. `pse context` a fondo
 
@@ -1008,9 +1049,10 @@ Variables prácticas:
 | Variable | Valor por defecto | Uso |
 |---|---|---|
 | `PSE_DATA_DIR` | directorio de usuario | Raíz de datos locales (SQLite, artefactos, logs y backups). En Windows, el valor por defecto es `%LOCALAPPDATA%\Operia\pse`. |
-| `PSE_AI_PROVIDER` | `fake` | `fake` (offline, determinista) o `reflection` (proveedor real, requiere configuración y clave). |
-| `PSE_AI_API_KEY` | vacío | Credencial de Reflection; nunca se muestra ni se registra. No la guardes en `setx` ni en archivos versionados. |
-| `PSE_AI_MODEL` | `Beam-1.0-501B-A23B` | Modelo solicitado cuando se usa un proveedor real. |
+| `PSE_AI_PROVIDER` | `fake` | `fake` (offline, determinista), `reflection` u `openai_compatible` (cualquier servicio compatible con OpenAI Chat Completions). |
+| `PSE_AI_BASE_URL` | `https://api.reflection.ai/openai/v1` | URL base validada del proveedor (obligatoria con `openai_compatible`). |
+| `PSE_AI_API_KEY` | vacío | Credencial del proveedor; nunca se muestra ni se registra. Se prefiere `pse provider set` sobre `.env`/`setx`. |
+| `PSE_AI_MODEL` | `Beam-1.0-501B-A23B` | Modelo solicitado cuando se usa un proveedor real (obligatorio con `openai_compatible`). |
 | `PSE_LOG_LEVEL` | `INFO` | Nivel de log (`DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`). Un valor inválido impide arrancar con error de configuración. |
 | `PSE_BACKUP_BEFORE_MIGRATION` | `true` | Crea una copia antes de migrar una base existente. |
 | `PSE_BACKUP_KEEP` | `5` | Número de backups conservados por rotación (1–100). |
@@ -1038,8 +1080,9 @@ $env:PSE_DATA_DIR = 'C:\ruta\a\datos'
 
 Después de un cambio persistente (`setx` o `SetEnvironmentVariable`), cierra y
 abre una terminal nueva. Evita guardar secretos como `PSE_AI_API_KEY` con `setx`
-o en `pse.toml` versionado; para secretos usa variables de la sesión o un `.env`
-local no versionado.
+o en `pse.toml` versionado; para secretos usa variables de la sesión, un `.env`
+local no versionado o, preferiblemente, el almacén seguro con `pse provider set`
+(la clave sigue sin escribirse en archivos).
 
 ### 5.3. Precedencia verificada
 
@@ -1049,7 +1092,8 @@ El orden de precedencia, de mayor a menor, es:
 2. Variable de entorno del proceso (`PSE_*`).
 3. Archivo `.env` del directorio actual.
 4. Archivo TOML (`PSE_CONFIG_FILE` o `./pse.toml` si existe).
-5. Valores por defecto.
+5. Perfil no secreto del proveedor (`<data_dir>/provider.json`, escrito por `pse provider set`; nunca contiene la clave).
+6. Valores por defecto.
 
 Se comprobó ejecutando `pse doctor` en directorios temporales con `.env`,
 `pse.toml` y variable de proceso definidos a la vez: con `PSE_DATA_DIR` en el
@@ -1078,10 +1122,12 @@ Verificación del proveedor: [INFO] proveedor fake: no hay servicio remoto que v
 0
 ```
 
-Para usar Reflection Beam en un entorno real hay que configurar
-`PSE_AI_PROVIDER=reflection` y una credencial `PSE_AI_API_KEY`; la verificación
-en vivo no se ejecuta automáticamente y el archivo de configuración no debe
-contener la clave en claro. El detalle está en
+Para usar Reflection Beam o un proveedor `openai_compatible` en un entorno real
+hay que configurar el proveedor, la URL base y el modelo (por ejemplo con
+`pse provider set`) y una credencial: `PSE_AI_API_KEY` en el entorno o la clave
+guardada en el almacén seguro. La verificación en vivo no se ejecuta
+automáticamente y el archivo de configuración no debe contener la clave en
+claro. El detalle está en [`docs/PROVIDERS.md`](PROVIDERS.md),
 [`docs/REFLECTION_BEAM.md`](REFLECTION_BEAM.md) y
 [`docs/CONFIGURATION.md`](CONFIGURATION.md).
 
@@ -1186,7 +1232,9 @@ tal como aparecen en la consola. En CMD, el código se obtiene con
 | `.gitignore` aparece como `no interpretado` | Contiene sintaxis fuera del subconjunto seguro (negaciones, `**`, clases o escapes) o no es un archivo UTF-8 válido. Usa `--exclude` o simplifica el `.gitignore`; el detalle está en `docs/CLI.md`. |
 | `.env.example` no aparece en el contexto | Se excluye por la regla de secretos `.env*` y no existe opción para incluirlo. Mantén las plantillas con otro nombre si necesitas documentarlas. |
 | Faltan archivos por límite o tamaño | Revisa la sección `Archivos omitidos` y ajusta `--max-files`, `--max-bytes`, `--max-file-bytes` o `--max-depth`. Los archivos mayores que `--max-file-bytes` se omiten como `demasiado grande`. |
-| El proveedor o la configuración fallan | `pse context` no usa proveedor ni configuración `PSE_*`: si falla, el problema no es la configuración de IA. Para la TUI usa `pse doctor` y revisa [`docs/CONFIGURATION.md`](CONFIGURATION.md). |
+| El proveedor o la configuración fallan | `pse context` no usa proveedor ni configuración `PSE_*`: si falla, el problema no es la configuración de IA. Para la TUI usa `pse doctor`, `pse provider show` y revisa [`docs/PROVIDERS.md`](PROVIDERS.md). |
+| `pse provider set` no guarda la clave | El backend del sistema no está disponible o es inseguro (`keyrings.alt`, nulo o sin sesión gráfica). Revisa el mensaje; usa `PSE_AI_API_KEY` en el entorno como alternativa sin guardar la clave en archivos. |
+| `pse provider show` no muestra la clave | Es deliberado: solo muestra el origen y el backend. La clave nunca se imprime. |
 | La TUI no arranca o la base falla | Ejecuta `pse doctor`; revisa `logs\pse.log` y restaura un respaldo con `pse restore` si la integridad falla. |
 
 ## 8. Límites conocidos
@@ -1227,13 +1275,22 @@ tal como aparecen en la consola. En CMD, el código se obtiene con
   de artefactos importados; protégelos con permisos restrictivos. El cifrado de
   respaldos y otras funciones de fases futuras no están implementados en esta
   versión.
-- **Versión:** esta guía corresponde a PSE **0.9.0** y al tag `v0.9.0`; no es
+- **Proveedor genérico:** `openai_compatible` solo usa Chat Completions sin
+  streaming y `GET /models` opcional para verificación; no implementa Responses,
+  streaming SSE, tool calling ni extensiones. Con `http` en loopback/red privada
+  se avisa explícitamente; TLS se verifica siempre y no se siguen redirecciones.
+  En sistemas sin almacén seguro utilizable la clave debe ir en
+  `PSE_AI_API_KEY`; nunca se guarda en claro.
+- **Versión:** esta guía corresponde a PSE **0.10.0** y al tag `v0.10.0`; no es
   una guía de publicación en PyPI.
 
 ## Documentación relacionada
 
 - [`docs/CLI.md`](CLI.md): referencia técnica completa, ayuda literal de todos
   los comandos, listas exhaustivas de exclusiones y códigos de salida.
+- [`docs/PROVIDERS.md`](PROVIDERS.md): proveedores, `openai_compatible`,
+  validación de URL, comandos `pse provider`, almacén de credenciales y
+  verificación.
 - [`docs/USER_GUIDE.md`](USER_GUIDE.md): recorrido por los flujos de la TUI y
   atajos por pantalla.
 - [`docs/CONFIGURATION.md`](CONFIGURATION.md): todas las variables `PSE_*`,

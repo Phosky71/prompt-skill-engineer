@@ -4,8 +4,9 @@ Este documento describe cómo construir, verificar e instalar PSE sin publicar
 nada. El repositorio remoto privado en Gitea está configurado localmente como
 `origin` y no tiene URL pública versionada; el remoto anterior se conserva
 localmente como `github-archive`, sin push nuevo y con su CI bloqueada por límite
-de gasto. Los tags anotados `v0.8.1` (`2554dc7`) y `v0.8.2` (`5ceed7e`) existen
-en el historial no reescrito; `v0.9.0` se crea tras la CI de Gitea en verde.
+de gasto. Los tags anotados `v0.8.1` (`2554dc7`), `v0.8.2` (`5ceed7e`),
+`v0.9.0` (`97858f9`) y `v0.10.0` existen en el historial no reescrito; cada
+release se etiqueta tras la CI de Gitea en verde.
 La publicación en PyPI o GitHub Releases sigue requiriendo **autorización
 expresa del usuario**; no hay credenciales de publicación ni workflow de
 publicación configurados.
@@ -47,8 +48,8 @@ uv build
 
 Genera en `dist/`:
 
-- `prompt_skill_engineer-0.9.0-py3-none-any.whl`
-- `prompt_skill_engineer-0.9.0.tar.gz`
+- `prompt_skill_engineer-0.10.0-py3-none-any.whl`
+- `prompt_skill_engineer-0.10.0.tar.gz`
 
 Verificación automática de contenido:
 
@@ -67,8 +68,8 @@ explícitos. Inspección manual
 recomendada:
 
 ```powershell
-python -m zipfile -l dist\prompt_skill_engineer-0.9.0-py3-none-any.whl
-tar -tf dist\prompt_skill_engineer-0.9.0.tar.gz
+python -m zipfile -l dist\prompt_skill_engineer-0.10.0-py3-none-any.whl
+tar -tf dist\prompt_skill_engineer-0.10.0.tar.gz
 ```
 
 El sdist incluye `docs/CLI.md` y el workflow `.gitea/workflows/ci.yml`; el
@@ -99,16 +100,17 @@ ordenado, y `pse context` se ejecuta como binario instalado desde un directorio
 fuera del repositorio sobre un proyecto de ejemplo. Resultado esperado:
 
 ```text
-pse 0.9.0
-SMOKE OK version=0.9.0 python=3.11.18 schema=8 templates=6 css_chars=3569
+pse 0.10.0
+SMOKE OK version=0.10.0 python=3.11.18 schema=8 templates=6 css_chars=3569
 ```
 
 Instalación aislada recomendada (referencia completa en [`CLI.md`](CLI.md)):
 
 ```powershell
-uv tool install dist\prompt_skill_engineer-0.9.0-py3-none-any.whl
+uv tool install dist\prompt_skill_engineer-0.10.0-py3-none-any.whl
 pse --version
 pse doctor
+pse provider show
 pse context --help
 ```
 
@@ -208,10 +210,10 @@ bloqueada por límite de gasto y su remoto se conserva localmente como
 
 ## 7. Checklist de lanzamiento
 
-- [x] `uv lock --check` en verde (proyecto 0.9.0).
-- [x] Matriz local 3.11-3.14 en verde (608 tests por versión).
+- **Fase 13:** [x] `uv lock --check` en verde (proyecto 0.10.0, `keyring` 25.7.0).
+- [x] Matriz local 3.11-3.14 en verde (781 tests por versión, cobertura 96,40 %).
 - [x] Criterio de estabilidad histórico cumplido (19 ejecuciones, 0 fallos) y CI de Gitea en verde cuatro veces en `main` sin intermitencias.
-- [x] Cobertura ≥96 % (96,30 %; `context.py` y `cli_context.py` al 100 %).
+- [x] Cobertura ≥96 % (96,40 %; 15.817 statements, 569/570 missing según versión).
 - [x] ruff, format y mypy en verde.
 - [x] `tests/test_packaging.py`, `tests/test_ci_workflow.py`, `tests/unit/test_cli_docs.py` y tests de `pse context` en verde.
 - [x] Wheel y sdist instalados en las cuatro versiones, smoke headless, `pse doctor` y `pse context` desde otro directorio OK.
@@ -220,13 +222,13 @@ bloqueada por límite de gasto y su remoto se conserva localmente como
 - [x] CI migrada a `.gitea/workflows/ci.yml`; workflow duplicado anterior eliminado y retirado del sdist.
 - [x] Remoto Gitea privado configurado localmente como `origin`; remoto anterior conservado como `github-archive` sin push nuevo.
 - [x] Inventario de runners verificado: 0 runners autoalojados en GitHub; 1 runner de instancia en Gitea (`ubuntu-latest`/`operia-trusted`); sin migración ni instalación (`INSTALAR_RUNNER_WINDOWS=no`); referencias obsoletas retiradas de docs y tests.
-- [x] Versión 0.9.0 en la única fuente y `uv.lock` verificado; notas de versión en `docs/RELEASE_NOTES_0.9.0.md`; notas históricas de 0.8.2 conservadas en `docs/RELEASE_NOTES_0.8.2.md`.
+- [x] Versión 0.10.0 en la única fuente y `uv.lock` verificado; notas de versión en `docs/RELEASE_NOTES_0.10.0.md`; notas históricas de 0.9.0 y 0.8.2 conservadas.
 - [x] `[project.urls]` retirado y README con enlaces relativos; sin URL interna ni URL pública en archivos versionados.
 - [x] Job de auditoría `pip-audit` y smoke de wheel/sdist configurados en el workflow Gitea.
 - [x] `pse doctor` sin secretos y en modo lectura.
 - [x] Backups, rotación y restauración probados.
 - [x] Licencia MIT decidida, añadida y verificada en wheel/sdist.
-- [x] CI de Gitea en verde en `main` y tag anotado `v0.9.0` creado tras esa verificación (y CI del tag en verde).
+- [x] CI de Gitea en verde en `main` y tag anotado `v0.10.0` creado tras esa verificación (y CI del tag en verde); `v0.9.0` se mantiene como tag histórico.
 - [x] `pse context` documentado en `docs/CLI.md` con opciones, límites, seguridad, `.gitignore` y códigos de salida; ayuda real verificada por test.
 - [ ] URL pública accesible para completar `[project.urls]` y enlaces públicos.
 - [ ] Autorización explícita para publicar en PyPI/GitHub Releases o cambiar la visibilidad a pública.
