@@ -7,7 +7,7 @@
 
 This document describes how to build, verify, and install PSE without publishing
 anything. The private Gitea remote is configured locally as `origin` and has no
-versioned public URL; the previous remote is kept locally as `github-archive`,
+versioned public URL; the previous remote is kept locally as `archived-remote`,
 with no new push and with its CI blocked by a spending limit. The annotated tags
 `v0.8.1` (`2554dc7`), `v0.8.2` (`5ceed7e`), `v0.9.0` (`97858f9`), and `v0.10.0`
 exist in the unrewritten history; each release is tagged after Gitea CI passes
@@ -126,7 +126,7 @@ To uninstall: `uv tool uninstall prompt-skill-engineer`.
 from the packaging list. The workflow includes:
 
 - real `ubuntu-latest` runner (labels discovered in Gitea: `ubuntu-latest` and
-  `operia-trusted`, belonging to the single online runner) and Python 3.11-3.14
+  `trusted-runner`, belonging to the single online runner) and Python 3.11-3.14
   matrix; coverage ≥95% on Python 3.14;
 - `audit` job with `pip-audit==2.10.1` on the locked environment;
 - sdist/wheel build, resource inspection, and downloadable artifact;
@@ -162,14 +162,14 @@ have access to that download. The workflow is validated locally with
 returned 0 on the repository and the account has no accessible organizations);
 on the local machine no typical runner services, processes, or directories were
 found; on Gitea there are 0 repository runners, 0 organization runners, and 1
-instance runner (`operiasystems-runner`, online, labels `ubuntu-latest` and
-`operia-trusted`). There was no self-hosted runner to migrate and no new runner
+instance runner (`instance-runner`, online, labels `ubuntu-latest` and
+`trusted-runner`). There was no self-hosted runner to migrate and no new runner
 was installed.
 
 **Operating system limitations:** only an instance Linux runner exists on Gitea.
 Windows and macOS are not in the matrix; Windows is tested locally and macOS is
 not verified in this CI. The historical CI of the previous remote was blocked by
-a spending limit and its remote is kept locally as `github-archive`, currently
+a spending limit and its remote is kept locally as `archived-remote`, currently
 unused.
 
 ## 6. Backup and restore
@@ -231,9 +231,9 @@ unused.
 - [x] CI migrated to `.gitea/workflows/ci.yml`; previous duplicate workflow
   removed and dropped from the sdist.
 - [x] Private Gitea remote configured locally as `origin`; previous remote kept
-  as `github-archive` with no new push.
+  as `archived-remote` with no new push.
 - [x] Runner inventory verified: 0 self-hosted runners on GitHub; 1 instance
-  runner on Gitea (`ubuntu-latest`/`operia-trusted`); no migration or
+  runner on Gitea (`ubuntu-latest`/`trusted-runner`); no migration or
   installation (`INSTALAR_RUNNER_WINDOWS=no`); obsolete references removed from
   docs and tests.
 - [x] Version 0.10.0 in the single source and `uv.lock` verified; release notes

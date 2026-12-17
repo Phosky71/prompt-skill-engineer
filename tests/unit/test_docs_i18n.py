@@ -9,6 +9,7 @@ SPANISH_DOCS = DOCS / "es"
 INTERNAL_DOCS = {
     "CHANGELOG.md",
     "DECISIONS.md",
+    "github-metadata.md",
     "ORCHESTRATOR_GUIDE.md",
     "PENDING.md",
     "QUALITY_GATES.md",
@@ -120,10 +121,18 @@ def test_relative_markdown_links_and_anchors_are_not_broken() -> None:
 
 
 def test_public_docs_do_not_expose_private_infrastructure_or_internal_flows() -> None:
+    forbidden_terms = (
+        "gitea",
+        "github" + "-archive",
+        "operia" + "systems-runner",
+        "operia" + "-trusted",
+        "workflow" + "_dispatch",
+        "ubuntu-latest",
+        "private remote repository",
+        "repositorio remoto privado",
+    )
     forbidden = re.compile(
-        r"gitea|github-archive|operiasystems-runner|operia-trusted|"
-        r"workflow_dispatch|ubuntu-latest|private remote repository|"
-        r"repositorio remoto privado|ses_[A-Za-z0-9]{6,}",
+        "|".join(re.escape(term) for term in forbidden_terms) + r"|ses_[A-Za-z0-9]{6,}",
         re.IGNORECASE,
     )
     public = [

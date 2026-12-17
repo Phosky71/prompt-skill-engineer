@@ -92,7 +92,7 @@ Los porcentajes y conteos deben actualizarse cuando cambie la suite.
 Fecha de validación: 2026-12-15.
 
 La CI del remoto anterior quedó bloqueada por límite de gasto de la cuenta y su
-remoto se conserva localmente como `github-archive`, sin uso actual. La
+remoto se conserva localmente como `archived-remote`, sin uso actual. La
 validación local de aquella fase está registrada en el historial de Git y en el
 CHANGELOG; la CI activa es Gitea.
 
@@ -104,12 +104,12 @@ Fecha de validación: 2026-12-15.
 - `pytest -q -n 4` (orden aleatorio): **568 passed** en la matriz local 3.11–3.14.
 - Cobertura: **96,11 %** (`source = ["pse"]`, 14241 statements, 554 missing; medida con 3.14).
 - `ruff check .` **OK**; `ruff format --check .` **OK**; `mypy src` **OK**; `uv lock --check` **OK**.
-- Workflow Gitea `.gitea/workflows/ci.yml`: único workflow; runner de instancia `operiasystems-runner` online con etiquetas `ubuntu-latest` y `operia-trusted`; Python 3.11–3.14, acciones fijadas por SHA, `actionlint` sin errores; workflow duplicado anterior eliminado.
-- Inventario de runners: `gh api` devuelve 0 runners autoalojados en el repositorio y la cuenta no tiene organizaciones accesibles; en Gitea hay 0 runners de repositorio, 0 de organización y 1 de instancia (`operiasystems-runner`, online, etiquetas `ubuntu-latest` y `operia-trusted`); en el equipo local no se encontraron servicios, procesos ni directorios típicos de runner. No había runner autoalojado de GitHub que migrar y `INSTALAR_RUNNER_WINDOWS` es `no`; no se instaló ningún runner nuevo.
+- Workflow Gitea `.gitea/workflows/ci.yml`: único workflow; runner de instancia `instance-runner` online con etiquetas `ubuntu-latest` y `trusted-runner`; Python 3.11–3.14, acciones fijadas por SHA, `actionlint` sin errores; workflow duplicado anterior eliminado.
+- Inventario de runners: `gh api` devuelve 0 runners autoalojados en el repositorio y la cuenta no tiene organizaciones accesibles; en Gitea hay 0 runners de repositorio, 0 de organización y 1 de instancia (`instance-runner`, online, etiquetas `ubuntu-latest` y `trusted-runner`); en el equipo local no se encontraron servicios, procesos ni directorios típicos de runner. No había runner autoalojado de GitHub que migrar y `INSTALAR_RUNNER_WINDOWS` es `no`; no se instaló ningún runner nuevo.
 - `tests/test_ci_workflow.py` actualizado a `.gitea/workflows/ci.yml`; `tests/test_packaging.py` verifica el workflow en el sdist.
 - `[project.urls]` vacío y README con enlaces relativos; wheel/sdist validados con `twine check` efímero; `METADATA` sin `Project-URL`, URLs internas ni correos.
 - Instalación limpia de wheel y sdist en 3.11–3.14 (8/8) con `pse --version`, smoke headless y `pse doctor`.
-- **Limitaciones:** Gitea solo tiene el runner de instancia Linux (`operiasystems-runner`, etiqueta usada `ubuntu-latest`); Windows se prueba localmente y macOS no queda verificado en la nueva CI. El remoto anterior se conserva localmente como `github-archive` sin push nuevo. No hay URL pública configurada. Reflection Beam no está verificado en vivo por ausencia de clave. Los respaldos no están cifrados. El historial no se reescribió y conserva el correo de autoría pendiente de decisión.
+- **Limitaciones:** Gitea solo tiene el runner de instancia Linux (`instance-runner`, etiqueta usada `ubuntu-latest`); Windows se prueba localmente y macOS no queda verificado en la nueva CI. El remoto anterior se conserva localmente como `archived-remote` sin push nuevo. No hay URL pública configurada. Reflection Beam no está verificado en vivo por ausencia de clave. Los respaldos no están cifrados. El historial no se reescribió y conserva el correo de autoría pendiente de decisión.
 
 ## Resultado de la Fase 12 y versión 0.9.0
 

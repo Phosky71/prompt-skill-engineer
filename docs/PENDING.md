@@ -39,16 +39,16 @@ Everything below is out of scope for 0.11.0 and must not be implemented in advan
 
 ## Phase 10 / migration to Gitea (0.8.2)
 
-- Completed: private remote repository on Gitea 1.27.3 (internal URL only in local Git configuration, not versioned), local `origin` pointing to Gitea, `main`, and tag `v0.8.1` (commit `2554dc7`; no history rewrite). The previous GitHub remote is kept locally as `github-archive` with no new push; its CI was blocked by a spending limit and is not used.
-- Completed: CI migrated to `.gitea/workflows/ci.yml`; instance runner `operiasystems-runner` online (labels `ubuntu-latest` and `operia-trusted`), Linux × Python 3.11-3.14 matrix, SHA-pinned actions, audit, build, and clean-install; `reflection` job opt-in via `workflow_dispatch`.
-- Runner inventory (2026-12-15): GitHub reports 0 self-hosted runners in the repository and the account has no accessible organizations; the local machine has no typical runner services, processes, or directories; Gitea has 0 repository runners, 0 organization runners, and 1 instance runner (`operiasystems-runner`, online, labels `ubuntu-latest` and `operia-trusted`). There was no runner to migrate and `INSTALAR_RUNNER_WINDOWS` is `no`; no runner was installed.
+- Completed: private remote repository on Gitea 1.27.3 (internal URL only in local Git configuration, not versioned), local `origin` pointing to Gitea, `main`, and tag `v0.8.1` (commit `2554dc7`; no history rewrite). The previous GitHub remote is kept locally as `archived-remote` with no new push; its CI was blocked by a spending limit and is not used.
+- Completed: CI migrated to `.gitea/workflows/ci.yml`; instance runner `instance-runner` online (labels `ubuntu-latest` and `trusted-runner`), Linux × Python 3.11-3.14 matrix, SHA-pinned actions, audit, build, and clean-install; `reflection` job opt-in via `workflow_dispatch`.
+- Runner inventory (2026-12-15): GitHub reports 0 self-hosted runners in the repository and the account has no accessible organizations; the local machine has no typical runner services, processes, or directories; Gitea has 0 repository runners, 0 organization runners, and 1 instance runner (`instance-runner`, online, labels `ubuntu-latest` and `trusted-runner`). There was no runner to migrate and `INSTALAR_RUNNER_WINDOWS` is `no`; no runner was installed.
 - Pending: there are no Windows or macOS runners in Gitea; Linux is the only system verified in the new CI. Windows is tested locally; macOS is not verified in this phase's CI.
 - Pending: run `150` for the historical tag `v0.8.1` (previous workflow with unavailable runner labels) remains `queued`. The Gitea 1.27.3 API does not expose a run-cancellation endpoint and `DELETE` rejects the run with `400 this workflow run is not done`; removing it requires a Gitea upgrade or external intervention.
 - Pending: empty `[project.urls]` and README with relative links; project metadata should only be completed once an accessible public URL exists.
 - Pending: PyPI/GitHub Releases publishing; no authorization, credentials, or publishing workflow.
 - Pending: public visibility of the repository on Gitea; not authorized, remains private.
 - Pending: real verification with Reflection Beam; no `PSE_AI_API_KEY` or `REFLECTION_API_KEY` in the environment.
-- Pending: decide on the authorship email `ceo@operiasystems.com` present in the history before any eventual change to public visibility; the history was not rewritten (the rewrite parameter was not set to yes).
+- Pending: decide on the authorship email `historical-authoring-address` present in the history before any eventual change to public visibility; the history was not rewritten (the rewrite parameter was not set to yes).
 
 ## Phase 9.1: infrastructure pending items
 
@@ -132,8 +132,8 @@ Details and sources in `REFLECTION_BEAM.md`.
 | Item | Impact | Plan |
 |---|---|---|
 | Private hook `App._handle_exception`, now encapsulated | Could change in Textual 2.x | The contract is isolated in `textual_compat.py`; test fails explicitly. Review when upgrading. |
-| Author email in history | All commits use `ceo@operiasystems.com`; it would be visible if the repository became public | Decide before changing visibility; do not rewrite published history without express authorization. |
-| Single Gitea runner | Only the instance runner `operiasystems-runner` exists online with `ubuntu-latest` and `operia-trusted` labels; there are no repository/org or Windows/macOS runners | CI covers Linux only; registering additional runners is unauthorized external configuration. |
+| Author email in history | All commits use `historical-authoring-address`; it would be visible if the repository became public | Decide before changing visibility; do not rewrite published history without express authorization. |
+| Single Gitea runner | Only the instance runner `instance-runner` exists online with `ubuntu-latest` and `trusted-runner` labels; there are no repository/org or Windows/macOS runners | CI covers Linux only; registering additional runners is unauthorized external configuration. |
 | Run 150 in queue | Run of historical tag `v0.8.1` with old runner labels that are no longer available; Gitea API 1.27.3 has no cancellation endpoint and `DELETE` rejects unfinished runs | Upgrade Gitea or retire it through authorized external intervention. |
 | Metadata without public URL | `[project.urls]` is empty and the README uses relative links | Complete once an accessible public URL exists. |
 | `.gitignore` of `pse context` | Only a safe subset of the root `.gitignore` is interpreted; the rest is reported as uninterpreted | Documented in `CLI.md` and ADR-049; use `--exclude` or extend with tests if required. |

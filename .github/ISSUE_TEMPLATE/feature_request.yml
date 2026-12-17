@@ -1,0 +1,52 @@
+name: Feature request
+description: Suggest a new capability or an improvement for PSE.
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: Describe the workflow problem or limitation you are trying to solve.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the user-visible behavior you would like, without prescribing internal implementation unless needed.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Prompt Engineering
+        - Skill Creation
+        - Skill Optimization
+        - Skill Suite Management
+        - Project Knowledge
+        - History & Versions
+        - Settings
+        - CLI and terminal UX
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I checked the documentation and existing issues first.
+          required: true
+        - label: This request respects PSE's local-first, privacy-by-default design.
+          required: true
+        - label: This request does not involve executing imported prompt, skill, or knowledge content.
+          required: true

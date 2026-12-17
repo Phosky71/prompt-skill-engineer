@@ -85,12 +85,24 @@ def test_sdist_contains_sources_and_no_build_junk(tmp_path: Path) -> None:
     assert "README.es.md" in relative
     assert "LICENSE" in relative
     assert ".gitea/workflows/ci.yml" in relative
+    assert ".github/workflows/ci.yml" in relative
+    assert ".github/dependabot.yml" in relative
+    assert ".github/pull_request_template.md" in relative
+    assert ".github/ISSUE_TEMPLATE/bug_report.yml" in relative
+    assert ".github/ISSUE_TEMPLATE/feature_request.yml" in relative
+    assert "CONTRIBUTING.md" in relative
+    assert "CODE_OF_CONDUCT.md" in relative
+    assert "SECURITY.md" in relative
     assert "docs/CLI.md" in relative
     assert "docs/USAGE_GUIDE.md" in relative
     assert "docs/PROVIDERS.md" in relative
     assert "docs/RELEASE_NOTES_0.11.0.md" in relative
+    assert "docs/github-metadata.md" in relative
+    assert "docs/assets/main-menu.svg" in relative
+    assert "docs/assets/project-knowledge.svg" in relative
     assert "docs/es/USAGE_GUIDE.md" in relative
     assert "docs/es/CLI.md" in relative
+    assert "docs/es/github-metadata.md" in relative
     assert "MIT License" in (PROJECT_ROOT / "LICENSE").read_text(encoding="utf-8")
     assert not [name for name in names if _forbidden(name)]
     assert "dist/" not in relative
@@ -109,3 +121,37 @@ def test_package_metadata_matches_runtime_version() -> None:
     from importlib.metadata import version
 
     assert version("prompt-skill-engineer") == pse.__version__
+
+
+def test_project_urls_keywords_and_classifiers_are_coherent() -> None:
+    pyproject = tomllib.loads((PROJECT_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    project = pyproject["project"]
+    urls = project["urls"]
+    base = "https://github.com/Phosky71/prompt-skill-engineer"
+    assert urls == {
+        "Homepage": base,
+        "Repository": base,
+        "Issues": f"{base}/issues",
+        "Documentation": f"{base}/tree/main/docs",
+        "Changelog": f"{base}/blob/main/docs/CHANGELOG.md",
+    }
+    assert project["license"] == "MIT"
+    assert project["license-files"] == ["LICENSE"]
+    assert "Local-first prompt orchestrator for the terminal" in project["description"]
+    keywords = project["keywords"]
+    assert len(keywords) == len(set(keywords))
+    for expected in (
+        "prompt-engineering",
+        "prompt-orchestration",
+        "skills",
+        "terminal-ui",
+        "local-first",
+        "sqlite",
+        "openai-compatible",
+    ):
+        assert expected in keywords
+    classifiers = project["classifiers"]
+    assert "Programming Language :: Python :: 3.11" in classifiers
+    assert "Programming Language :: Python :: 3.14" in classifiers
+    assert "Natural Language :: English" in classifiers
+    assert "Natural Language :: Spanish" in classifiers

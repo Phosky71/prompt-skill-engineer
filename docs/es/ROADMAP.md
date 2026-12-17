@@ -18,7 +18,7 @@ El contrato de ejecución denomina **Fase 1 — cimentación técnica** a la bas
 - **Fase 7 del contrato** = "Phase 5 - Skill Suite Architect". **Completada.**
 - **Fase 8 del contrato** = "Phase 6 - Knowledge and lifecycle". **Completada en su alcance de conocimiento por proyecto.**
 - **Fase 9 y 9.1 del contrato** = endurecimiento, empaquetado, respaldos completos, licencia MIT y actualización de Textual. **Completadas**; la CI remota se completó en Fase 10.
-- **Fase 10 del contrato** = preparación de lanzamiento y primera CI remota. **Completada históricamente**; el remoto anterior se conserva localmente como `github-archive` y su CI quedó bloqueada por límite de gasto. La CI activa se gestiona en Gitea (Fases 11 y 12).
+- **Fase 10 del contrato** = preparación de lanzamiento y primera CI remota. **Completada históricamente**; el remoto anterior se conserva localmente como `archived-remote` y su CI quedó bloqueada por límite de gasto. La CI activa se gestiona en Gitea (Fases 11 y 12).
 
 ## Phase 0 — Repository foundation — COMPLETADA
 
@@ -188,17 +188,17 @@ Criterios de aceptación verificados en `docs/QUALITY_GATES.md` y en el informe 
 - [x] Workflow inicial con acciones fijadas por SHA, `persist-credentials: false` y permisos de solo lectura (histórico; sustituido por la CI Gitea en Fase 11).
 - [x] Job de auditoría con `pip-audit==2.10.1` e instalación limpia de wheel y sdist en la matriz.
 - [x] Test de regresión del workflow, sdist con el workflow de CI y documentación de lanzamiento actualizada.
-- [x] Remoto original y tag anotado `v0.8.1` (commit `2554dc7`); posteriormente archivado localmente como `github-archive` sin push nuevo y con CI bloqueada por límite de gasto.
+- [x] Remoto original y tag anotado `v0.8.1` (commit `2554dc7`); posteriormente archivado localmente como `archived-remote` sin push nuevo y con CI bloqueada por límite de gasto.
 - [x] Primera CI remota histórica en verde; correcciones de CRLF y de esperas de workers documentadas en el historial de Git.
 - [ ] Publicación en PyPI/GitHub Releases y cambio a visibilidad pública: pendientes de autorización del usuario.
 - [ ] Verificación real con Reflection Beam (sin clave) y decisión sobre el correo de autoría antes de publicar el historial.
 
 ## Fase 11 - Migración a Gitea y versión 0.8.2 - PARCIAL
 
-- [x] Copia de seguridad previa en bundle verificado fuera del árbol de trabajo; historial no reescrito y remoto GitHub anterior conservado localmente como `github-archive` sin push.
+- [x] Copia de seguridad previa en bundle verificado fuera del árbol de trabajo; historial no reescrito y remoto GitHub anterior conservado localmente como `archived-remote` sin push.
 - [x] Remoto Gitea privado (Gitea 1.27.3, repositorio SHA1) configurado localmente como `origin`; su URL interna no se escribe en archivos versionados.
-- [x] CI migrada a `.gitea/workflows/ci.yml`; workflow duplicado anterior eliminado; runner de instancia `operiasystems-runner` con etiquetas `ubuntu-latest` y `operia-trusted`, matriz Linux × Python 3.11-3.14, acciones fijadas por SHA, audit, build y clean-install; Reflexión opt-in por `workflow_dispatch`.
-- [x] Inventario de runners verificado: 0 runners autoalojados en GitHub; 0 de repositorio y 0 de organización en Gitea; 1 de instancia (`operiasystems-runner`); ninguno en el equipo local; sin migración ni instalación (`INSTALAR_RUNNER_WINDOWS=no`).
+- [x] CI migrada a `.gitea/workflows/ci.yml`; workflow duplicado anterior eliminado; runner de instancia `instance-runner` con etiquetas `ubuntu-latest` y `trusted-runner`, matriz Linux × Python 3.11-3.14, acciones fijadas por SHA, audit, build y clean-install; Reflexión opt-in por `workflow_dispatch`.
+- [x] Inventario de runners verificado: 0 runners autoalojados en GitHub; 0 de repositorio y 0 de organización en Gitea; 1 de instancia (`instance-runner`); ninguno en el equipo local; sin migración ni instalación (`INSTALAR_RUNNER_WINDOWS=no`).
 - [x] Referencias obsoletas de runners y del remoto anterior retiradas de workflows, docs y tests (el historial y CHANGELOG se conservan).
 - [x] Versión 0.8.2 en la única fuente y `uv.lock`; README con enlaces relativos y `[project.urls]` retirado; notas de versión en `docs/RELEASE_NOTES_0.8.2.md`.
 - [x] Validación local completa 3.11-3.14, cobertura, ruff, format, mypy, `uv lock --check`, build, `twine check` e instalación limpia 8/8.

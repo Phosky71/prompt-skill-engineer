@@ -24,9 +24,9 @@ ejemplos reales de ejecución (las rutas, fechas y tamaños variarán en tu equi
 - Windows 10/11 con CMD o PowerShell.
 - `uv` instalado y disponible en el `PATH` (la versión usada para preparar esta
   guía fue `uv 0.13.14`). No hace falta Node.js para usar PSE.
-- El wheel o el sdist de PSE construidos localmente. PSE no está publicado en
-  PyPI ni en GitHub Releases todavía; la instalación se hace desde el artefacto
-  generado en el repositorio.
+- El wheel o el sdist de PSE construidos localmente, o un clon del repositorio
+  para `uv tool install`; la instalación se hace desde el repositorio o desde el
+  artefacto generado.
 
 ### 1.2. Construir el wheel e instalarlo con `uv tool install`
 
@@ -1268,9 +1268,9 @@ tal como aparecen en la consola. En CMD, el código se obtiene con
   `--output` escribe UTF-8 con LF; una consola antigua puede necesitar
   `chcp 65001` o guardar a archivo. En Windows el comportamiento de permisos
   hereda las ACL del perfil; no se ejecuta código del proyecto leído.
-- **Instalación y distribución:** PSE no está publicado en PyPI ni en GitHub
-  Releases; el wheel/sdist y la instalación con `uv tool install` son locales.
-  `uv tool update-shell` afecta al `PATH` de las terminales nuevas; si no quieres
+- **Instalación y distribución:** PSE se instala desde el repositorio con
+  `uv tool install`, o desde un wheel/sdist construido localmente. `uv tool
+  update-shell` afecta al `PATH` de las terminales nuevas; si no quieres
   modificar tu configuración persistente, añade el directorio de `uv tool dir
   --bin` solo a la sesión o ejecuta `pse.exe` con su ruta completa. `python -m
   pse` depende del Python activo y no es una alternativa si ese intérprete no

@@ -14,7 +14,7 @@ It is not a web service and does not depend on an external agent to start.
 
 - Repository: private remote on Gitea (internal URL only in local Git
   configuration; no public URL); the previous remote is kept locally
-  as `github-archive` with no new pushes
+  as `archived-remote` with no new pushes
 - Version: **0.11.0** · annotated tag **v0.11.0** created after CI
   passed green; tags `v0.9.0` at `97858f9`, `v0.8.2` at `5ceed7e`, and `v0.8.1` at
   `2554dc7` (history not rewritten)
@@ -26,7 +26,7 @@ It is not a web service and does not depend on an external agent to start.
 - Language: Python **3.11-3.14**
 - Command: `pse` (`src/pse/interface/app.py:main`)
 - Remote CI: **Gitea Actions** (`.gitea/workflows/ci.yml`), instance runner
-  `operiasystems-runner` online with labels `ubuntu-latest` and `operia-trusted`
+  `instance-runner` online with labels `ubuntu-latest` and `trusted-runner`
   (0 repository/org runners); no Windows or macOS runners on Gitea
 
 ## Current state
@@ -34,7 +34,7 @@ It is not a web service and does not depend on an external agent to start.
 **Phase 9.1 - MIT License, full backups, coverage, and Textual** is
 implemented. **Phase 10 - Launch preparation and first remote CI**
 was completed on GitHub, but its CI was blocked by a spending limit and the
-remote is kept locally as `github-archive`, currently unused. **Phase 11 - Migration to
+remote is kept locally as `archived-remote`, currently unused. **Phase 11 - Migration to
 Gitea and version 0.8.2** migrated the active remote to Gitea 1.27.3 (private), adapted
 CI to `.gitea/workflows/ci.yml` with a Linux runner, removed GitHub URLs
 from metadata/README, and bumped the version to 0.8.2. History was not rewritten.
@@ -71,8 +71,8 @@ All main menu sections are available.
 - Phase 13 (generic provider, secure key, and version 0.10.0): `openai_compatible` (non-streaming Chat Completions and optional `GET /models` for verification) with validated base URL (`https`, `http` only loopback/private network with warning, no credentials/queries/fragments/endpoints, trailing slash normalized), TLS always verified, no redirects, timeout and response capped at 2 MiB, and 401/403/404/429/5xx errors translated without bodies or headers; non-secret profile `<data_dir>/provider.json` under the current precedence; `keyring>=25.7,<26.0` with service `pse`, user `provider@host`, secure backends only, rejection of `keyrings.alt`/fail/null/unknown, and order `PSE_AI_API_KEY` > store > none; commands `pse provider set|show|clear` with hidden input/`--key-stdin` and textual confirmation for a new host; `doctor`/`--verify-provider` show host, model, source, and backend; `docs/PROVIDERS.md`, ADR-050, and offline tests with in-memory keyring; `fake`, `reflection`, and `pse context` keep their behavior; manual Windows verification with a simulated server and temporary Windows Credential Manager entry cleaned up.
 - Phase 12 (`pse context`, CLI, and version 0.9.0): new read-only command `pse context [RUTA]` with `--output`/`--force`, limits `--max-files` (100), `--max-bytes` (2,000,000), `--max-file-bytes` (200,000), `--max-depth` (6), repeatable `--include`/`--exclude`, `--tree-only`, `--no-tree`, and `--no-date`; deterministic Markdown output with header, tree, omitted items with reason, masked secrets, and contents with language/safe fences; README/metadata/docs/entrypoints prioritization and explicit truncation; secrets always excluded and masked with `redact_knowledge` extended to PEM blocks; root `.gitignore` with reported safe subset; symlinks/junctions not followed; binaries omitted; invalid UTF-8 replaced; codes 0/2/3/4/5/6/7; `docs/CLI.md` with real help and global install guide; ADR-049; version 0.9.0, verified `uv.lock`, and tag `v0.9.0` after green CI.
 - Daily usage guide [`USAGE_GUIDE.md`](USAGE_GUIDE.md) in Spanish for Windows (CMD and PowerShell): global installation, usage from any directory, real examples of every command, `pse context` in depth, configuration, backups, troubleshooting, and known limits; linked from README and `CLI.md`, with a deterministic sync test against real help and sdist verification.
-- Phase 11 (Gitea migration and version 0.8.2): verified safety bundle; private Gitea remote configured locally as `origin` (no internal URL in versioned files); CI moved to `.gitea/workflows/ci.yml` with instance runner `operiasystems-runner` (labels `ubuntu-latest`/`operia-trusted`), SHA-pinned actions, audit, build, and clean-install; previous duplicate workflow removed; version 0.8.2 in `src/pse/__init__.py` and `uv.lock`; `[project.urls]` removed and README with relative links; notes renamed to `docs/RELEASE_NOTES_0.8.2.md`; history not rewritten.
-- Phase 10 (remote completed, later archived): commits `dcc267d` (CI with Node 24 actions pinned by SHA, `audit` job with `pip-audit==2.10.1`, clean install of wheel/sdist, regression tests, ADR-047/048, and fix for double screen loading), `c2d3497` (`.gitattributes` LF for Windows), and `2554dc7` (deterministic waits for workers in the Knowledge UI test); previous remote archived locally as `github-archive` due to CI spending-limit block; no publication or visibility change.
+- Phase 11 (Gitea migration and version 0.8.2): verified safety bundle; private Gitea remote configured locally as `origin` (no internal URL in versioned files); CI moved to `.gitea/workflows/ci.yml` with instance runner `instance-runner` (labels `ubuntu-latest`/`trusted-runner`), SHA-pinned actions, audit, build, and clean-install; previous duplicate workflow removed; version 0.8.2 in `src/pse/__init__.py` and `uv.lock`; `[project.urls]` removed and README with relative links; notes renamed to `docs/RELEASE_NOTES_0.8.2.md`; history not rewritten.
+- Phase 10 (remote completed, later archived): commits `dcc267d` (CI with Node 24 actions pinned by SHA, `audit` job with `pip-audit==2.10.1`, clean install of wheel/sdist, regression tests, ADR-047/048, and fix for double screen loading), `c2d3497` (`.gitattributes` LF for Windows), and `2554dc7` (deterministic waits for workers in the Knowledge UI test); previous remote archived locally as `archived-remote` due to CI spending-limit block; no publication or visibility change.
 - Phase 9.1 (local session commits): MIT license, full ZIP backups with manifest and recoverable restore, legacy/--db-only compatibility, coverage ≥96%, Textual 8.2.8, and version 0.8.1.
 - Phase 9 (commits `7f2619e`, `faf835e`, `7dddaad`, `0289e01`, `9259c72`, `ada592e`, `0306e08`): `pse doctor`, database backups, packaged resources, clean install, test stability, hardened CI, and user documentation.
 - Fix for a real race in Project Knowledge: concurrent reloads left the list without a selection and Archive/Delete inert.
@@ -93,8 +93,8 @@ All main menu sections are available.
 - Complete backups: round-trip with data from all phases, 40 backup tests (round-trip and adversarial), volume of 1,000 artifacts, concurrency, zip-slip/zip bombs, future schema, and interruption recovery.
 - `pip-audit` (2.10.1) with no known vulnerabilities; `actionlint 1.7.12` with no errors on the Gitea workflow.
 - Gitea workflow with actions pinned by SHA, `ubuntu-latest` runner, audit job, and wheel/sdist smoke test; `tests/test_ci_workflow.py` and packaging green.
-- Runner inventory (2026-12-15): GitHub returns 0 self-hosted runners in the repository and the account has no accessible organizations; on the local machine there are no runner services, processes, or typical directories; Gitea has 0 repository runners, 0 organization runners, and 1 instance runner (`operiasystems-runner`, online, labels `ubuntu-latest` and `operia-trusted`). No migration or installation (`INSTALAR_RUNNER_WINDOWS=no`).
-- Historical CI from the former remote archived locally as `github-archive`, later blocked by a spending limit; it is not the active CI.
+- Runner inventory (2026-12-15): GitHub returns 0 self-hosted runners in the repository and the account has no accessible organizations; on the local machine there are no runner services, processes, or typical directories; Gitea has 0 repository runners, 0 organization runners, and 1 instance runner (`instance-runner`, online, labels `ubuntu-latest` and `trusted-runner`). No migration or installation (`INSTALAR_RUNNER_WINDOWS=no`).
+- Historical CI from the former remote archived locally as `archived-remote`, later blocked by a spending limit; it is not the active CI.
 
 ## Active work and pending items
 
@@ -119,7 +119,7 @@ All main menu sections are available.
   workflow.
 - Windows/macOS runners on Gitea: not available; Windows is only tested
   locally and macOS is not verified in the new CI.
-- Decision on the authoring email `ceo@operiasystems.com` present in the
+- Decision on the authoring email `historical-authoring-address` present in the
   history before any eventual switch to public visibility; history was not
   rewritten.
 - Run `150` of the historical tag `v0.8.1` is still queued: the Gitea 1.27.3 API does not
@@ -133,9 +133,9 @@ All main menu sections are available.
 - `apply_change_set` concentrates preparation, writing, and compensation; it is
   covered by failure tests, but it is the most delicate point of the domain.
 - Gitea CI limited to Linux: only one online runner exists with labels
-  `ubuntu-latest` and `operia-trusted`; there are no Windows/macOS runners. The `setup-uv`
+  `ubuntu-latest` and `trusted-runner`; there are no Windows/macOS runners. The `setup-uv`
   cache is disabled to avoid unverified dependencies.
-- The former remote is kept locally as `github-archive` and its CI
+- The former remote is kept locally as `archived-remote` and its CI
   was blocked by a spending limit; it is not used or pushed to.
 - Run `150` of the historical tag `v0.8.1` remains queued due to a limitation of the
   Gitea 1.27.3 API (no cancellation endpoint; `DELETE` requires a finished run).
@@ -171,7 +171,7 @@ Full details in [`DECISIONS.md`](DECISIONS.md).
 
 1. Remove run `150` of the historical tag `v0.8.1` when Gitea is upgraded or through authorized external intervention (the 1.27.3 API does not allow canceling/deleting queued runs).
 2. Decide and authorize a public URL, publishing to PyPI/GitHub Releases, and public visibility.
-3. Before making the history public, decide on the authoring email `ceo@operiasystems.com` (do not rewrite it without express authorization).
+3. Before making the history public, decide on the authoring email `historical-authoring-address` (do not rewrite it without express authorization).
 4. Add Windows/macOS runners on Gitea if validating those systems in the active CI is desired (requires external configuration not authorized here).
 5. Verify Reflection Beam with a real account and document retention/quotas.
 6. Re-import of exported Markdown and suites; catalog and filters; binary signing if the product requires it.
@@ -180,7 +180,7 @@ Full details in [`DECISIONS.md`](DECISIONS.md).
 
 ### 2026-12-14 - Phase 8: Project Knowledge
 
-`opencode -s ses_d9b03ded6ffeGnGHAjePiFGRYX`
+`OpenCode historical session`
 
 ### 2026-12-14 - Phase 9: Hardening and release preparation
 
@@ -188,11 +188,11 @@ Active OpenCode session; local commits without push.
 
 ### 2026-12-15 - Phase 10: Release preparation and remote CI
 
-`opencode -s ses_d9b03ded6ffeGnGHAjePiFGRYX` (former GitHub remote, tag `v0.8.1` and remote CI green; later archived due to spending limit).
+`OpenCode historical session` (former GitHub remote, tag `v0.8.1` and remote CI green; later archived due to spending limit).
 
 ### 2026-12-15 - Phase 11: Migration to Gitea and version 0.8.2
 
-`opencode -s ses_d9b03ded6ffeGnGHAjePiFGRYX` (Gitea CI, version 0.8.2, no public URL; history not rewritten).
+`OpenCode historical session` (Gitea CI, version 0.8.2, no public URL; history not rewritten).
 
 ### 2026-12-16 - Phase 12: `pse context` and documented CLI (0.9.0)
 

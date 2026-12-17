@@ -18,7 +18,7 @@ The execution contract calls the executable foundation **Phase 1 — technical f
 - **Contract Phase 7** = "Phase 5 - Skill Suite Architect". **Completed.**
 - **Contract Phase 8** = "Phase 6 - Knowledge and lifecycle". **Completed within its per-project knowledge scope.**
 - **Contract Phases 9 and 9.1** = hardening, packaging, full backups, MIT license, and Textual upgrade. **Completed**; remote CI was completed in Phase 10.
-- **Contract Phase 10** = release preparation and first remote CI. **Completed historically**; the former remote is preserved locally as `github-archive` and its CI was blocked by a spending limit. Active CI is managed in Gitea (Phases 11 and 12).
+- **Contract Phase 10** = release preparation and first remote CI. **Completed historically**; the former remote is preserved locally as `archived-remote` and its CI was blocked by a spending limit. Active CI is managed in Gitea (Phases 11 and 12).
 
 ## Phase 0 — Repository foundation — COMPLETED
 
@@ -188,17 +188,17 @@ Acceptance criteria verified in `docs/QUALITY_GATES.md` and in the phase report.
 - [x] Initial workflow with SHA-pinned actions, `persist-credentials: false`, and read-only permissions (historical; replaced by Gitea CI in Phase 11).
 - [x] Audit job with `pip-audit==2.10.1` and clean install of wheel and sdist in the matrix.
 - [x] Workflow regression test, sdist with the CI workflow, and updated release documentation.
-- [x] Original remote and annotated tag `v0.8.1` (commit `2554dc7`); later archived locally as `github-archive` without a new push and with CI blocked by a spending limit.
+- [x] Original remote and annotated tag `v0.8.1` (commit `2554dc7`); later archived locally as `archived-remote` without a new push and with CI blocked by a spending limit.
 - [x] First historical remote CI green; CRLF and worker wait fixes documented in Git history.
 - [ ] Publication on PyPI/GitHub Releases and switch to public visibility: pending user authorization.
 - [ ] Real verification with Reflection Beam (no key) and decision on the authorship email before publishing the history.
 
 ## Phase 11 - Gitea migration and version 0.8.2 - PARTIAL
 
-- [x] Prior backup in a verified bundle outside the working tree; history not rewritten and previous GitHub remote kept locally as `github-archive` without push.
+- [x] Prior backup in a verified bundle outside the working tree; history not rewritten and previous GitHub remote kept locally as `archived-remote` without push.
 - [x] Private Gitea remote (Gitea 1.27.3, SHA1 repository) configured locally as `origin`; its internal URL is not written to versioned files.
-- [x] CI migrated to `.gitea/workflows/ci.yml`; previous duplicate workflow removed; instance runner `operiasystems-runner` with labels `ubuntu-latest` and `operia-trusted`, Linux × Python 3.11-3.14 matrix, SHA-pinned actions, audit, build, and clean-install; Reflection opt-in via `workflow_dispatch`.
-- [x] Verified runner inventory: 0 self-hosted runners on GitHub; 0 repository and 0 organization runners on Gitea; 1 instance runner (`operiasystems-runner`); none on the local machine; no migration or installation (`INSTALAR_RUNNER_WINDOWS=no`).
+- [x] CI migrated to `.gitea/workflows/ci.yml`; previous duplicate workflow removed; instance runner `instance-runner` with labels `ubuntu-latest` and `trusted-runner`, Linux × Python 3.11-3.14 matrix, SHA-pinned actions, audit, build, and clean-install; Reflection opt-in via `workflow_dispatch`.
+- [x] Verified runner inventory: 0 self-hosted runners on GitHub; 0 repository and 0 organization runners on Gitea; 1 instance runner (`instance-runner`); none on the local machine; no migration or installation (`INSTALAR_RUNNER_WINDOWS=no`).
 - [x] Obsolete references to runners and the previous remote removed from workflows, docs, and tests (history and CHANGELOG are preserved).
 - [x] Version 0.8.2 in the single source and `uv.lock`; README with relative links and `[project.urls]` removed; release notes in `docs/RELEASE_NOTES_0.8.2.md`.
 - [x] Full local validation 3.11-3.14, coverage, ruff, format, mypy, `uv lock --check`, build, `twine check`, and clean install 8/8.

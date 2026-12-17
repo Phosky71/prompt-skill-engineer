@@ -3,8 +3,8 @@
 **English** | [Español](es/RELEASE_NOTES_0.9.0.md)
 
 
-**Status:** version 0.9.0 was prepared and tagged after CI passed. It is not
-published on PyPI. This document summarizes behavior verified in the repository.
+**Status:** historical release notes for version 0.9.0, prepared and tagged
+after CI passed. This document summarizes behavior verified in the repository.
 
 ## What PSE Is
 
@@ -130,7 +130,6 @@ The complete guide (CMD/PowerShell, `--editable`, update and uninstall) is in
 
 ## Known Pending Items
 
-- Publication on PyPI: pending.
 - Live verification of Reflection Beam: no key in the environment.
 - macOS is not verified in CI; Windows is tested locally.
 - `pse context`: JSON/XML output and full/nested `.gitignore` remain as future

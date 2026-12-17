@@ -1,0 +1,215 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  UV_VERSION: "0.13.14"
+  PIP_AUDIT_VERSION: "2.10.1"
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  quality-linux:
+    name: quality (Linux, Python ${{ matrix.python-version }})
+    if: ${{ github.server_url == 'https://github.com' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false
+      - name: Verify lockfile
+        run: uv lock --check
+      - name: Sync locked dependencies
+        run: uv sync --frozen --extra dev --python ${{ matrix.python-version }}
+      - name: Tests
+        if: matrix.python-version != '3.14'
+        run: uv run --no-sync pytest -q -n auto
+      - name: Tests with coverage
+        if: matrix.python-version == '3.14'
+        run: uv run --no-sync pytest -q -n auto --cov=pse --cov-report=term-missing --cov-fail-under=96
+      - name: Ruff lint
+        if: matrix.python-version == '3.14'
+        run: uv run --no-sync ruff check .
+      - name: Ruff format
+        if: matrix.python-version == '3.14'
+        run: uv run --no-sync ruff format --check .
+      - name: Mypy
+        if: matrix.python-version == '3.14'
+        run: uv run --no-sync mypy src
+
+  quality-windows:
+    name: quality (Windows, Python ${{ matrix.python-version }})
+    if: ${{ github.server_url == 'https://github.com' }}
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false
+      - name: Verify lockfile
+        run: uv lock --check
+      - name: Sync locked dependencies
+        run: uv sync --frozen --extra dev --python ${{ matrix.python-version }}
+      - name: Tests
+        run: uv run --no-sync pytest -q -n auto
+
+  quality-macos:
+    name: quality (macOS, Python ${{ matrix.python-version }})
+    if: ${{ github.server_url == 'https://github.com' }}
+    runs-on: macos-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false
+      - name: Verify lockfile
+        run: uv lock --check
+      - name: Sync locked dependencies
+        run: uv sync --frozen --extra dev --python ${{ matrix.python-version }}
+      - name: Tests
+        run: uv run --no-sync pytest -q -n auto
+
+  audit:
+    name: dependency audit
+    if: ${{ github.server_url == 'https://github.com' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false
+      - name: Sync locked dependencies
+        run: uv sync --frozen --extra dev --python 3.14
+      - name: Audit installed dependencies
+        run: uv tool run pip-audit==${{ env.PIP_AUDIT_VERSION }} --path .venv/lib/python3.14/site-packages --progress-spinner off
+
+  build:
+    name: build and verify artifacts
+    if: ${{ github.server_url == 'https://github.com' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false
+      - name: Sync locked dependencies
+        run: uv sync --frozen --extra dev --python 3.14
+      - name: Build sdist and wheel
+        run: uv build
+      - name: Inspect packaged resources
+        run: uv run --no-sync pytest -q tests/test_packaging.py
+      - name: Upload artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pse-dist
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+
+  clean-install:
+    name: clean install (Python ${{ matrix.python-version }})
+    if: ${{ github.server_url == 'https://github.com' }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false
+      - name: Download artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pse-dist
+          path: dist
+      - name: Install wheel and sdist, smoke test, and doctor
+        shell: bash
+        run: |
+          set -euo pipefail
+          for artifact in dist/*.whl dist/*.tar.gz; do
+            case "$artifact" in
+              *.whl) kind=wheel ;;
+              *.tar.gz) kind=sdist ;;
+            esac
+            venv="$RUNNER_TEMP/ci-$kind"
+            uv venv "$venv" --python ${{ matrix.python-version }}
+            PYTHON="$venv/bin/python"
+            uv pip install --python "$PYTHON" "$artifact"
+            "$PYTHON" -m pse --version | grep -q "pse 0.11.0"
+            data_dir="$RUNNER_TEMP/pse-smoke-$kind-${{ matrix.python-version }}"
+            "$PYTHON" scripts/smoke_installation.py --data-dir "$data_dir"
+            "$PYTHON" -m pse --data-dir "$data_dir" doctor
+            "$PYTHON" -m pse --data-dir "$data_dir" language show | grep -q "Language: en"
+            "$PYTHON" -m pse --data-dir "$data_dir" provider show | grep -q "Provider: fake"
+            "$PYTHON" -m pse --data-dir "$data_dir" language set es | grep -q "Language set: es"
+            "$PYTHON" -m pse --data-dir "$data_dir" language show | grep -q "Idioma: es"
+            "$PYTHON" -m pse --data-dir "$data_dir" --language en provider show | grep -q "Provider: fake"
+            "$PYTHON" -m pse --data-dir "$data_dir" provider show | grep -q "Proveedor: fake"
+            example="$RUNNER_TEMP/pse-context-example-$kind-${{ matrix.python-version }}"
+            mkdir -p "$example"
+            printf '# Example project\n' > "$example/README.md"
+            context_en="$RUNNER_TEMP/pse-context-en-$kind-${{ matrix.python-version }}.md"
+            context_es="$RUNNER_TEMP/pse-context-es-$kind-${{ matrix.python-version }}.md"
+            (cd "$example" && "$venv/bin/pse" --language en context --no-date --output "$context_en")
+            grep -q "# Project context" "$context_en"
+            (cd "$example" && "$venv/bin/pse" --language es context --no-date --output "$context_es")
+            grep -q "# Contexto del proyecto" "$context_es"
+          done

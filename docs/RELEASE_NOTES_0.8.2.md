@@ -3,7 +3,7 @@
 **English** | [Español](es/RELEASE_NOTES_0.8.2.md)
 
 
-**Status:** version 0.8.2 is **not published** on PyPI. This document
+**Status:** historical release notes for version 0.8.2. This document
 summarizes only behavior documented and verified in the repository.
 
 ## What PSE Is
@@ -134,9 +134,8 @@ redistribute third-party code.
 - **Platforms:** CI runs on Ubuntu Linux; Windows was tested locally and macOS
   is not verified in CI. There are no physical terminal/terminfo tests beyond
   the headless pilot.
-- **Publication status:** 0.8.2 is not published on PyPI.
-- **Metadata:** `project.urls` is left empty until a publicly accessible URL is
-  available; the README uses relative links to render inside the repository.
+- **Metadata:** current repository metadata is declared in `pyproject.toml`;
+  the README uses relative links so it renders inside the repository.
 - **Other documented limitations:** migrations do not carry a content
   checksum; write locking is per process; there is no binary signing or native
   installers; re-importing exported Markdown and exported suites, and bulk/visual

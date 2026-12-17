@@ -3,8 +3,8 @@
 [English](../RELEASE_NOTES_0.9.0.md) | **Español**
 
 
-**Estado:** versión 0.9.0 preparada y etiquetada tras la CI en verde. No está
-publicada en PyPI. Este documento resume comportamiento verificado en el
+**Estado:** notas históricas de la versión 0.9.0, preparada y etiquetada tras
+la CI en verde. Este documento resume comportamiento verificado en el
 repositorio.
 
 ## Qué es PSE
@@ -131,7 +131,6 @@ está en [`CLI.md`](CLI.md).
 
 ## Pendientes conocidos
 
-- Publicación en PyPI: pendiente.
 - Verificación real de Reflection Beam: sin clave en el entorno.
 - macOS no queda verificado en CI; Windows se prueba localmente.
 - `pse context`: salida JSON/XML y `.gitignore` completo/anidado quedan como

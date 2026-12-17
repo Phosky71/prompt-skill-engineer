@@ -2,368 +2,252 @@
 
 **English** | [Español](README.es.md)
 
-PSE is a **local-first prompt orchestrator for the terminal** (TUI). It turns
-incomplete ideas into versioned prompts, skills and skill suites, and keeps
-persistent project knowledge close to the work. State lives in SQLite and
-artifacts are ordinary, editable files. It is not a web service, it does not
-require an external agent, and it needs no network access to start.
+[![CI](https://github.com/Phosky71/prompt-skill-engineer/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Phosky71/prompt-skill-engineer/actions/workflows/ci.yml)
 
-- Version **0.11.0**, SQLite schema **8**, Python **3.11–3.14**.
-- English by default with full Spanish support (`--language en|es`,
-  `PSE_LANGUAGE`, `pse language show|set`).
-- Providers: `fake` (offline, default), `reflection` and `openai_compatible`
-  (any OpenAI Chat Completions compatible server), with the API key read from
-  the environment or the system credential store (`keyring`).
-- Seven functional menu sections, with no pending modules.
-- Imported or stored content is always treated as **data** and is never
-  executed.
-- Project knowledge reaches a provider only through a **previewed and approved
-  context package**.
-- Exports skills to the directory layout used by OpenCode; this is an existing
-  export feature and does not imply affiliation or endorsement.
+**PSE is a local-first prompt orchestrator for the terminal**: a keyboard-driven
+TUI that turns incomplete ideas into versioned prompts, portable skills, and
+coordinated skill suites while keeping persistent project knowledge close to
+the work. State lives in SQLite and artifacts are ordinary, editable files on
+your machine. No web service, no required external agent, and no network access
+to start.
 
-## Installation
+- Version **0.11.0**, SQLite schema **8**, Python **3.11–3.14**, MIT license.
+- English by default with complete selectable Spanish (`--language en|es`,
+  `PSE_LANGUAGE`, and `pse language show|set`).
+- Providers: offline `fake` (default), optional `reflection`, and
+  `openai_compatible` for any OpenAI Chat Completions compatible server.
+- Imported or stored content is treated as **data** and never executed.
+- Project knowledge reaches a provider only through a previewed, hash-approved
+  context package.
 
-### From the repository (recommended for development)
+## What PSE does
+
+### Prompt engineering and prompt orchestration
+
+PSE runs an adaptive interview to build a living, traceable specification and
+then generates a structured prompt from it. A deterministic linter and optional
+model review surface findings and reviewable proposals; accepted changes are
+applied atomically and versioned. Every prompt section traces back to
+specification items, and every finding keeps its source (deterministic or
+model).
+
+### Skills, skill optimization, and skill suites
+
+The same workflow extends beyond prompts:
+
+1. **Skill Creation** builds a portable skill directory with `SKILL.md` and
+   supporting resources, validates it, reviews it, and versions each change.
+2. **Skill Optimization** imports an existing skill safely as a versioned copy,
+   runs deterministic and optional AI analysis, proposes improvements with
+   diffs, applies them atomically, and compares the result with the original.
+3. **Skill Suite Management** composes skills with version-pinned members,
+   dependencies, contracts, interfaces, and conventions; validates the suite as
+   a whole; analyzes impact; and applies coordinated change sets with
+   compensating rollback.
+
+Exported skills use the directory layout supported by OpenCode-compatible
+clients. Export is an existing feature and does not imply affiliation or
+endorsement. Exported scripts are inert: PSE never executes them.
+
+### Persistent project knowledge and context export
+
+**Project Knowledge** stores objectives, requirements, constraints,
+architecture decisions, documentation, glossary terms, and risks per project as
+versioned Markdown entries with tags and relations. It supports import,
+full-text search, freshness checks, analysis proposals, and a context package
+with a hard character/token budget and an auditable send record. Secrets are
+masked in the UI, logs, index, packages, and sent context.
+
+For a faster read-only snapshot of a repository, `pse context` writes
+deterministic Markdown with a directory tree, omitted-file reasons, masked
+secrets, and file contents. Paste it into a chat or save it with `--output`.
+
+### The seven sections of the terminal UI
+
+| Section | Purpose |
+|---|---|
+| **Prompt Engineering** | Living specification interview, linting, review, proposals, versioning, export |
+| **Skill Creation** | Skill interview, `SKILL.md` and resources, linting, review, proposals, export |
+| **Skill Optimization** | Safe import of an existing skill, analysis, proposals, atomic application, comparison |
+| **Skill Suite Management** | Suite composition, dependencies and contracts, impact analysis, coordinated changes |
+| **Project Knowledge** | Versioned project knowledge, search, approved context packages, sends and export |
+| **History & Versions** | Read-only artifact browsing, verified content, diffs, and history |
+| **Settings** | Active configuration with masked credentials, paths, language, and schema status |
+
+### Terminal UI, SQLite, and local-first design
+
+PSE is a Textual terminal UI (TUI) backed by SQLite metadata and canonical files
+under a local data directory. There is no server daemon, no account, and no
+telemetry. Data, logs, and backups stay under `<data_dir>/`; `pse doctor`
+reports database integrity, artifact hashes, backups, credentials status, and
+local storage details without revealing secret values.
+
+## Installation in one line
+
+```powershell
+uv tool install "git+https://github.com/Phosky71/prompt-skill-engineer.git"
+```
+
+For development from a clone (Python 3.11–3.14 and [uv](https://docs.astral.sh/uv/)):
 
 ```powershell
 uv sync --frozen --extra dev
-.\.venv\Scripts\pse.exe
+.\.venv\Scripts\pse.exe --help
 ```
 
-### From a built wheel or sdist
+On Linux or macOS use `.venv/bin/pse --help`. For wheel/sdist installation from a
+local checkout, run `uv build` and install the artifact from `dist/` with
+`uv tool install dist\prompt_skill_engineer-0.11.0-py3-none-any.whl`. Full CLI and
+installation details are in [`docs/CLI.md`](docs/CLI.md) and
+[`docs/USAGE_GUIDE.md`](docs/USAGE_GUIDE.md).
 
-```powershell
-uv build
-uv venv .venv-pse --python 3.12
-uv pip install --python .venv-pse\Scripts\python.exe dist\prompt_skill_engineer-0.11.0-py3-none-any.whl
-.\.venv-pse\Scripts\pse.exe --version
-```
+## Quick example
 
-It can also be installed as an isolated tool:
-
-```powershell
-uv tool install dist\prompt_skill_engineer-0.11.0-py3-none-any.whl
-pse --version
-pse doctor
-pse context --help
-```
-
-The sdist installs the same way (`uv pip install dist\prompt_skill_engineer-0.11.0.tar.gz`)
-and builds the wheel from source. Full reference for global installation,
-upgrades, uninstall, environment variables and options is in
-[`docs/CLI.md`](docs/CLI.md).
-
-## License
-
-PSE is distributed under the **MIT** license (see [`LICENSE`](LICENSE)):
-Copyright (c) 2026 **Antonio Juan González-Conde Abril**. The package declares
-`License-Expression: MIT` and `License-File: LICENSE`; the license ships inside
-the wheel (`.dist-info/licenses/LICENSE`) and the sdist. Runtime and development
-dependencies are MIT-compatible; details are in
-[`docs/DEPENDENCIES.md`](docs/DEPENDENCIES.md).
-
-## First run and language
+Start the terminal UI:
 
 ```powershell
 pse
-# equivalent: python -m pse
 ```
 
-Startup creates the data directories, configures logging, opens SQLite, applies
-pending migrations (with a backup first when the database already has data) and
-reconciles interrupted writes. If something fails, a readable screen is shown
-and the details are written to the log.
+Use the arrow keys to move through lists and press `Enter` to open a section. A
+typical first session:
 
-Data is stored in the user directory reported by `platformdirs` by default
-(Windows: `%LOCALAPPDATA%\Operia\pse`; Linux: `~/.local/share/pse`; macOS:
-`~/Library/Application Support/pse`). Override it with `PSE_DATA_DIR` or
-`--data-dir`:
+1. Open **Prompt Engineering**, create a new interview with `N`, describe the
+   prompt you need, and answer the adaptive questions.
+2. Confirm or reject inferred items, save the specification, and open the prompt
+   workspace with `F5`.
+3. Generate the prompt with `G`, review deterministic and AI findings with `V`,
+   accept or reject proposals, and export the result.
 
-```powershell
-pse --data-dir C:\path\data
-pse --data-dir C:\path\data doctor
-```
-
-English is the default language. Spanish can be selected per invocation, through
-the environment or persistently in the non-secret provider profile:
+Or use the CLI directly from any directory:
 
 ```powershell
+pse --version
+pse doctor
+pse provider show
 pse --language es
-pse --data-dir C:\path\data language set es
-pse --data-dir C:\path\data language show
+pse context --no-date --output context.md .
 ```
 
-Precedence for the language is the same as for the other settings: explicit
-`--language` > `PSE_LANGUAGE` > `.env` > `pse.toml` > persisted
-`<data_dir>/provider.json` > English default. Invalid values produce a clear
-error without changing persisted state. Existing stored content (specifications,
-prompts, skills and knowledge) is never rewritten when the language changes.
+## Screenshots
 
-## Minimal configuration
+Generic example screens generated with Textual's SVG screenshot export using
+placeholder data and the offline `fake` provider:
 
-| Variable | Default | Purpose |
-|---|---|---|
-| `PSE_DATA_DIR` | user directory | Data, artifacts, logs and backups |
-| `PSE_LANGUAGE` | `en` | Interface and generated-content language (`en` or `es`) |
-| `PSE_AI_PROVIDER` | `fake` | `fake` (offline), `reflection` or `openai_compatible` |
-| `PSE_AI_BASE_URL` | `https://api.reflection.ai/openai/v1` | Validated provider base URL |
-| `PSE_AI_API_KEY` | empty | Provider credential; the secure store is preferred |
-| `PSE_AI_MODEL` | `Beam-1.0-501B-A23B` | Requested model |
-| `PSE_LOG_LEVEL` | `INFO` | Log level |
-| `PSE_BACKUP_BEFORE_MIGRATION` | `true` | Backup before migrating existing data |
-| `PSE_BACKUP_KEEP` | `5` | Retained backups (1–100) |
+![PSE main menu](docs/assets/main-menu.svg)
 
-Precedence: constructor values > `PSE_*` environment > `.env` > `pse.toml` >
-provider profile > defaults. Full details are in
-[`docs/CONFIGURATION.md`](docs/CONFIGURATION.md).
+*Main menu showing the seven terminal workspaces.*
 
-With `fake` everything is deterministic and offline: ideal for trying the
-application. With `reflection` or `openai_compatible`, every action that calls
-the model must be started explicitly by the user. The API key is resolved in
-this order: `PSE_AI_API_KEY` (environment/configuration) > system credential
-store (`pse provider set`) > none; it is never written to files or displayed.
-Project knowledge adds another barrier: previewed package, hash approval and a
-send journal.
+![PSE Project Knowledge screen](docs/assets/project-knowledge.svg)
+
+*Project Knowledge workspace with an example project.*
+
+## Using PSE from the terminal
+
+### CLI quick reference
 
 ```powershell
-pse provider set      # provider, base URL, model and key with hidden input
-pse provider show     # provider, host, model, key source and backend
-pse provider clear    # remove the key from the store (asks for confirmation; --yes)
+pse                                   # open the TUI
+pse --language es                     # run this invocation in Spanish
+pse --data-dir C:\path\data           # use an alternate local data directory
+pse doctor                            # read-only diagnostics
+pse doctor --verify-provider          # opt-in provider verification
+pse backup                            # full portable backup (database + artifacts)
+pse backup --db-only                  # database-only backup
+pse restore <backup.zip>              # restore after validation (asks confirmation)
+pse context                           # read-only Markdown context for current directory
+pse context --no-date --tree-only .   # deterministic tree-only context
 ```
 
-The first time a host other than Reflection is configured, the destination must
-be confirmed explicitly. Provider details, URL validation, accepted backends
-and key resolution are in [`docs/PROVIDERS.md`](docs/PROVIDERS.md).
+The CLI is available in English and Spanish; the active language can also be
+set with `PSE_LANGUAGE` or persisted with `pse language set es` and inspected
+with `pse language show`. Errors and confirmations use stable exit codes, short
+readable messages, and never print API keys or secret values.
 
-## The seven sections
+### Providers and secure credentials
 
-### 1. Prompt Engineering (Prompt Architect)
+PSE works offline by default with the deterministic `fake` provider. For real
+models, choose `reflection` or `openai_compatible`:
 
-Adaptive interview → versioned specification → generated prompt → linter → AI
-review → accepted/rejected proposals → atomic apply → export. Every finding
-keeps its source (deterministic or model) and every prompt section traces back
-to the specification.
+- **`openai_compatible`** talks to any OpenAI Chat Completions compatible
+  server over a validated base URL. It implements non-streaming Chat Completions
+  and an optional `GET /models` check for diagnostics; it does not follow
+  redirects, always verifies TLS, bounds timeouts and responses, and never reads
+  response bodies into error messages. It is an independent provider integration
+  and does not imply affiliation or endorsement by any vendor.
+- **`reflection`** is an optional adapter for the Reflection Beam API with its
+  own reasoning/error handling and verified defaults.
+- **`fake`** is deterministic, offline, and ideal for trying the workflow and
+  running the test suite.
 
-### 2. Skill Creation (Skill Architect)
-
-Skill interview → `SKILL.md` + resources → linter → review → proposals →
-versioning → export to the OpenCode directory layout. Exported scripts are inert:
-PSE never executes them.
-
-### 3. Skill Optimization
-
-Safe import of an existing skill as a **versioned copy** (file, byte, depth and
-symlink limits), deterministic + AI analysis, proposals with diff, atomic apply,
-comparison with the original and export. The original directory is not modified
-unless an explicit, confirmed export is requested.
-
-### 4. Skill Suite Management
-
-Composition of skills with version-pinned members, dependencies, contracts,
-interfaces and conventions. Joint validation, impact analysis, change sets with
-accepted proposals and all-or-nothing application with compensating rollback.
-Exports as OpenCode directories plus `pse-suite.json`.
-
-### 5. Project Knowledge
-
-Objectives, requirements, constraints, decisions, documentation, glossary and
-risks per project. Versioned Markdown entries, FTS5 search (or deterministic
-fallback), freshness, links and relations, document import, analysis, proposals
-and export.
-
-The context package is the **only** path to a provider: character/token budget,
-full preview, hash approval, `never_send` mode and an auditable record of every
-send. Secrets are masked in the UI, logs, index, packages and sent context.
-
-### 6. History & Versions
-
-Read-only browsing of artifacts, versions, verified content and diff against the
-previous version. Reverting happens from the corresponding workflow workspace
-and creates a new version; it never destroys history.
-
-### 7. Settings
-
-Configuration summary with the API key masked, data paths, log level, active
-language, provider and SQLite schema.
-
-## Main shortcuts
-
-| Key | Action |
-|---|---|
-| `↑` / `↓` | Navigate menus and lists |
-| `Enter` | Open the selection |
-| `N` / `P` | Next / previous page |
-| `Esc` | Back |
-| `Q` | Quit |
-
-Workspace-specific shortcuts appear in the bottom bar of the screen and are
-described in [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md).
-
-## Data, logs and backups
-
-```text
-<data_dir>/
-├── pse.sqlite3          # metadata, versions and indexed knowledge
-├── pse.sqlite3-wal      # SQLite WAL
-├── artifacts/           # canonical files and immutable history
-├── logs/pse.log         # rotated log (1 MB × 5)
-└── backups/             # consistent copies before migrating/restoring
-```
-
-Create a verified **full** backup (database + artifacts + manifest with hashes):
+Configure and inspect providers with:
 
 ```powershell
-pse backup
+pse provider set      # provider, base URL, model, and key with hidden input
+pse provider show     # provider, host, model, key source, and credential backend
+pse provider clear    # remove the stored key (asks for confirmation; --yes)
 ```
 
-The result is a single portable file `backups/pse-<date>-manual.zip` containing
-`database/pse.sqlite3`, the files referenced by the database under `artifacts/`
-and `manifest.json`. If the database and artifacts do not match at copy time (for
-example because of a concurrent write), the command retries in a bounded way and
-fails without producing a false backup.
+The API key is resolved from `PSE_AI_API_KEY` in the environment/configuration,
+then from the operating system credential store through `keyring` (`pse
+provider set`), then treated as absent. The key is never written to SQLite,
+profile files, logs, error messages, or reports. A new non-default destination
+host requires explicit confirmation and is stored only as an approved host in
+the non-secret `provider.json` profile.
 
-Explicit partial mode (database only, without artifacts):
+### Privacy and security
 
-```powershell
-pse backup --db-only
-```
-
-Restore (stop any PSE instance first; everything is validated before touching
-anything and a full safety backup of the current state is created):
-
-```powershell
-pse restore <path>\pse-...zip
-```
-
-Legacy `.sqlite3` (database-only) backups remain restorable; PSE warns on
-`stderr` that artifacts are not restored and recommends running `pse doctor`
-afterwards. A newer schema than the application is rejected without changing
-anything and an older schema is migrated with its pre-migration backup. Detailed
-procedure in [`docs/RELEASE.md`](docs/RELEASE.md).
-
-> **Backup privacy:** backups contain the database and the full content of
-> artifacts, including possible secrets embedded in imported skills. They are not
-> encrypted; store them with restrictive permissions (PSE creates 0700/0600 on
-> POSIX) and away from shared locations. Encryption is tracked as a pending item,
-> not implemented.
-
-## Diagnostics and repair
-
-```powershell
-pse doctor                      # read-only
-pse doctor --verify-provider    # three minimal provider requests (opt-in)
-pse doctor --repair             # asks for confirmation before reconciling
-```
-
-`doctor` reports application/Python/schema versions, paths, SQLite integrity,
-foreign keys, artifact integrity against their hashes, pending journals, FTS5,
-the configured provider and credential presence **without showing its value**,
-the latest backup (date, full or database-only and rotation position), any
-pending interrupted restore and data size. It does not create directories or
-modify the database in its default mode.
-
-## Project context to paste or save (`pse context`)
-
-`pse context` reads a project in **read-only** mode and produces deterministic
-Markdown context (tree, omitted files with reasons, masked secrets and text
-contents) to paste into a chat or save to a file:
-
-```powershell
-pse context                              # current directory, UTF-8 to stdout
-pse context "C:\path\project"            # relative or absolute path, with spaces
-pse context -o "C:\path\context.md"      # save; does not overwrite without --force
-pse context --force -o "C:\path\context.md" --max-files 40 --max-depth 5
-pse --language es context --no-date      # Spanish report
-```
-
-It excludes `.git`, `node_modules`, `.venv`, caches, logs and sensitive files
-(`.env*`, private keys, `*.pem`, `*.key`, `id_rsa*`, credentials) by default;
-there is no option to include secrets and secrets detected in text are masked
-with `***`. It does not follow symlinks or junctions, does not execute project
-code, does not use the network or AI provider and does not load provider/data
-`PSE_*` or `pse.toml` configuration (only `PSE_LANGUAGE` or persisted language
-for output language). Options, limits, `.gitignore`, exit codes and examples are in
-[`docs/CLI.md`](docs/CLI.md).
-
-## Privacy
-
-- Prompt, skill and knowledge content is treated as data and never executed.
-- With `fake` there is no network access.
-- The interview sends only the idea, specification, open questions/contradictions
-  and bounded history.
-- Generation sends the specification and template; review sends the
-  specification and the prompt.
-- Project Knowledge sends nothing without an approved package; `never_send`
-  blocks even already approved packages.
-- Secrets are detected and masked before leaving for a provider, and are never
-  written to logs or the index. `pse context` excludes sensitive files and masks
-  secrets in text with no option to include them.
-- Artifacts and the database are created with restrictive permissions on POSIX
-  systems (0700/0600); Windows inherits the user profile ACLs.
-
-## Troubleshooting
-
-| Symptom | Check |
-|---|---|
-| Application does not start | `pse doctor`; check `logs/pse.log` |
-| Database error | `pse doctor`; restore a backup with `pse restore <file>` if integrity fails |
-| Failed migration | The pre-migration backup is in `backups/`; `pse restore <file>` |
-| Provider failure | `pse doctor --verify-provider`; check key and model |
-| Missing resources after install | Reinstall from a verified wheel; `python scripts/smoke_installation.py --data-dir ...` |
-| TUI looks wrong | Use a terminal with color support and at least 100×30 |
-| `pse context` returns code 3, 4, 5, 6 or 7 | See [`docs/CLI.md`](docs/CLI.md#exit-codes-for-pse-context); check path, permissions and `--force` |
-| Unexpected language | `pse language show`; check `--language`, `PSE_LANGUAGE` and persisted language |
-
-## Development and quality
-
-```powershell
-uv run pytest -q -n auto
-uv run pytest --cov=pse --cov-report=term-missing
-uv run ruff check .
-uv run ruff format --check .
-uv run mypy src
-uv lock --check
-uv build
-```
-
-The suite uses no network or credentials. TUI tests use the Textual headless
-pilot (tested range `textual>=8.2.8,<9.0`). The local matrix covers Python
-3.11–3.14; CI runs the same quality gates, dependency audit (`pip-audit`), build
-and clean installation of the wheel and sdist across Python 3.11–3.14.
+- **Data, never commands:** prompts, skills, imported documents, and knowledge
+  are inert data. PSE never executes imported content, uses `eval`/`exec` on it,
+  or launches subprocesses from it.
+- **Local-first:** default state, artifacts, logs, and backups stay in your local
+  data directory. The `fake` provider makes no network calls.
+- **Explicit model actions:** interview, generation, review, analysis, and
+  knowledge sending happen only when you initiate them.
+- **Approved knowledge context:** Project Knowledge reaches a provider only via
+  a previewed context package with budget limits, hash approval, a `never_send`
+  policy, and an auditable send record. Secrets are masked before leaving the
+  machine and there is no option to include detected secrets.
+- **Safe `pse context`:** read-only, no project code execution, no network or AI
+  provider, no following symlinks/junctions, sensitive files excluded, secrets
+  masked, and no writes except the explicit `--output` path.
+- **Credentials and backups:** API keys live in the environment or secure system
+  credential store, never in profiles or artifacts. Backups are complete local
+  archives and are not encrypted; store them with restrictive permissions.
 
 ## Documentation
 
-- [`docs/USAGE_GUIDE.md`](docs/USAGE_GUIDE.md): practical daily usage guide (global install, CMD/PowerShell, real examples and `pse context`).
-- [`docs/PROVIDERS.md`](docs/PROVIDERS.md): providers, `openai_compatible`, URL validation, `pse provider` commands and credential store.
-- [`docs/CLI.md`](docs/CLI.md): CLI reference, options, exit codes and `pse context`.
-- [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md): detailed walkthrough of the workflows.
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): layers, startup and persistence.
-- [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md): options and secrets.
-- [`docs/PROJECT_KNOWLEDGE.md`](docs/PROJECT_KNOWLEDGE.md): knowledge and context.
-- [`docs/SKILL_SUITE.md`](docs/SKILL_SUITE.md): suites and coordinated changes.
-- [`docs/REFLECTION_BEAM.md`](docs/REFLECTION_BEAM.md): provider and verification.
-- [`docs/DECISIONS.md`](docs/DECISIONS.md): architecture decision records (internal).
-- [`docs/PENDING.md`](docs/PENDING.md): explicit pending items (internal).
-- [`docs/QUALITY_GATES.md`](docs/QUALITY_GATES.md): quality gates and matrix (internal).
-- [`docs/RELEASE.md`](docs/RELEASE.md): release process and checklist (internal).
-- [`docs/CHANGELOG.md`](docs/CHANGELOG.md): changes by version.
-- Spanish documentation: [`README.es.md`](README.es.md) and [`docs/es/`](docs/es/).
+- [`docs/USAGE_GUIDE.md`](docs/USAGE_GUIDE.md): practical installation and daily
+  usage guide with command examples and troubleshooting.
+- [`docs/CLI.md`](docs/CLI.md): CLI reference, options, environment variables,
+  actual `--help` output, and exit codes.
+- [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md): settings precedence,
+  `PSE_*` variables, `.env`, `pse.toml`, and secrets.
+- [`docs/PROVIDERS.md`](docs/PROVIDERS.md): provider setup, URL validation,
+  `pse provider` commands, credential store backends, and verification.
+- [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md): detailed walkthrough of all seven
+  workspaces.
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): layers, startup, persistence,
+  and safety boundaries.
+- [`docs/PROJECT_KNOWLEDGE.md`](docs/PROJECT_KNOWLEDGE.md) and
+  [`docs/SKILL_SUITE.md`](docs/SKILL_SUITE.md): knowledge context and
+  coordinated skill suites.
+- [`docs/CHANGELOG.md`](docs/CHANGELOG.md) and
+  [`docs/RELEASE_NOTES_0.11.0.md`](docs/RELEASE_NOTES_0.11.0.md): version
+  history and 0.11.0 highlights.
+- Spanish documentation: [`README.es.md`](README.es.md) and
+  [`docs/es/`](docs/es/).
 
-## Security principles
+## Contributing
 
-- Imported content = inert data; never `eval`, `exec`, subprocess or unsafe
-  deserialization.
-- `pse context` is read-only, uses no network or provider, does not follow links
-  and never writes to the project except with `--output`.
-- The original skill is not modified; exporting back to the origin requires
-  confirmation.
-- Secrets are read from the environment, the system secure store or an ignored
-  local `.env`; they are masked in UI, logs and errors and never written to
-  SQLite or profile files.
-- The generic provider always validates the base URL, verifies TLS, does not
-  follow redirects and bounds timeout and response size.
-- Artifacts are readable files; SQLite stores metadata and hashes.
-- Paths are resolved inside `artifacts_dir`, rejecting traversal, absolute paths,
-  reserved names and escaping symlinks.
-- User changes are never overwritten without confirmation.
+Contributions are welcome. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) for the
+development environment, `uv` workflow, tests, style, documentation sync, and
+pull request expectations. All participants must follow
+[`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md). Please report security issues
+privately as described in [`SECURITY.md`](SECURITY.md), never in a public issue.
+
+## License
+
+PSE is distributed under the **MIT License**. Copyright (c) 2026 **Antonio Juan
+González-Conde Abril**. See [`LICENSE`](LICENSE) for the full license text; the
+license ships inside the wheel metadata and source distributions.

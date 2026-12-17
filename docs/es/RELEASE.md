@@ -8,7 +8,7 @@
 Este documento describe cómo construir, verificar e instalar PSE sin publicar
 nada. El repositorio remoto privado en Gitea está configurado localmente como
 `origin` y no tiene URL pública versionada; el remoto anterior se conserva
-localmente como `github-archive`, sin push nuevo y con su CI bloqueada por límite
+localmente como `archived-remote`, sin push nuevo y con su CI bloqueada por límite
 de gasto. Los tags anotados `v0.8.1` (`2554dc7`), `v0.8.2` (`5ceed7e`),
 `v0.9.0` (`97858f9`) y `v0.10.0` existen en el historial no reescrito; cada
 release se etiqueta tras la CI de Gitea en verde.
@@ -128,7 +128,7 @@ Para desinstalar: `uv tool uninstall prompt-skill-engineer`.
 lista de empaquetado. El workflow incluye:
 
 - runner real `ubuntu-latest` (etiquetas descubiertas en Gitea: `ubuntu-latest`
-  y `operia-trusted`, pertenecientes al único runner online) y matriz Python
+  y `trusted-runner`, pertenecientes al único runner online) y matriz Python
   3.11-3.14; cobertura ≥95 % en Python 3.14;
 - job `audit` con `pip-audit==2.10.1` sobre el entorno bloqueado;
 - build de sdist/wheel, inspección de recursos y artefacto descargable;
@@ -164,15 +164,15 @@ runner debe tener acceso a esa descarga. El workflow se valida localmente con
 devolvió 0 en el repositorio y la cuenta no tiene organizaciones accesibles); en
 el equipo local no se encontraron servicios, procesos ni directorios típicos de
 runner; en Gitea hay 0 runners de repositorio, 0 de organización y 1 de
-instancia (`operiasystems-runner`, online, etiquetas `ubuntu-latest` y
-`operia-trusted`). No había runner autoalojado que migrar y no se instaló ningún
+instancia (`instance-runner`, online, etiquetas `ubuntu-latest` y
+`trusted-runner`). No había runner autoalojado que migrar y no se instaló ningún
 runner nuevo.
 
 **Limitaciones por sistema operativo:** solo existe runner Linux de instancia en
 Gitea. Windows y macOS no están en la matriz; Windows se prueba localmente y
 macOS no queda verificado en esta CI. La CI histórica del remoto anterior quedó
 bloqueada por límite de gasto y su remoto se conserva localmente como
-`github-archive`, sin uso actual.
+`archived-remote`, sin uso actual.
 
 ## 6. Respaldo y restauración
 
@@ -225,8 +225,8 @@ bloqueada por límite de gasto y su remoto se conserva localmente como
 - [x] `uv tool install` y `uv tool update-shell` documentados y sintaxis verificada; instalación aislada con `uv tool install` comprobada en entorno temporal.
 - [x] Acciones de CI fijadas por SHA y workflow Gitea validado localmente con `actionlint` y test de regresión.
 - [x] CI migrada a `.gitea/workflows/ci.yml`; workflow duplicado anterior eliminado y retirado del sdist.
-- [x] Remoto Gitea privado configurado localmente como `origin`; remoto anterior conservado como `github-archive` sin push nuevo.
-- [x] Inventario de runners verificado: 0 runners autoalojados en GitHub; 1 runner de instancia en Gitea (`ubuntu-latest`/`operia-trusted`); sin migración ni instalación (`INSTALAR_RUNNER_WINDOWS=no`); referencias obsoletas retiradas de docs y tests.
+- [x] Remoto Gitea privado configurado localmente como `origin`; remoto anterior conservado como `archived-remote` sin push nuevo.
+- [x] Inventario de runners verificado: 0 runners autoalojados en GitHub; 1 runner de instancia en Gitea (`ubuntu-latest`/`trusted-runner`); sin migración ni instalación (`INSTALAR_RUNNER_WINDOWS=no`); referencias obsoletas retiradas de docs y tests.
 - [x] Versión 0.10.0 en la única fuente y `uv.lock` verificado; notas de versión en `docs/RELEASE_NOTES_0.10.0.md`; notas históricas de 0.9.0 y 0.8.2 conservadas.
 - [x] `[project.urls]` retirado y README con enlaces relativos; sin URL interna ni URL pública en archivos versionados.
 - [x] Job de auditoría `pip-audit` y smoke de wheel/sdist configurados en el workflow Gitea.

@@ -3,8 +3,8 @@
 [English](../RELEASE_NOTES_0.8.2.md) | **Español**
 
 
-**Estado:** la versión 0.8.2 **no está publicada** en PyPI. Este documento
-resume únicamente comportamiento documentado y verificado en el repositorio.
+**Estado:** notas históricas de la versión 0.8.2. Este documento resume
+únicamente comportamiento documentado y verificado en el repositorio.
 
 ## Qué es PSE
 
@@ -137,9 +137,8 @@ código de terceros.
 - **Plataformas:** la CI se ejecuta en Ubuntu Linux; Windows se probó localmente
   y macOS no queda verificado en la CI. No hay pruebas de terminal
   físico/terminfo real más allá del pilot headless.
-- **Estado de publicación:** 0.8.2 no está publicada en PyPI.
-- **Metadatos:** `project.urls` se deja vacío hasta disponer de una URL pública
-  accesible; el README usa enlaces relativos para renderizar dentro del
+- **Metadatos:** los metadatos actuales del repositorio están declarados en
+  `pyproject.toml`; el README usa enlaces relativos para renderizar dentro del
   repositorio.
 - **Otras limitaciones documentadas:** las migraciones no llevan checksum de
   contenido; el bloqueo de escritura es por proceso; no hay firma de binarios ni

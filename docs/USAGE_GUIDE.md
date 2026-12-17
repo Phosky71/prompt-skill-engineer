@@ -25,9 +25,9 @@ execution examples (paths, dates, and sizes will vary on your machine).
 - Windows 10/11 with CMD or PowerShell.
 - `uv` installed and available on the `PATH` (the version used to prepare this
   guide was `uv 0.13.14`). Node.js is not needed to use PSE.
-- The PSE wheel or sdist built locally. PSE is not yet published on PyPI or
-  GitHub Releases; installation is done from the artifact generated in the
-  repository.
+- The PSE wheel or sdist built locally, or a checkout of the repository for
+  `uv tool install`; installation is done from the repository or from the
+  generated artifact.
 
 ### 1.2. Build the wheel and install it with `uv tool install`
 
@@ -1266,13 +1266,13 @@ as they appear on the console. In CMD, get the code with
   `--output` writes UTF-8 with LF; an old console may need `chcp 65001` or saving
   to a file. On Windows, permission behavior inherits profile ACLs; no code from
   the read project is executed.
-- **Installation and distribution:** PSE is not published on PyPI or GitHub
-  Releases; the wheel/sdist and the installation with `uv tool install` are local.
-  `uv tool update-shell` affects `PATH` for new terminals; if you do not want to
-  modify your persistent configuration, add the directory from `uv tool dir
-  --bin` only to the session or run `pse.exe` with its full path. `python -m
-  pse` depends on the active Python and is not an alternative if that interpreter
-  does not have PSE installed.
+- **Installation and distribution:** PSE is installed from the repository with
+  `uv tool install`, or from a locally built wheel/sdist. `uv tool update-shell`
+  affects `PATH` for new terminals; if you do not want to modify your persistent
+  configuration, add the directory from `uv tool dir --bin` only to the session
+  or run `pse.exe` with its full path. `python -m pse` depends on the active
+  Python and is not an alternative if that interpreter does not have PSE
+  installed.
 - **TUI:** it is interactive and intended for a terminal with color and a
   comfortable size (100×30 recommended); specific shortcuts are on the screen and
   in [`docs/USER_GUIDE.md`](USER_GUIDE.md).

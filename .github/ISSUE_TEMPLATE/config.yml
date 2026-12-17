@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: mailto:contacto@operiasystems.com
+    about: Report security issues privately by email. Do not open a public issue.
+  - name: Usage documentation
+    url: https://github.com/Phosky71/prompt-skill-engineer/tree/main/docs
+    about: Read the usage, CLI, configuration, and provider documentation first.

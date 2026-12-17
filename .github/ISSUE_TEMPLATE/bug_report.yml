@@ -1,0 +1,71 @@
+name: Bug report
+description: Report a reproducible problem with Prompt & Skill Engineer (PSE).
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Do not include API keys, tokens, private keys, or sensitive project data. Redact local paths and personal information from logs.
+  - type: input
+    id: version
+    attributes:
+      label: PSE version
+      description: Output of `pse --version`.
+      placeholder: "pse 0.11.0"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system and Python version
+      placeholder: "Windows 11, Python 3.12.16"
+    validations:
+      required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: Interface language
+      options:
+        - en
+        - es
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Provide the smallest reliable sequence of actions.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include the error message or exit code. Do not paste secrets or unredacted logs.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: Optionally include redacted output from `pse doctor` or relevant log lines.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and did not find this problem.
+          required: true
+        - label: I removed tokens, keys, secrets, and sensitive personal data from this report.
+          required: true
+        - label: This report is not about a security vulnerability (see SECURITY.md).
+          required: true

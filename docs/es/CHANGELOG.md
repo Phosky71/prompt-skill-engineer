@@ -96,7 +96,7 @@ Todos los cambios relevantes del proyecto se documentan aquí. El formato sigue 
 
 - `resolve_inside_root` extraído en `pse/application/paths.py` y reutilizado por `ArtifactPathResolver` y por el escáner de `pse context`.
 - `redact_knowledge` enmascara ahora el bloque completo `-----BEGIN ... PRIVATE KEY----- ... -----END ... PRIVATE KEY-----` además de los patrones existentes.
-- Inventario de runners (solo lectura, 2026-12-15): GitHub devuelve 0 runners autoalojados para el repositorio y la cuenta no tiene organizaciones accesibles; Gitea tiene 0 runners de repositorio, 0 de organización y 1 de instancia (`operiasystems-runner`, online, etiquetas `ubuntu-latest` y `operia-trusted`); en el equipo local no se encontraron servicios, procesos ni directorios típicos de runner. Sin migración ni instalación (`INSTALAR_RUNNER_WINDOWS=no`).
+- Inventario de runners (solo lectura, 2026-12-15): GitHub devuelve 0 runners autoalojados para el repositorio y la cuenta no tiene organizaciones accesibles; Gitea tiene 0 runners de repositorio, 0 de organización y 1 de instancia (`instance-runner`, online, etiquetas `ubuntu-latest` y `trusted-runner`); en el equipo local no se encontraron servicios, procesos ni directorios típicos de runner. Sin migración ni instalación (`INSTALAR_RUNNER_WINDOWS=no`).
 - Limpieza documental y de tests: retiradas referencias obsoletas a etiquetas de runner y configuraciones del remoto anterior; historial y CHANGELOG conservan el registro histórico.
 - Run `150` del tag histórico `v0.8.1` (workflow anterior) sigue en cola: la API de Gitea 1.27.3 no expone cancelación y `DELETE` rechaza runs no terminados; queda documentado como pendiente de actualización o intervención externa.
 
@@ -119,9 +119,9 @@ Todos los cambios relevantes del proyecto se documentan aquí. El formato sigue 
 - Instalación limpia del wheel y del sdist en la matriz, con versión, smoke headless y `pse doctor`.
 - `tests/test_ci_workflow.py` para impedir referencias mutables, runners no autorizados, permisos de escritura o credenciales persistidas; el sdist incluye `.gitea/workflows/ci.yml`.
 - Migración de la CI a Gitea Actions en `.gitea/workflows/ci.yml` (Gitea 1.27.3); eliminado el workflow duplicado de `.github/workflows` y retirado `.github` del sdist.
-- Runner real de Gitea `ubuntu-latest` (único runner online, con etiquetas `ubuntu-latest` y `operia-trusted`); matriz de CI reducida a Linux × Python 3.11-3.14. Windows y macOS quedan sin verificar en la nueva CI: Windows solo se prueba localmente y macOS no tiene runner disponible.
+- Runner real de Gitea `ubuntu-latest` (único runner online, con etiquetas `ubuntu-latest` y `trusted-runner`); matriz de CI reducida a Linux × Python 3.11-3.14. Windows y macOS quedan sin verificar en la nueva CI: Windows solo se prueba localmente y macOS no tiene runner disponible.
 - Workflow Gitea adaptado: `concurrency` eliminado, caché de `setup-uv` desactivada (`enable-cache: false`), `timeout-minutes` y `permissions` compatibles conservados, shells/rutas Linux únicas y job `reflection` opt-in por `workflow_dispatch`.
-- Remoto GitHub conservado localmente como `github-archive` sin push tras el bloqueo de su CI por límite de gasto; nuevo `origin` apunta al Gitea privado sin URL pública versionada. `[project.urls]` retirado y README con enlaces relativos hasta disponer de URL pública accesible.
+- Remoto GitHub conservado localmente como `archived-remote` sin push tras el bloqueo de su CI por límite de gasto; nuevo `origin` apunta al Gitea privado sin URL pública versionada. `[project.urls]` retirado y README con enlaces relativos hasta disponer de URL pública accesible.
 - Versión 0.8.2 en `src/pse/__init__.py` y `uv.lock`; notas de versión renombradas a `docs/RELEASE_NOTES_0.8.2.md`.
 - ADR-047 y ADR-048; actualización de `docs/RELEASE.md`, `QUALITY_GATES.md`, `PENDING.md`, `ROADMAP.md`, `project-state.md` y `CONFIGURATION.md`.
 
@@ -137,7 +137,7 @@ Todos los cambios relevantes del proyecto se documentan aquí. El formato sigue 
 - URL pública del proyecto: no configurada; `project.urls` permanece vacío y el README usa enlaces relativos hasta que exista una URL accesible.
 - Visibilidad pública: el repositorio remoto en Gitea sigue privado; no se ha cambiado.
 - Verificación real de Reflection Beam: `PSE_AI_API_KEY` y `REFLECTION_API_KEY` ausentes.
-- Correo de autoría en el historial: los commits usan `ceo@operiasystems.com`; no se reescribió el historial y la decisión queda pendiente antes de un eventual cambio a visibilidad pública.
+- Correo de autoría en el historial: los commits usan `historical-authoring-address`; no se reescribió el historial y la decisión queda pendiente antes de un eventual cambio a visibilidad pública.
 - Runners Windows/macOS en Gitea: no disponibles; solo existe el runner Linux `ubuntu-latest`.
 
 ## [0.8.1] - 2026-12-15
