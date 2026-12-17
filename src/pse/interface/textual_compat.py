@@ -15,6 +15,8 @@ from collections.abc import Callable
 
 from textual.app import App
 
+from pse.domain.i18n import t
+
 PRIVATE_HOOK_NAME = "_handle_exception"
 EXPECTED_ERROR_PARAMETER = "error"
 
@@ -66,7 +68,7 @@ class TextualErrorBoundary:
                 logger.exception("PSE error boundary failed while handling an error")
                 panic = getattr(app, "panic", None)
                 if callable(panic):
-                    panic("PSE no pudo mostrar la pantalla de error. Consulta el registro de PSE.")
+                    panic(t("interface.textual_compat.TextualErrorBoundary.install.handle.001"))
                 else:
                     raise
 

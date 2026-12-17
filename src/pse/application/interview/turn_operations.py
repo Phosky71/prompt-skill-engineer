@@ -22,6 +22,7 @@ from pse.domain.errors import (
     InterviewValidationError,
     PSEError,
 )
+from pse.domain.i18n import t
 from pse.domain.interview import (
     Contradiction,
     InterviewQuestion,
@@ -61,13 +62,30 @@ class InterviewTurnOperations(InterviewServiceBase):
         clean_title = title.strip()
         clean_idea = idea.strip()
         if not clean_title:
-            raise InterviewValidationError("El título de la sesión no puede estar vacío")
+            raise InterviewValidationError(
+                t(
+                    "application.interview.turn_operations.InterviewTurnOperations.start_interview.001"
+                )
+            )
         if not clean_idea:
-            raise InterviewValidationError("La idea inicial no puede estar vacía")
-        self._require_length(clean_idea, "idea inicial")
+            raise InterviewValidationError(
+                t(
+                    "application.interview.turn_operations.InterviewTurnOperations.start_interview.002"
+                )
+            )
+        self._require_length(
+            clean_idea,
+            t(
+                "extra4.application.interview.turn_operations.InterviewTurnOperations.start_interview.001"
+            ),
+        )
         project = await self._projects.get(project_id)
         if project is None:
-            raise InterviewValidationError("El proyecto de la entrevista no existe")
+            raise InterviewValidationError(
+                t(
+                    "application.interview.turn_operations.InterviewTurnOperations.start_interview.003"
+                )
+            )
         now = utc_now()
         session = Session(
             project_id=project_id,
@@ -96,12 +114,17 @@ class InterviewTurnOperations(InterviewServiceBase):
         )
         initial_item = SpecificationItem(
             dimension=initial_dimension,
-            statement=f"Idea inicial: {clean_idea}",
+            statement=t(
+                "extra5.application.interview.turn_operations.InterviewTurnOperations.start_interview.001",
+                p1=clean_idea,
+            ),
             status=SpecificationStatus.CONFIRMED,
             provenance=Provenance.INITIAL_IDEA,
             confidence=1.0,
             source_turn_id=user_turn.id,
-            rationale="Idea inicial proporcionada explícitamente por el usuario.",
+            rationale=t(
+                "application.interview.turn_operations.InterviewTurnOperations.start_interview.004"
+            ),
             created_at=now,
             updated_at=now,
         )
@@ -121,7 +144,9 @@ class InterviewTurnOperations(InterviewServiceBase):
     async def submit_answer(self, session_id: UUID, text: str) -> InterviewTurnResult:
         clean = text.strip()
         if not clean:
-            raise InterviewValidationError("La respuesta no puede estar vacía")
+            raise InterviewValidationError(
+                t("application.interview.turn_operations.InterviewTurnOperations.submit_answer.001")
+            )
         self._require_length(clean, "respuesta")
         session, interview, _ = await self._load_open(session_id)
         self._require_model()
@@ -168,14 +193,20 @@ class InterviewTurnOperations(InterviewServiceBase):
         session, interview, _ = await self._load_open(session_id)
         last = await self._interviews.turns.last_for_session(session_id)
         if last is None:
-            raise InterviewStateError("La sesión no tiene turnos para reintentar")
+            raise InterviewStateError(
+                t("application.interview.turn_operations.InterviewTurnOperations.retry_last.001")
+            )
         user_turn: InterviewTurn | None = None
         if last.status is TurnStatus.FAILED and last.related_user_turn_id is not None:
             user_turn = await self._interviews.turns.get(last.related_user_turn_id)
         elif last.role is TurnRole.USER and last.status is TurnStatus.COMPLETED:
             user_turn = last
         if user_turn is None:
-            raise InterviewStateError("No hay un turno de usuario pendiente de reintento")
+            raise InterviewStateError(
+                t(
+                    "extra.application.interview.turn_operations.InterviewTurnOperations.retry_last.001"
+                )
+            )
         return await self._run_model_for_user_turn(
             session=session, interview=interview, user_turn=user_turn
         )
@@ -218,8 +249,9 @@ class InterviewTurnOperations(InterviewServiceBase):
             wrapped = InterviewModelError(
                 f"Interview model failed: {type(error).__name__}",
                 user_message=(
-                    "El proveedor no devolvió una respuesta válida para la entrevista. "
-                    "El turno del usuario se ha conservado para reintentar."
+                    t(
+                        "application.interview.turn_operations.InterviewTurnOperations._run_model_for_user_turn.001"
+                    )
                 ),
             )
             await self._persist_error_turn(interview=interview, user_turn=user_turn, error=wrapped)
@@ -231,7 +263,10 @@ class InterviewTurnOperations(InterviewServiceBase):
             sequence=interview.last_turn_sequence + 1,
             role=TurnRole.ASSISTANT,
             action=TurnAction.ANALYSIS,
-            content=plan.analysis or "Análisis aplicado a la especificación.",
+            content=plan.analysis
+            or t(
+                "application.interview.turn_operations.InterviewTurnOperations._run_model_for_user_turn.002"
+            ),
             changes=plan.changes,
             provider=response.provider,
             model=response.model,
@@ -332,7 +367,8 @@ class InterviewTurnOperations(InterviewServiceBase):
         raise InterviewModelError(
             f"Interview model output failed validation: {last_error[:500]}",
             user_message=(
-                "El proveedor devolvió una propuesta no válida para la entrevista. "
-                "El turno del usuario se ha conservado para reintentar."
+                t(
+                    "application.interview.turn_operations.InterviewTurnOperations._call_model_with_repairs.001"
+                )
             ),
         )

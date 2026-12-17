@@ -10,14 +10,15 @@ from rich.text import Text
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Vertical, VerticalScroll
-from textual.screen import Screen
 from textual.widgets import Footer, Header, Label, ListItem, ListView, Static
 
 from pse.application.pagination import Page
 from pse.bootstrap import ApplicationContext
 from pse.domain.errors import PSEError
+from pse.domain.i18n import t
 from pse.domain.models import Artifact, ArtifactVersion
 from pse.domain.redaction import redact_text
+from pse.interface.localized import LocalizedScreen as Screen
 
 logger = logging.getLogger(__name__)
 
@@ -27,11 +28,18 @@ ItemT = TypeVar("ItemT")
 
 def _status_label(page: Page[ItemT], noun: str) -> str:
     if page.total == 0:
-        return f"No hay {noun}."
+        return t("extra3.interface.screens.history._status_label.001", p1=noun)
     first = page.offset + 1
     last = page.offset + len(page.items)
-    suffix = " · N siguiente" if page.has_more else ""
-    return f"{first}-{last} de {page.total} {noun}{suffix}"
+    suffix = t("extra4.interface.screens.history._status_label.001") if page.has_more else ""
+    return t(
+        "screen.history.range",
+        p1=first,
+        p2=last,
+        p3=page.total,
+        p4=noun,
+        p5=suffix,
+    )
 
 
 def _report_error(screen: Screen[None], context: ApplicationContext, error: Exception) -> None:
@@ -48,7 +56,7 @@ def _report_error(screen: Screen[None], context: ApplicationContext, error: Exce
     user_message = (
         error.user_message
         if isinstance(error, PSEError)
-        else ("Ha ocurrido un error inesperado. Revisa el registro de PSE.")
+        else (t("extra.interface.screens.history._report_error.001"))
     )
     screen.app.push_screen(ErrorScreen(user_message, context.log_path, allow_back=True))
 
@@ -57,8 +65,8 @@ class HistoryScreen(Screen[None]):
     """Paginated artifact list; read-only and keyboard navigable."""
 
     BINDINGS = [
-        Binding("n", "next_page", "Siguiente", show=False),
-        Binding("p", "previous_page", "Anterior", show=False),
+        Binding("n", "next_page", "binding.next", show=False),
+        Binding("p", "previous_page", "binding.previous", show=False),
     ]
 
     def __init__(self, context: ApplicationContext) -> None:
@@ -72,10 +80,14 @@ class HistoryScreen(Screen[None]):
         yield Header()
         with Vertical(id="history-panel"):
             yield Static("History & Versions", id="history-title", markup=False)
-            yield Static("Cargando artefactos…", id="history-status", markup=False)
+            yield Static(
+                t("extra4.interface.screens.history.HistoryScreen.compose.001"),
+                id="history-status",
+                markup=False,
+            )
             yield ListView(id="history-list")
             yield Static(
-                "↑/↓ Navegar · Enter Versiones · N/P Página · Esc Volver · Q Salir",
+                t("interface.screens.history.HistoryScreen.compose.001"),
                 id="key-hints",
                 markup=False,
             )
@@ -139,9 +151,9 @@ class ArtifactVersionsScreen(Screen[None]):
     """List the immutable versions of one artifact."""
 
     BINDINGS = [
-        Binding("n", "next_page", "Siguiente", show=False),
-        Binding("p", "previous_page", "Anterior", show=False),
-        Binding("d", "show_diff", "Diff", show=False),
+        Binding("n", "next_page", "binding.next", show=False),
+        Binding("p", "previous_page", "binding.previous", show=False),
+        Binding("d", "show_diff", "binding.diff", show=False),
     ]
 
     def __init__(self, context: ApplicationContext, artifact: Artifact) -> None:
@@ -156,15 +168,21 @@ class ArtifactVersionsScreen(Screen[None]):
         yield Header()
         with Vertical(id="history-panel"):
             yield Static(
-                f"Versiones · {self._artifact.title}",
+                t(
+                    "extra5.interface.screens.history.ArtifactVersionsScreen.compose.001",
+                    p1=self._artifact.title,
+                ),
                 id="history-title",
                 markup=False,
             )
-            yield Static("Cargando versiones…", id="history-status", markup=False)
+            yield Static(
+                t("extra4.interface.screens.history.ArtifactVersionsScreen.compose.001"),
+                id="history-status",
+                markup=False,
+            )
             yield ListView(id="version-list")
             yield Static(
-                "↑/↓ Navegar · Enter Contenido · D Diff con anterior · "
-                "N/P Página · Esc Volver · Q Salir",
+                t("interface.screens.history.ArtifactVersionsScreen.compose.001"),
                 id="key-hints",
                 markup=False,
             )
@@ -190,12 +208,14 @@ class ArtifactVersionsScreen(Screen[None]):
         self._page = page
         list_view = self.query_one("#version-list", ListView)
         await list_view.clear()
+        unknown_author = t("extra3.interface.screens.history.ArtifactVersionsScreen._load_page.001")
         for index, version in enumerate(page.items):
+            author = version.author or unknown_author
             await list_view.append(
                 ListItem(
                     Label(
                         f"v{version.version_number} · {version.size_bytes} bytes · "
-                        f"{version.author or 'sin autor'} · {version.origin.value}",
+                        f"{author} · {version.origin.value}",
                         markup=False,
                     ),
                     id=f"version-{index}",
@@ -225,7 +245,7 @@ class ArtifactVersionsScreen(Screen[None]):
         index = list_view.index
         if index is None or index < 1 or index >= len(self._page.items):
             self.query_one("#history-status", Static).update(
-                "Selecciona una versión posterior a la primera para ver el diff."
+                t("interface.screens.history.ArtifactVersionsScreen.action_show_diff.001")
             )
             return
         current = self._page.items[index]
@@ -268,10 +288,14 @@ class VersionContentScreen(Screen[None]):
                 id="history-title",
                 markup=False,
             )
-            yield Static("Cargando contenido…", id="history-status", markup=False)
+            yield Static(
+                t("extra4.interface.screens.history.VersionContentScreen.compose.001"),
+                id="history-status",
+                markup=False,
+            )
             with VerticalScroll(id="version-scroll"):
                 yield Static("", id="version-body", markup=False)
-            yield Static("Esc Volver · Q Salir", id="key-hints", markup=False)
+            yield Static(t("hint.esc_back_quit"), id="key-hints", markup=False)
         yield Footer()
 
     async def on_mount(self) -> None:
@@ -284,17 +308,47 @@ class VersionContentScreen(Screen[None]):
             return
         version = stored.version
         metadata = Text()
-        metadata.append(f"Versión: {version.version_number}\n", style="bold")
-        metadata.append(f"Tamaño: {version.size_bytes} bytes\n")
-        metadata.append(f"Autor: {version.author or 'sin autor'}\n")
-        metadata.append(f"Origen: {version.origin.value}\n")
-        metadata.append(f"Motivo: {version.note or '(sin motivo)'}\n")
+        metadata.append(
+            t(
+                "interface.screens.history.VersionContentScreen.on_mount.001",
+                p1=version.version_number,
+            ),
+            style="bold",
+        )
+        metadata.append(
+            t("interface.screens.history.VersionContentScreen.on_mount.002", p1=version.size_bytes)
+        )
+        metadata.append(
+            t(
+                "extra5.interface.screens.history.VersionContentScreen.on_mount.001",
+                p1=version.author
+                or t("extra3.interface.screens.history.VersionContentScreen.on_mount.001"),
+            )
+        )
+        metadata.append(
+            t(
+                "extra5.interface.screens.history.VersionContentScreen.on_mount.002",
+                p1=version.origin.value,
+            )
+        )
+        metadata.append(
+            t(
+                "extra5.interface.screens.history.VersionContentScreen.on_mount.003",
+                p1=version.note
+                or t("extra3.interface.screens.history.VersionContentScreen.on_mount.002"),
+            )
+        )
         metadata.append(f"Hash: {version.content_hash}\n")
-        metadata.append(f"Archivo: {version.relative_path}\n\n")
+        metadata.append(
+            t(
+                "extra5.interface.screens.history.VersionContentScreen.on_mount.004",
+                p1=version.relative_path,
+            )
+        )
         metadata.append(redact_text(stored.content))
         self.query_one("#version-body", Static).update(metadata)
         self.query_one("#history-status", Static).update(
-            "Contenido verificado contra el hash almacenado."
+            t("extra3.interface.screens.history.VersionContentScreen.on_mount.003")
         )
         self.ready.set()
 
@@ -324,10 +378,14 @@ class VersionDiffScreen(Screen[None]):
                 id="history-title",
                 markup=False,
             )
-            yield Static("Calculando diff…", id="history-status", markup=False)
+            yield Static(
+                t("extra4.interface.screens.history.VersionDiffScreen.compose.001"),
+                id="history-status",
+                markup=False,
+            )
             with VerticalScroll(id="version-scroll"):
                 yield Static("", id="diff-body", markup=False)
-            yield Static("Esc Volver · Q Salir", id="key-hints", markup=False)
+            yield Static(t("hint.esc_back_quit"), id="key-hints", markup=False)
         yield Footer()
 
     async def on_mount(self) -> None:
@@ -338,9 +396,13 @@ class VersionDiffScreen(Screen[None]):
         except Exception as error:
             _report_error(self, self._app_context, error)
             return
-        body = redact_text(diff) if diff else "(sin diferencias)"
+        body = (
+            redact_text(diff)
+            if diff
+            else t("extra3.interface.screens.history.VersionDiffScreen.on_mount.001")
+        )
         self.query_one("#diff-body", Static).update(body)
         self.query_one("#history-status", Static).update(
-            "Diff de solo lectura entre dos versiones verificadas."
+            t("extra3.interface.screens.history.VersionDiffScreen.on_mount.002")
         )
         self.ready.set()

@@ -1,187 +1,190 @@
-# Proveedores de IA y almacén de credenciales
+# AI Providers and Credential Store
 
-PSE selecciona el proveedor con `PSE_AI_PROVIDER`. Hay tres proveedores
-registrados:
+**English** | [Español](es/PROVIDERS.md)
 
-| Proveedor | Uso | Red | Clave |
+
+PSE selects the provider with `PSE_AI_PROVIDER`. There are three registered
+providers:
+
+| Provider | Use | Network | Key |
 |---|---|---|---|
-| `fake` | Pruebas y uso local determinista (por defecto) | Ninguna | No usa clave |
-| `reflection` | Reflection Beam (`https://api.reflection.ai/openai/v1`) | Solo cuando una acción del usuario lo requiere | `PSE_AI_API_KEY` o almacén seguro |
-| `openai_compatible` | Cualquier servicio compatible con OpenAI Chat Completions | Solo cuando una acción del usuario lo requiere | `PSE_AI_API_KEY` o almacén seguro |
+| `fake` | Tests and deterministic local use (default) | None | No key used |
+| `reflection` | Reflection Beam (`https://api.reflection.ai/openai/v1`) | Only when a user action requires it | `PSE_AI_API_KEY` or secure store |
+| `openai_compatible` | Any service compatible with OpenAI Chat Completions | Only when a user action requires it | `PSE_AI_API_KEY` or secure store |
 
-`pse context` no usa ninguno de estos proveedores, no lee la configuración
-`PSE_*` y no abre conexiones de red.
+`pse context` does not use any of these providers, does not read the `PSE_*`
+configuration, and does not open network connections.
 
-## Proveedor `openai_compatible`
+## `openai_compatible` provider
 
-Implementa únicamente Chat Completions sin streaming (`POST /chat/completions`)
-y la consulta opcional `GET /models` para la verificación. No usa la API
-Responses, streaming SSE, tool calling, `response_format` ni otras extensiones.
-Los parámetros estándar que admite son `model`, `messages`, `temperature`,
-`max_completion_tokens` y `reasoning_effort` cuando el llamador los indica.
-`reasoning_content` de mensajes assistant no se reenvía porque no forma parte
-del contrato estándar de Chat Completions.
+It implements only non-streaming Chat Completions (`POST /chat/completions`)
+and the optional `GET /models` query for verification. It does not use the
+Responses API, SSE streaming, tool calling, `response_format`, or other
+extensions. The standard parameters it supports are `model`, `messages`,
+`temperature`, `max_completion_tokens`, and `reasoning_effort` when the caller
+specifies them. `reasoning_content` from assistant messages is not forwarded
+because it is not part of the standard Chat Completions contract.
 
-Configuración no secreta:
+Non-secret configuration:
 
-| Variable | Campo | Obligatoria con `openai_compatible` |
+| Variable | Field | Required with `openai_compatible` |
 |---|---|---|
-| `PSE_AI_PROVIDER=openai_compatible` | `ai_provider` | Sí |
-| `PSE_AI_BASE_URL` | `ai_base_url` | Sí (URL base, normalmente acabada en `/v1`) |
-| `PSE_AI_MODEL` | `ai_model` | Sí |
-| `PSE_AI_API_KEY` | `ai_api_key` | No en el archivo; se resuelve como indica la sección de claves |
-| `PSE_AI_TIMEOUT_SECONDS` | `ai_timeout_seconds` | No (60 s; rango 1–600 s) |
+| `PSE_AI_PROVIDER=openai_compatible` | `ai_provider` | Yes |
+| `PSE_AI_BASE_URL` | `ai_base_url` | Yes (base URL, usually ending in `/v1`) |
+| `PSE_AI_MODEL` | `ai_model` | Yes |
+| `PSE_AI_API_KEY` | `ai_api_key` | Not in the file; resolved as described in the keys section |
+| `PSE_AI_TIMEOUT_SECONDS` | `ai_timeout_seconds` | No (60 s; range 1–600 s) |
 | `PSE_AI_MAX_COMPLETION_TOKENS` | `ai_max_completion_tokens` | No |
 
-Ejemplo nominal:
+Nominal example:
 
 ```powershell
 $env:PSE_AI_PROVIDER = "openai_compatible"
-$env:PSE_AI_BASE_URL = "https://proveedor.example/v1"
-$env:PSE_AI_MODEL = "mi-modelo"
-$env:PSE_AI_API_KEY = "<clave>"   # alternativa al almacén seguro
+$env:PSE_AI_BASE_URL = "https://provider.example/v1"
+$env:PSE_AI_MODEL = "my-model"
+$env:PSE_AI_API_KEY = "<key>"   # alternative to the secure store
 pse doctor --verify-provider
 ```
 
-### Validación de la URL base
+### Base URL validation
 
-Toda URL base se valida en `Settings`, al construir el proveedor y al ejecutar
-`pse provider set`; no hay un camino que la omita:
+Every base URL is validated in `Settings`, when constructing the provider, and
+when running `pse provider set`; there is no path that skips it:
 
-- Esquema `https` obligatorio. `http` solo se admite en loopback (`localhost`,
-  `127.0.0.0/8`, `::1`) y direcciones de red privada (`10.0.0.0/8`,
+- `https` scheme required. `http` is allowed only on loopback (`localhost`,
+  `127.0.0.0/8`, `::1`) and private network addresses (`10.0.0.0/8`,
   `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `fc00::/7`,
-  `fe80::/10`). En ese caso se muestra un aviso explícito de que el tráfico y
-  la clave pueden observarse en la red local.
-- Se rechazan credenciales embebidas (`usuario:clave@`), parámetros de consulta
-  (`?`) y fragmentos (`#`), esquemas distintos de `http`/`https`, puertos
-  inválidos y espacios o caracteres de control.
-- Se rechazan las URLs que ya incluyen un endpoint: terminan en
-  `/chat/completions`, `/responses` o `/models` (con o sin barra final). Debe
-  indicarse la **URL base**, por ejemplo la que termina en `/v1`.
-- La barra final se normaliza: `https://proveedor.example/v1/` se guarda y usa
-  como `https://proveedor.example/v1`.
-- TLS se verifica siempre (`verify=True`); no existe opción de configuración
-  para desactivarlo. Las redirecciones HTTP no se siguen (`follow_redirects=False`)
-  para no filtrar la cabecera `Authorization` a otro host.
-- Cada petición tiene timeout acotado (`PSE_AI_TIMEOUT_SECONDS`, 1–600 s) y el
-  cuerpo de respuesta se lee con un máximo de 2 MiB. Los cuerpos de error no se
-  leen ni se reproducen.
+  `fe80::/10`). In that case an explicit warning is displayed that traffic and
+  the key may be observed on the local network.
+- Embedded credentials (`user:password@`), query parameters (`?`), and
+  fragments (`#`), schemes other than `http`/`https`, invalid ports, and spaces
+  or control characters are rejected.
+- URLs that already include an endpoint are rejected: they end in
+  `/chat/completions`, `/responses`, or `/models` (with or without a trailing
+  slash). The **base URL** must be provided, for example the one ending in
+  `/v1`.
+- The trailing slash is normalized: `https://provider.example/v1/` is stored
+  and used as `https://provider.example/v1`.
+- TLS is always verified (`verify=True`); there is no configuration option to
+  disable it. HTTP redirects are not followed (`follow_redirects=False`) so the
+  `Authorization` header is not leaked to another host.
+- Each request has a bounded timeout (`PSE_AI_TIMEOUT_SECONDS`, 1–600 s) and
+  the response body is read up to a maximum of 2 MiB. Error bodies are neither
+  read nor reproduced.
 
-### Errores HTTP
+### HTTP errors
 
-Los errores se traducen a mensajes legibles sin incluir cuerpos de respuesta ni
-cabeceras:
+Errors are translated into readable messages without including response bodies
+or headers:
 
-| HTTP | Excepción | Mensaje de usuario |
+| HTTP | Exception | User message |
 |---|---|---|
-| 401/403 | `ProviderAuthenticationError` | Autenticación rechazada; revisa la clave |
-| 404 | `ProviderRequestError` | Recurso inexistente; revisa URL base y modelo |
-| 429 | `ProviderRateLimitError` | Límite de solicitudes; reintenta más tarde (con `Retry-After` numérico en el atributo) |
-| 5xx | `ProviderResponseError` | Error interno del proveedor |
-| 3xx | `ProviderResponseError` | Redirección no permitida; no se siguen redirecciones |
-| Otros 4xx | `ProviderRequestError` | Solicitud rechazada; revisa URL base, modelo y parámetros |
+| 401/403 | `ProviderAuthenticationError` | Authentication rejected; check the key |
+| 404 | `ProviderRequestError` | Resource not found; check base URL and model |
+| 429 | `ProviderRateLimitError` | Rate limit reached; retry later (with numeric `Retry-After` in the attribute) |
+| 5xx | `ProviderResponseError` | Provider internal error |
+| 3xx | `ProviderResponseError` | Redirect not allowed; redirects are not followed |
+| Other 4xx | `ProviderRequestError` | Request rejected; check base URL, model, and parameters |
 
-Timeout, fallo de red, JSON inválido, ausencia de `choices` y respuestas que
-superan el tamaño máximo se traducen a `ProviderTimeoutError`,
-`ProviderNetworkError` o `ProviderResponseError` sin exponer la clave.
+Timeout, network failure, invalid JSON, missing `choices`, and responses
+exceeding the maximum size are translated into `ProviderTimeoutError`,
+`ProviderNetworkError`, or `ProviderResponseError` without exposing the key.
 
-## Configuración no secreta persistida
+## Persisted non-secret configuration
 
-`pse provider set` guarda proveedor, URL base, modelo y hosts autorizados en
-`<data_dir>/provider.json` (por defecto el directorio de datos de `platformdirs`;
-puede cambiarse con `--data-dir` o `PSE_DATA_DIR`). El archivo contiene:
+`pse provider set` saves the provider, base URL, model, and approved hosts in
+`<data_dir>/provider.json` (by default the `platformdirs` data directory; it
+can be changed with `--data-dir` or `PSE_DATA_DIR`). The file contains:
 
 ```json
 {
   "version": 1,
   "provider": "openai_compatible",
-  "base_url": "https://proveedor.example/v1",
-  "model": "mi-modelo",
-  "approved_hosts": ["proveedor.example"]
+  "base_url": "https://provider.example/v1",
+  "model": "my-model",
+  "approved_hosts": ["provider.example"]
 }
 ```
 
-Nunca contiene la clave. La precedencia de configuración es la actual:
-constructor > entorno `PSE_*` > `.env` > TOML (`PSE_CONFIG_FILE` o `./pse.toml`)
-> `provider.json` > valores por defecto. Por tanto, una variable de entorno o
-un TOML explícito prevalecen sobre el perfil guardado.
+It never contains the key. The current configuration precedence is:
+constructor > `PSE_*` environment > `.env` > TOML (`PSE_CONFIG_FILE` or
+`./pse.toml`) > `provider.json` > defaults. Therefore, an environment variable
+or an explicit TOML overrides the saved profile.
 
-## Clave de API y almacén de credenciales
+## API key and credential store
 
-Dependencia: `keyring>=25.7,<26.0` (licencia MIT). Se usa el servicio `pse` y
-un nombre de usuario estable por perfil de proveedor:
-`<proveedor>@<host>[:<puerto>]`, por ejemplo
-`openai_compatible@proveedor.example` o `openai_compatible@127.0.0.1:8765`.
-Las lecturas siempre usan `get_password(service, username)` explícito; no se
-usan credenciales ambiguas.
+Dependency: `keyring>=25.7,<26.0` (MIT license). The `pse` service is used with
+a stable username per provider profile:
+`<provider>@<host>[:<port>]`, for example `openai_compatible@provider.example`
+or `openai_compatible@127.0.0.1:8765`. Reads always use explicit
+`get_password(service, username)`; ambiguous credentials are not used.
 
-### Orden de resolución
+### Resolution order
 
-1. `PSE_AI_API_KEY` (entorno o configuración cargada; máxima prioridad).
-2. Clave guardada en el almacén de credenciales del sistema para el perfil
-   `proveedor@host`.
-3. Ninguna: el proveedor informa de clave ausente y `pse doctor --verify-provider`
-   avisa sin hacer peticiones de red.
+1. `PSE_AI_API_KEY` (environment or loaded configuration; highest priority).
+2. Key stored in the system credential store for the `provider@host` profile.
+3. None: the provider reports a missing key and `pse doctor --verify-provider`
+   warns without making network requests.
 
-Los informes (`pse provider show`, `pse doctor` y `doctor --verify-provider`)
-muestran el **origen** de la clave y el backend, nunca su valor. La clave se
-enmascara en logs, excepciones, `repr`, informes, SQLite y archivos; nunca se
-escribe en `.env`, `provider.json`, logs ni argumentos de línea de comandos.
+Reports (`pse provider show`, `pse doctor`, and `doctor --verify-provider`)
+show the **origin** of the key and the backend, never its value. The key is
+masked in logs, exceptions, `repr`, reports, SQLite, and files; it is never
+written to `.env`, `provider.json`, logs, or command-line arguments.
 
-### Backends admitidos y rechazados
+### Supported and rejected backends
 
-Solo se aceptan almacenes seguros del sistema:
+Only system secure stores are accepted:
 
 - Windows Credential Manager (`keyring.backends.Windows.WinVaultKeyring`).
 - macOS Keychain (`keyring.backends.macOS.Keyring`).
-- Secret Service (`keyring.backends.SecretService.Keyring`) y libsecret
+- Secret Service (`keyring.backends.SecretService.Keyring`) and libsecret
   (`keyring.backends.libsecret.Keyring`).
-- KWallet (`keyring.backends.kwallet.DBusKeyring` y
+- KWallet (`keyring.backends.kwallet.DBusKeyring` and
   `DBusKeyringKWallet4`).
-- Una cadena `ChainerBackend` solo si todos sus backends son seguros.
+- A `ChainerBackend` chain only if all its backends are secure.
 
-Se rechazan expresamente, sin guardar nada en claro: `keyrings.alt` (backend
-en claro o de respaldo), `keyring.backends.fail.Keyring` (sin backend), el
-backend nulo (`keyring.backends.null.Keyring`) y cualquier backend desconocido.
-Si no hay backend utilizable (habitual en Linux sin sesión gráfica o D-Bus), el
-mensaje indica el motivo y `PSE_AI_API_KEY` sigue funcionando como alternativa
-sin persistir la clave.
+The following are explicitly rejected, without storing anything in plaintext:
+`keyrings.alt` (plaintext or fallback backend), `keyring.backends.fail.Keyring`
+(no backend), the null backend (`keyring.backends.null.Keyring`), and any
+unknown backend. If no usable backend is available (common on Linux without a
+graphical session or D-Bus), the message states the reason and
+`PSE_AI_API_KEY` continues to work as an alternative without persisting the
+key.
 
-## Comandos `pse provider`
+## `pse provider` commands
 
 ### `pse provider set`
 
-Interactivo: pregunta proveedor, URL base y modelo (o los recibe con
-`--provider`, `--base-url` y `--model`) y pide la clave con entrada oculta. La
-clave también puede canalizarse con `--key-stdin`; nunca se acepta como
-argumento de línea de comandos (`--key`, `--api-key`, `--token`, etc. se
-rechazan sin reproducir su valor).
+Interactive: asks for the provider, base URL, and model (or receives them with
+`--provider`, `--base-url`, and `--model`) and prompts for the key with hidden
+input. The key can also be piped with `--key-stdin`; it is never accepted as a
+command-line argument (`--key`, `--api-key`, `--token`, etc. are rejected
+without reproducing their value).
 
-La primera vez que se configura un host distinto de Reflection
-(`api.reflection.ai`), muestra el host de destino, avisa de que el contenido
-aprobado se enviará a ese servicio y exige escribir `CONFIRMAR` exactamente. El
-host autorizado se conserva en `approved_hosts`; las configuraciones posteriores
-del mismo host no vuelven a preguntar. Si el host cambia, vuelve a exigir
-confirmación. Elegir `fake` guarda solo el proveedor y no pide URL ni clave.
+The first time a host other than Reflection (`api.reflection.ai`) is configured,
+it shows the destination host, warns that approved content will be sent to that
+service, and requires typing `CONFIRMAR` exactly. The approved host is kept in
+`approved_hosts`; subsequent configurations of the same host do not ask again.
+If the host changes, confirmation is required again. Choosing `fake` saves only
+the provider and does not ask for a URL or key.
 
 ```powershell
 pse provider set
-pse provider set --provider openai_compatible --base-url https://proveedor.example/v1 --model mi-modelo
-# --key-stdin lee una línea de stdin desde una fuente segura que elijas; no la
-# guardes en archivos .env ni en argumentos.
-pse provider set --provider openai_compatible --base-url https://proveedor.example/v1 --model mi-modelo --key-stdin
+pse provider set --provider openai_compatible --base-url https://provider.example/v1 --model my-model
+# --key-stdin reads a line from stdin from a secure source of your choice; do not
+# store it in .env files or in arguments.
+pse provider set --provider openai_compatible --base-url https://provider.example/v1 --model my-model --key-stdin
 ```
 
-No uses `--key` ni similares: no existen y el valor se rechazaría. Si el
-backend no es seguro o falla, el comando termina con código 1, explica el motivo
-y no guarda la clave ni el perfil.
+Do not use `--key` or similar options: they do not exist and the value would be
+rejected. If the backend is not secure or fails, the command exits with code 1,
+explains the reason, and does not save the key or the profile.
 
 ### `pse provider show`
 
-Muestra proveedor, URL base, host de destino, modelo, origen de la clave,
-backend de credenciales y perfil (`servicio pse, usuario ...`). No muestra la
-clave ni hace peticiones de red.
+Shows the provider, base URL, destination host, model, key origin, credential
+backend, and profile (`service pse, user ...`). It does not show the key or make
+network requests.
 
 ```powershell
 pse provider show
@@ -189,53 +192,54 @@ pse provider show
 
 ### `pse provider clear`
 
-Borra la clave del almacén para el perfil configurado; pide escribir `BORRAR`
-(salvo `--yes`). No borra el perfil no secreto ni la variable de entorno. Si no
-había clave guardada lo indica y termina con código 0.
+Deletes the key from the store for the configured profile; asks you to type
+`BORRAR` (unless `--yes` is used). It does not delete the non-secret profile or
+the environment variable. If there was no stored key, it says so and exits with
+code 0.
 
 ```powershell
 pse provider clear
 pse provider clear --yes
 ```
 
-Códigos de salida de `pse provider`: `0` correcto; `1` fallo del almacén o de
-escritura; `2` argumentos/configuración inválidos o confirmación cancelada.
+Exit codes for `pse provider`: `0` success; `1` store or write failure; `2`
+invalid arguments/configuration or cancelled confirmation.
 
-## Verificación con `pse doctor --verify-provider`
+## Verification with `pse doctor --verify-provider`
 
-Con `openai_compatible`, el comando muestra host de destino, modelo, origen de
-la clave y backend, y realiza las mismas **tres peticiones Chat Completions
-mínimas** que con Reflection:
+With `openai_compatible`, the command shows the destination host, model, key
+origin, and backend, and performs the same **three minimal Chat Completions
+requests** as with Reflection:
 
-1. conectividad/autenticación con una respuesta breve;
-2. generación estructurada JSON validada localmente;
-3. petición con un modelo inválido para comprobar la traducción de errores.
+1. connectivity/authentication with a brief response;
+2. structured JSON generation validated locally;
+3. request with an invalid model to check error translation.
 
-Además, antes de esas tres, consulta opcionalmente `GET /models` para informar
-del catálogo y si el modelo configurado aparece en él. Si el servidor no
-implementa `/models` (404/405/501) se degrada con un mensaje claro y se continúa
-con las tres peticiones. No se envían cuerpos de error ni cabeceras a la salida,
-y la clave nunca aparece. Los códigos de salida se mantienen: `0` correcto o
-aviso sin credencial; `1` fallo de verificación; `2` error de argumentos o
-configuración.
+Additionally, before those three, it optionally queries `GET /models` to report
+the catalog and whether the configured model appears in it. If the server does
+not implement `/models` (404/405/501), it degrades with a clear message and
+continues with the three requests. Error bodies and headers are not sent to the
+output, and the key never appears. Exit codes remain: `0` success or warning
+without credentials; `1` verification failure; `2` argument or configuration
+error.
 
 ## Reflection Beam
 
-La documentación oficial de Reflection, reverificada el 2026-12-17, sigue
-indicando la URL base `https://api.reflection.ai/openai/v1` para su endpoint
-compatible con OpenAI. El proveedor `reflection` se mantiene intacto: conserva
-su manejo específico de `reasoning_content`, `reasoning_effort`, cabeceras de
-retención y detalles de error, por lo que no se reimplementa como una
-configuración de `openai_compatible`. Detalle en
+Reflection's official documentation, re-verified on 2026-12-17, still
+indicates the base URL `https://api.reflection.ai/openai/v1` for its
+OpenAI-compatible endpoint. The `reflection` provider remains intact: it keeps
+its specific handling of `reasoning_content`, `reasoning_effort`, retention
+headers, and error details, so it is not reimplemented as an
+`openai_compatible` configuration. Details in
 [`REFLECTION_BEAM.md`](REFLECTION_BEAM.md).
 
-## Garantías y pruebas
+## Guarantees and tests
 
-La suite no usa red ni claves reales: los proveedores se prueban con
-`httpx.MockTransport` y el almacén con un backend de keyring en memoria; una
-fixture automática bloquea el almacén real en todos los tests. Se cubren
-validación de URL, precedencia de clave, backends ausentes/inseguros,
-`provider set/show/clear`, confirmación de host, redirecciones no seguidas,
-errores 401/403/404/429/5xx, timeout, tamaño máximo, degradación de `/models`,
-enmascarado y ausencia de la clave ficticia en salidas, logs, SQLite y archivos;
-`fake`, `reflection` y `pse context` mantienen sus garantías.
+The suite does not use the network or real keys: providers are tested with
+`httpx.MockTransport` and the store with an in-memory keyring backend; an
+automatic fixture blocks the real store in all tests. It covers URL validation,
+key precedence, missing/insecure backends, `provider set/show/clear`, host
+confirmation, redirects not followed, 401/403/404/429/5xx errors, timeout,
+maximum size, `/models` degradation, masking, and absence of the fake key in
+outputs, logs, SQLite, and files; `fake`, `reflection`, and `pse context`
+maintain their guarantees.

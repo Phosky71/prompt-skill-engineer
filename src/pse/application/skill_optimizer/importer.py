@@ -12,6 +12,7 @@ from pathlib import Path
 from pse.application.skill_architect.linter import _SECRET
 from pse.application.skill_optimizer.frontmatter import parse_frontmatter
 from pse.domain.errors import SkillImportError
+from pse.domain.i18n import t
 from pse.domain.skill import SkillFileKind
 from pse.domain.skill_optimizer import (
     ImportedFileStatus,
@@ -71,16 +72,16 @@ def _kind(path: str) -> SkillFileKind:
 
 def _unsafe_name(name: str) -> str:
     if not name or name in {".", ".."}:
-        return "nombre vacío o reservado"
+        return t("application.skill_optimizer.importer._unsafe_name.001")
     if name.startswith("."):
-        return "archivo oculto"
+        return t("extra4.application.skill_optimizer.importer._unsafe_name.001")
     if any(ord(character) < 32 for character in name):
-        return "caracteres de control en el nombre"
+        return t("application.skill_optimizer.importer._unsafe_name.002")
     if name.rstrip(" .") != name:
-        return "espacio o punto final en el nombre"
+        return t("application.skill_optimizer.importer._unsafe_name.003")
     stem = name.split(".", 1)[0].casefold()
     if stem in _RESERVED_NAMES:
-        return "nombre reservado del sistema"
+        return t("extra3.application.skill_optimizer.importer._unsafe_name.001")
     return ""
 
 
@@ -96,19 +97,19 @@ def scan_skill(source: str | Path, limits: ImportLimits) -> ScannedSkill:
     try:
         if raw.is_symlink():
             raise SkillImportError(
-                "La ruta de importación no puede ser un symlink.",
-                user_message="No se importan symlinks como raíz de una skill.",
+                t("application.skill_optimizer.importer.scan_skill.001"),
+                user_message=t("application.skill_optimizer.importer.scan_skill.002"),
             )
         path = raw.resolve(strict=True)
     except FileNotFoundError as error:
         raise SkillImportError(
             "The import path does not exist",
-            user_message="La ruta de importación no existe.",
+            user_message=t("application.skill_optimizer.importer.scan_skill.003"),
         ) from error
     except OSError as error:
         raise SkillImportError(
             f"Could not resolve import path: {type(error).__name__}",
-            user_message="No se pudo leer la ruta de importación.",
+            user_message=t("application.skill_optimizer.importer.scan_skill.004"),
         ) from error
 
     single_file = path.is_file()
@@ -116,7 +117,7 @@ def scan_skill(source: str | Path, limits: ImportLimits) -> ScannedSkill:
         if path.name != "SKILL.md":
             raise SkillImportError(
                 "Only SKILL.md files can be imported directly",
-                user_message="Selecciona un directorio de skill o un archivo SKILL.md.",
+                user_message=t("extra.application.skill_optimizer.importer.scan_skill.001"),
             )
         root = path.parent
         skill_id = root.name
@@ -128,15 +129,12 @@ def scan_skill(source: str | Path, limits: ImportLimits) -> ScannedSkill:
     else:
         raise SkillImportError(
             "The import path is not a regular file or directory",
-            user_message="La ruta de importación no es un archivo ni un directorio.",
+            user_message=t("application.skill_optimizer.importer.scan_skill.005"),
         )
     if not _SKILL_ID.match(skill_id) or len(skill_id) > 64:
         raise SkillImportError(
             f"Invalid path-derived skill id: {skill_id[:64]}",
-            user_message=(
-                "El nombre del directorio debe ser un ID kebab-case de 1–64 "
-                "caracteres para importar la skill."
-            ),
+            user_message=(t("application.skill_optimizer.importer.scan_skill.006")),
         )
 
     report_files: list[SkillImportFile] = []
@@ -150,14 +148,14 @@ def scan_skill(source: str | Path, limits: ImportLimits) -> ScannedSkill:
         nonlocal total_accepted, scanned
         scanned += 1
         if scanned > scan_cap:
-            warnings.append("Se alcanzó el límite de exploración; hay rutas no inspeccionadas.")
+            warnings.append(t("application.skill_optimizer.importer.scan_skill.inspect.001"))
             return
         if len(relative) > 300:
             report_files.append(
                 SkillImportFile(
                     path=relative[:300],
                     status=ImportedFileStatus.SKIPPED,
-                    reason="ruta demasiado larga",
+                    reason=t("extra4.application.skill_optimizer.importer.scan_skill.inspect.001"),
                 )
             )
             return
@@ -176,7 +174,7 @@ def scan_skill(source: str | Path, limits: ImportLimits) -> ScannedSkill:
                 SkillImportFile(
                     path=relative,
                     status=ImportedFileStatus.SKIPPED,
-                    reason="SKILL.md anidado reservado",
+                    reason=t("extra4.application.skill_optimizer.importer.scan_skill.inspect.002"),
                 )
             )
             return
@@ -187,7 +185,7 @@ def scan_skill(source: str | Path, limits: ImportLimits) -> ScannedSkill:
                 SkillImportFile(
                     path=relative,
                     status=ImportedFileStatus.SKIPPED,
-                    reason="no se pudo leer el archivo",
+                    reason=t("extra.application.skill_optimizer.importer.scan_skill.inspect.001"),
                 )
             )
             return
@@ -197,7 +195,7 @@ def scan_skill(source: str | Path, limits: ImportLimits) -> ScannedSkill:
                     path=relative,
                     status=ImportedFileStatus.SKIPPED,
                     size_bytes=max(info.st_size, 0),
-                    reason="no es un archivo regular",
+                    reason=t("extra.application.skill_optimizer.importer.scan_skill.inspect.002"),
                 )
             )
             return
@@ -207,7 +205,7 @@ def scan_skill(source: str | Path, limits: ImportLimits) -> ScannedSkill:
                     path=relative,
                     status=ImportedFileStatus.SKIPPED,
                     size_bytes=info.st_size,
-                    reason="supera el límite por archivo",
+                    reason=t("application.skill_optimizer.importer.scan_skill.inspect.002"),
                 )
             )
             return
@@ -217,7 +215,7 @@ def scan_skill(source: str | Path, limits: ImportLimits) -> ScannedSkill:
                     path=relative,
                     status=ImportedFileStatus.SKIPPED,
                     size_bytes=info.st_size,
-                    reason="supera el límite de número de archivos",
+                    reason=t("application.skill_optimizer.importer.scan_skill.inspect.003"),
                 )
             )
             return
@@ -229,7 +227,7 @@ def scan_skill(source: str | Path, limits: ImportLimits) -> ScannedSkill:
                     path=relative,
                     status=ImportedFileStatus.SKIPPED,
                     size_bytes=info.st_size,
-                    reason="no se pudo leer el archivo",
+                    reason=t("extra.application.skill_optimizer.importer.scan_skill.inspect.003"),
                 )
             )
             return
@@ -239,7 +237,7 @@ def scan_skill(source: str | Path, limits: ImportLimits) -> ScannedSkill:
                     path=relative,
                     status=ImportedFileStatus.SKIPPED,
                     size_bytes=len(data),
-                    reason="binario detectado",
+                    reason=t("extra4.application.skill_optimizer.importer.scan_skill.inspect.003"),
                 )
             )
             return
@@ -251,14 +249,14 @@ def scan_skill(source: str | Path, limits: ImportLimits) -> ScannedSkill:
                     path=relative,
                     status=ImportedFileStatus.SKIPPED,
                     size_bytes=len(data),
-                    reason="codificación distinta de UTF-8",
+                    reason=t("application.skill_optimizer.importer.scan_skill.inspect.004"),
                 )
             )
             return
         if relative == "SKILL.md" and not content.strip():
             raise SkillImportError(
                 "SKILL.md is empty",
-                user_message="SKILL.md está vacío y no se puede importar.",
+                user_message=t("application.skill_optimizer.importer.scan_skill.inspect.005"),
             )
         total_accepted += len(data)
         if total_accepted > limits.max_total_bytes:
@@ -267,7 +265,7 @@ def scan_skill(source: str | Path, limits: ImportLimits) -> ScannedSkill:
                     path=relative,
                     status=ImportedFileStatus.SKIPPED,
                     size_bytes=len(data),
-                    reason="supera el límite total",
+                    reason=t("application.skill_optimizer.importer.scan_skill.inspect.006"),
                 )
             )
             total_accepted -= len(data)
@@ -286,16 +284,23 @@ def scan_skill(source: str | Path, limits: ImportLimits) -> ScannedSkill:
 
     def walk(directory: Path, depth: int) -> None:
         if depth > limits.max_depth:
-            warnings.append(f"Profundidad máxima {limits.max_depth} alcanzada.")
+            warnings.append(
+                t("application.skill_optimizer.importer.scan_skill.walk.001", p1=limits.max_depth)
+            )
             return
         try:
             entries = sorted(os.scandir(directory), key=lambda entry: entry.name.casefold())
         except OSError:
-            warnings.append(f"No se pudo listar {directory.name}.")
+            warnings.append(
+                t(
+                    "extra.application.skill_optimizer.importer.scan_skill.walk.001",
+                    p1=directory.name,
+                )
+            )
             return
         for entry in entries:
             if len(report_files) >= limits.max_files + 50:
-                warnings.append("Se alcanzó el límite de archivos; informe truncado.")
+                warnings.append(t("application.skill_optimizer.importer.scan_skill.walk.002"))
                 return
             try:
                 is_symlink = entry.is_symlink()
@@ -308,7 +313,7 @@ def scan_skill(source: str | Path, limits: ImportLimits) -> ScannedSkill:
                     SkillImportFile(
                         path=relative_path,
                         status=ImportedFileStatus.SKIPPED,
-                        reason="symlink no seguido",
+                        reason=t("extra4.application.skill_optimizer.importer.scan_skill.walk.001"),
                     )
                 )
                 continue
@@ -318,7 +323,7 @@ def scan_skill(source: str | Path, limits: ImportLimits) -> ScannedSkill:
                         SkillImportFile(
                             path=relative_path,
                             status=ImportedFileStatus.SKIPPED,
-                            reason="directorio ignorado por el escáner",
+                            reason=t("application.skill_optimizer.importer.scan_skill.walk.003"),
                         )
                     )
                     continue
@@ -334,7 +339,7 @@ def scan_skill(source: str | Path, limits: ImportLimits) -> ScannedSkill:
         if not skill_md.is_file() or skill_md.is_symlink():
             raise SkillImportError(
                 "The directory does not contain a regular SKILL.md",
-                user_message="El directorio seleccionado no contiene un SKILL.md regular.",
+                user_message=t("extra.application.skill_optimizer.importer.scan_skill.002"),
             )
         walk(scan_root, 0)
 
@@ -342,22 +347,22 @@ def scan_skill(source: str | Path, limits: ImportLimits) -> ScannedSkill:
     if not any(path == "SKILL.md" and content.strip() for path, content, _ in accepted):
         raise SkillImportError(
             "SKILL.md was not accepted",
-            user_message="No se pudo aceptar SKILL.md; revisa la codificación y los límites.",
+            user_message=t("application.skill_optimizer.importer.scan_skill.007"),
         )
     skill_content = next(content for path, content, _ in accepted if path == "SKILL.md")
     frontmatter = parse_frontmatter(skill_content)
     if frontmatter.error:
         warnings.append(f"Frontmatter: {frontmatter.error}.")
     if not frontmatter.has_block:
-        warnings.append("Sin frontmatter; se usará el ID de la ruta como nombre.")
+        warnings.append(t("application.skill_optimizer.importer.scan_skill.008"))
     if not frontmatter.description:
-        warnings.append("Sin description; OpenCode no anunciará esta skill.")
+        warnings.append(t("application.skill_optimizer.importer.scan_skill.009"))
     name = frontmatter.name or skill_id
     if len(name) > 200:
         name = name[:200]
-        warnings.append("El nombre se truncó a 200 caracteres.")
+        warnings.append(t("application.skill_optimizer.importer.scan_skill.010"))
     secret_warnings = tuple(
-        f"Posible secreto en {path} (se enmascara en UI, SQLite y proveedor)."
+        t("extra.application.skill_optimizer.importer.scan_skill.003", p1=path)
         for path, content, _ in accepted
         if _SECRET.search(content)
     )

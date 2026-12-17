@@ -1,0 +1,142 @@
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+DOCS = PROJECT_ROOT / "docs"
+SPANISH_DOCS = DOCS / "es"
+INTERNAL_DOCS = {
+    "CHANGELOG.md",
+    "DECISIONS.md",
+    "ORCHESTRATOR_GUIDE.md",
+    "PENDING.md",
+    "QUALITY_GATES.md",
+    "RELEASE.md",
+    "ROADMAP.md",
+    "project-state.md",
+}
+
+
+def _strip_fenced_code(text: str) -> str:
+    lines: list[str] = []
+    in_fence = False
+    for line in text.splitlines():
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+            continue
+        if not in_fence:
+            lines.append(line)
+    return "\n".join(lines)
+
+
+def _slug(heading: str) -> str:
+    heading = heading.strip().lower().replace("`", "")
+    result: list[str] = []
+    for character in heading:
+        if character.isalnum() or character in "-_":
+            result.append(character)
+        elif character == " ":
+            result.append("-")
+    return "".join(result)
+
+
+def _anchors(path: Path) -> set[str]:
+    text = _strip_fenced_code(path.read_text(encoding="utf-8"))
+    counts: dict[str, int] = {}
+    anchors: set[str] = set()
+    for line in text.splitlines():
+        match = re.match(r"^(#{1,6})\s+(.*?)\s*$", line)
+        if not match:
+            continue
+        base = _slug(match.group(2))
+        count = counts.get(base, 0)
+        counts[base] = count + 1
+        anchors.add(base if count == 0 else f"{base}-{count}")
+    return anchors
+
+
+def test_english_and_spanish_documentation_are_complete_and_linked() -> None:
+    english = sorted(path.name for path in DOCS.glob("*.md"))
+    spanish = sorted(path.name for path in SPANISH_DOCS.glob("*.md"))
+    assert "USAGE_GUIDE.md" in english
+    assert "USAGE_GUIDE.md" in spanish
+    assert not (DOCS / "GUIA_USO.md").exists()
+    assert not (SPANISH_DOCS / "GUIA_USO.md").exists()
+    assert english == spanish
+    for name in english:
+        en_text = (DOCS / name).read_text(encoding="utf-8")
+        es_text = (SPANISH_DOCS / name).read_text(encoding="utf-8")
+        en_head = "\n".join(en_text.splitlines()[:6])
+        es_head = "\n".join(es_text.splitlines()[:6])
+        assert f"[Español](es/{name})" in en_head, name
+        assert f"[English](../{name})" in es_head, name
+    readme = (PROJECT_ROOT / "README.md").read_text(encoding="utf-8")
+    readme_es = (PROJECT_ROOT / "README.es.md").read_text(encoding="utf-8")
+    readme_head = "\n".join(readme.splitlines()[:5])
+    readme_es_head = "\n".join(readme_es.splitlines()[:5])
+    assert "[Español](README.es.md)" in readme_head
+    assert "[English](README.md)" in readme_es_head
+    assert "local-first prompt orchestrator for the terminal" in readme
+    assert "orquestador local-first de prompts para la terminal" in readme_es
+
+
+def test_internal_documents_are_marked_as_internal() -> None:
+    for name in INTERNAL_DOCS:
+        en_text = (DOCS / name).read_text(encoding="utf-8")
+        es_text = (SPANISH_DOCS / name).read_text(encoding="utf-8")
+        assert "Internal document" in en_text, name
+        assert "Documento interno" in es_text, name
+
+
+def test_relative_markdown_links_and_anchors_are_not_broken() -> None:
+    files = [PROJECT_ROOT / "README.md", PROJECT_ROOT / "README.es.md"]
+    files.extend(sorted(DOCS.rglob("*.md")))
+    anchor_cache = {path.resolve(): _anchors(path) for path in files}
+    violations: list[str] = []
+    for path in files:
+        text = _strip_fenced_code(path.read_text(encoding="utf-8"))
+        for match in re.finditer(r"!?\[[^\]]*\]\(([^)]+)\)", text):
+            target = match.group(1).strip()
+            if (
+                not target
+                or target.startswith(("http://", "https://", "mailto:", "<"))
+                or "{" in target
+                or "<" in target
+            ):
+                continue
+            path_part, _, anchor = target.partition("#")
+            destination = (path.parent / path_part).resolve() if path_part else path.resolve()
+            if not destination.exists():
+                violations.append(f"{path.relative_to(PROJECT_ROOT)} -> {target} (missing file)")
+                continue
+            if anchor and destination in anchor_cache:
+                normalized = anchor.lower()
+                if normalized not in anchor_cache[destination]:
+                    violations.append(
+                        f"{path.relative_to(PROJECT_ROOT)} -> {target} (missing anchor)"
+                    )
+    assert violations == [], "Broken documentation links:\n" + "\n".join(violations)
+
+
+def test_public_docs_do_not_expose_private_infrastructure_or_internal_flows() -> None:
+    forbidden = re.compile(
+        r"gitea|github-archive|operiasystems-runner|operia-trusted|"
+        r"workflow_dispatch|ubuntu-latest|private remote repository|"
+        r"repositorio remoto privado|ses_[A-Za-z0-9]{6,}",
+        re.IGNORECASE,
+    )
+    public = [
+        PROJECT_ROOT / "README.md",
+        PROJECT_ROOT / "README.es.md",
+        *sorted(path for path in DOCS.glob("*.md") if path.name not in INTERNAL_DOCS),
+        *sorted(path for path in SPANISH_DOCS.glob("*.md") if path.name not in INTERNAL_DOCS),
+    ]
+    violations: list[str] = []
+    for path in public:
+        text = _strip_fenced_code(path.read_text(encoding="utf-8"))
+        for match in forbidden.finditer(text):
+            violations.append(f"{path.relative_to(PROJECT_ROOT)}: {match.group(0)}")
+    assert violations == [], "Internal infrastructure terms in public docs:\n" + "\n".join(
+        violations
+    )

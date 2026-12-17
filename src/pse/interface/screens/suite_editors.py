@@ -9,7 +9,6 @@ from uuid import UUID
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Vertical
-from textual.screen import Screen
 from textual.widgets import (
     Footer,
     Header,
@@ -21,13 +20,15 @@ from textual.widgets import (
 )
 
 from pse.bootstrap import ApplicationContext
+from pse.domain.i18n import t
 from pse.domain.suite import SuiteWorkspace
+from pse.interface.localized import LocalizedScreen as Screen
 
 
 class AddSuiteMemberScreen(Screen[None]):
     BINDINGS = [
-        Binding("enter", "add", "Añadir", priority=True),
-        Binding("a", "add", "Añadir", priority=True),
+        Binding("enter", "add", "binding.add", priority=True),
+        Binding("a", "add", "binding.add", priority=True),
     ]
 
     def __init__(self, context: ApplicationContext, suite_id: UUID) -> None:
@@ -40,9 +41,17 @@ class AddSuiteMemberScreen(Screen[None]):
     def compose(self) -> ComposeResult:
         yield Header()
         with Vertical(id="pe-panel"):
-            yield Static("Añadir miembro", id="pe-title", markup=False)
+            yield Static(
+                t("interface.screens.suite_editors.AddSuiteMemberScreen.compose.001"),
+                id="pe-title",
+                markup=False,
+            )
             yield ListView(id="pe-sessions")
-            yield Static("Enter Añadir · Esc Volver", id="key-hints", markup=False)
+            yield Static(
+                t("interface.screens.suite_editors.AddSuiteMemberScreen.compose.002"),
+                id="key-hints",
+                markup=False,
+            )
         yield Footer()
 
     async def on_mount(self) -> None:
@@ -78,7 +87,7 @@ class AddSuiteMemberScreen(Screen[None]):
 
 
 class SuiteDefinitionEditorScreen(Screen[None]):
-    BINDINGS = [Binding("ctrl+s", "save", "Guardar", priority=True)]
+    BINDINGS = [Binding("ctrl+s", "save", "binding.save", priority=True)]
 
     def __init__(
         self, context: ApplicationContext, suite_id: UUID, workspace: SuiteWorkspace
@@ -92,7 +101,11 @@ class SuiteDefinitionEditorScreen(Screen[None]):
     def compose(self) -> ComposeResult:
         yield Header()
         with Vertical(id="new-interview-panel"):
-            yield Static("Editor de definición de suite (JSON)", id="pe-title", markup=False)
+            yield Static(
+                t("interface.screens.suite_editors.SuiteDefinitionEditorScreen.compose.001"),
+                id="pe-title",
+                markup=False,
+            )
             yield TextArea(
                 json.dumps(
                     self._workspace.suite.model_dump(mode="json"),
@@ -101,7 +114,7 @@ class SuiteDefinitionEditorScreen(Screen[None]):
                 ),
                 id="suite-json",
             )
-            yield Static("Ctrl+S Guardar · Esc Volver", id="new-status", markup=False)
+            yield Static(t("hint.ctrl_s_save_esc_back"), id="new-status", markup=False)
         yield Footer()
 
     async def on_mount(self) -> None:
@@ -128,11 +141,14 @@ class SuiteDefinitionEditorScreen(Screen[None]):
                 contracts=definition.contracts,
                 interfaces=definition.interfaces,
                 conventions=definition.conventions,
-                note="Edición manual de definición.",
+                note=t("interface.screens.suite_editors.SuiteDefinitionEditorScreen._save.001"),
             )
         except Exception as error:
             self.query_one("#new-status", Static).update(
-                f"JSON o definición inválidos: {type(error).__name__}"
+                t(
+                    "interface.screens.suite_editors.SuiteDefinitionEditorScreen._save.002",
+                    p1=type(error).__name__,
+                )
             )
         else:
             self.app.pop_screen()

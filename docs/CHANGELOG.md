@@ -1,484 +1,518 @@
 # Changelog
 
-Todos los cambios relevantes del proyecto se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el versionado semántico.
+**English** | [Español](es/CHANGELOG.md)
+
+## [Unreleased]
+
+## [0.11.0] - 2026-12-17
+
+### Added
+
+- Packaged English/Spanish JSON catalogs (`src/pse/locales/`) with named
+  placeholders and safe fallback logging.
+- Global `--language {en,es}` option, `PSE_LANGUAGE` support and
+  `pse language show|set {en,es}` commands persisting the choice in
+  `provider.json` without touching other provider fields.
+- ADR-051, bilingual documentation (`docs/es/`, `README.es.md`, renamed
+  `docs/USAGE_GUIDE.md`) and language links.
+
+### Changed
+
+- English is the primary language for the interface, CLI, generated content,
+  templates, linters, export boilerplate and `pse context`; Spanish is fully
+  selectable.
+- Settings shows the active language; documentation presents PSE as a local-first
+  prompt orchestrator for the terminal with neutral format descriptions.
+
+### Quality (0.11.0)
+
+- Catalog parity/placeholder/orphan checks, static interface literal guard,
+  bilingual CLI/TUI/context tests, bilingual documentation and link tests.
+- Local matrix Python 3.11-3.14 with >= 96 % coverage, ruff, format, mypy, lock
+  check, pip-audit, actionlint, build, twine check and clean installation.
+
+
+
+> **Internal document:** repository development notes; not required to use PSE.
+
+All relevant changes to the project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) and semantic versioning.
 
 ## [0.10.0] - 2026-12-17
 
-### Añadido
+### Added
 
-- Proveedor genérico `openai_compatible` compatible con OpenAI Chat Completions sin streaming (`POST /chat/completions`) y consulta opcional `GET /models` para verificación (`openai_compatible.py`), reutilizando el puerto `AIProvider`, el registro, los límites y la redacción existentes; `fake` y `reflection` conservan su comportamiento.
-- Configuración no secreta `PSE_AI_PROVIDER=openai_compatible`, `PSE_AI_BASE_URL` y `PSE_AI_MODEL`, persistida por `pse provider set` en `<data_dir>/provider.json` (`provider`, `base_url`, `model`, `approved_hosts`) con precedencia por debajo de entorno/`.env`/TOML y sin contener nunca la clave.
-- Validación estricta de URL base en `domain/provider_url.py`, aplicada siempre en `Settings`, proveedor y CLI: solo `https`; `http` únicamente en loopback (`localhost`, `127.0.0.0/8`, `::1`) o redes privadas con aviso explícito; rechazo de credenciales embebidas, consultas, fragmentos y URLs terminadas en `/chat/completions`, `/responses` o `/models`; normalización de barra final.
-- Endurecimiento del cliente HTTP: TLS siempre verificado sin opción para desactivarlo, redirecciones no seguidas, timeout acotado y respuesta limitada a 2 MiB; errores 401/403/404/429/5xx traducidos a mensajes legibles sin repetir cuerpos ni cabeceras.
-- Almacén de credenciales con `keyring>=25.7,<26.0` (`infrastructure/credentials.py`), servicio `pse` y usuario estable `<proveedor>@<host>[:<puerto>]`; solo backends seguros del sistema, rechazo expreso de `keyrings.alt`, `fail`, nulo y desconocidos; lecturas explícitas con `get_password`; orden de resolución `PSE_AI_API_KEY` (entorno/configuración) > almacén > ninguna, con informe de origen y backend sin valor.
-- Comandos `pse provider set` (interactivo con entrada oculta o `--key-stdin`, sin clave como argumento), `pse provider show` (proveedor, host, modelo, origen y backend) y `pse provider clear` (confirmación `BORRAR` o `--yes`); primera configuración de un host distinto de Reflection con host de destino visible y confirmación textual `CONFIRMAR` persistida por host.
-- `pse doctor` y `pse doctor --verify-provider` ampliados con host, modelo, origen de la clave, backend y aviso por HTTP local; con `openai_compatible` mantienen las tres peticiones mínimas Chat Completions y añaden la comprobación opcional `GET /models`, degradando con mensaje claro si el servidor no la ofrece.
-- Documentación nueva `docs/PROVIDERS.md` y actualización de `README.md`, `docs/CLI.md`, `docs/GUIA_USO.md`, `docs/CONFIGURATION.md`, `docs/REFLECTION_BEAM.md`, `docs/DEPENDENCIES.md`, `docs/CHANGELOG.md`, `docs/DECISIONS.md` (ADR-050), `docs/PENDING.md`, `docs/ROADMAP.md` y `docs/project-state.md`.
-- Guía práctica de uso diario [`docs/GUIA_USO.md`](GUIA_USO.md) en español para Windows (CMD y PowerShell), con instalación global, ejemplos reales de todos los comandos, `pse context` en profundidad, configuración, backups, solución de problemas y límites conocidos; enlazada desde `README.md` y `docs/CLI.md`, con test determinista de sincronización frente a la ayuda real de la CLI y verificación de que el sdist incluye la guía.
+- Generic `openai_compatible` provider compatible with OpenAI Chat Completions without streaming (`POST /chat/completions`) and optional `GET /models` query for verification (`openai_compatible.py`), reusing the existing `AIProvider` port, registry, limits, and redaction; `fake` and `reflection` keep their behavior.
+- Non-secret configuration `PSE_AI_PROVIDER=openai_compatible`, `PSE_AI_BASE_URL`, and `PSE_AI_MODEL`, persisted by `pse provider set` in `<data_dir>/provider.json` (`provider`, `base_url`, `model`, `approved_hosts`) with precedence below environment/`.env`/TOML and never containing the key.
+- Strict base URL validation in `domain/provider_url.py`, always applied in `Settings`, provider, and CLI: only `https`; `http` only on loopback (`localhost`, `127.0.0.0/8`, `::1`) or private networks with an explicit warning; rejection of embedded credentials, queries, fragments, and URLs ending in `/chat/completions`, `/responses`, or `/models`; trailing-slash normalization.
+- HTTP client hardening: TLS always verified with no option to disable it, redirects not followed, bounded timeout, and response limited to 2 MiB; 401/403/404/429/5xx errors translated into readable messages without repeating bodies or headers.
+- Credential store with `keyring>=25.7,<26.0` (`infrastructure/credentials.py`), service `pse` and stable username `<proveedor>@<host>[:<puerto>]`; only secure system backends, explicit rejection of `keyrings.alt`, `fail`, null, and unknown backends; explicit reads with `get_password`; resolution order `PSE_AI_API_KEY` (environment/configuration) > store > none, reporting origin and backend without the value.
+- Commands `pse provider set` (interactive with hidden input or `--key-stdin`, no key as an argument), `pse provider show` (provider, host, model, origin, and backend), and `pse provider clear` (`BORRAR` confirmation or `--yes`); first configuration of a host other than Reflection with visible target host and textual confirmation `CONFIRMAR` persisted per host.
+- `pse doctor` and `pse doctor --verify-provider` extended with host, model, key origin, backend, and warning for local HTTP; with `openai_compatible` they keep the three minimal Chat Completions requests and add the optional `GET /models` check, degrading with a clear message if the server does not offer it.
+- New documentation `docs/PROVIDERS.md` and updates to `README.md`, `docs/CLI.md`, `docs/USAGE_GUIDE.md`, `docs/CONFIGURATION.md`, `docs/REFLECTION_BEAM.md`, `docs/DEPENDENCIES.md`, `docs/CHANGELOG.md`, `docs/DECISIONS.md` (ADR-050), `docs/PENDING.md`, `docs/ROADMAP.md`, and `docs/project-state.md`.
+- Practical daily-use guide [`docs/USAGE_GUIDE.md`](USAGE_GUIDE.md) in Spanish for Windows (CMD and PowerShell), with global installation, real examples of every command, `pse context` in depth, configuration, backups, troubleshooting, and known limits; linked from `README.md` and `docs/CLI.md`, with a deterministic synchronization test against the real CLI help and verification that the sdist includes the guide.
 
-### Cambiado
+### Changed
 
-- Versión **0.10.0** en `src/pse/__init__.py`, `uv.lock`, documentación y tests de empaquetado/versión.
-- `Settings` incorpora el perfil no secreto `provider.json` como fuente de menor prioridad y valida la URL base; `pse doctor` y `pse provider show` informan del origen de la clave y del backend.
-- CI de Gitea: el smoke de instalación limpia de wheel y sdist incluye `pse provider show` además de `pse --version`, el smoke headless, `pse doctor` y `pse context`.
+- Version **0.10.0** in `src/pse/__init__.py`, `uv.lock`, documentation, and packaging/version tests.
+- `Settings` incorporates the non-secret `provider.json` profile as a lower-priority source and validates the base URL; `pse doctor` and `pse provider show` report the key origin and backend.
+- Gitea CI: the clean wheel and sdist install smoke includes `pse provider show` in addition to `pse --version`, the headless smoke, `pse doctor`, and `pse context`.
 
-### Seguridad
+### Security
 
-- La clave nunca se escribe en logs, excepciones, `repr`, informes de `doctor`, SQLite, `.env` generados, `provider.json`, archivos ni salida del programa; la suite usa un backend keyring en memoria y una fixture que bloquea el almacén real, con marcadores ficticios comprobados en salidas, logs y archivos.
-- Validaciones de URL aplicadas en todos los caminos; redirecciones no seguidas (prueba de una sola petición y host configurado); TLS verificado sin opción de desactivación; cuerpos y cabeceras de error no reproducidos; `pse context` sigue sin red, proveedor ni configuración `PSE_*`.
-- `reflection` mantiene su adaptador específico sin cambios funcionales (verificado de nuevo contra la documentación oficial el 2026-12-17: base `https://api.reflection.ai/openai/v1`); `fake` sigue sin red ni lectura de clave.
+- The key is never written to logs, exceptions, `repr`, `doctor` reports, SQLite, generated `.env`, `provider.json`, files, or program output; the suite uses an in-memory keyring backend and a fixture that blocks the real store, with dummy markers checked in outputs, logs, and files.
+- URL validations applied on all paths; redirects not followed (single-request and configured-host test); verified TLS with no option to disable it; error bodies and headers not echoed; `pse context` still has no network, provider, or `PSE_*` configuration.
+- `reflection` keeps its specific adapter without functional changes (verified again against the official documentation on 2026-12-17: base `https://api.reflection.ai/openai/v1`); `fake` still has no network or key reads.
 
-### Calidad (0.10.0)
+### Quality (0.10.0)
 
-- Matriz local Python 3.11.18, 3.12.16, 3.13.18 y 3.14.10: **781 tests passed** en cada versión; cobertura global **96,40 %** (15.817 statements; 569/570 missing según versión, `--cov-fail-under=96`); `ruff check`, `ruff format --check`, `mypy src`, `uv lock --check`, `actionlint` y `pip-audit` en verde.
-- `uv build` y `twine check` efímero superados; instalación limpia 8/8 de wheel y sdist en 3.11–3.14 con smoke de `pse provider show` y `pse context` desde otro directorio.
-- Verificación manual Windows con servidor loopback simulado, confirmación de host, entrada temporal en el Administrador de credenciales y borrado con `provider clear`; sin claves en salidas, logs ni archivos; estado de herramienta restaurado.
-- CI de Gitea en `main` (push y tres `workflow_dispatch`) y en el tag `v0.10.0`; resultados reales consignados en el informe de la tarea y `docs/project-state.md`.
+- Local matrix Python 3.11.18, 3.12.16, 3.13.18, and 3.14.10: **781 tests passed** on each version; overall coverage **96.40%** (15,817 statements; 569/570 missing depending on version, `--cov-fail-under=96`); `ruff check`, `ruff format --check`, `mypy src`, `uv lock --check`, `actionlint`, and `pip-audit` all green.
+- `uv build` and ephemeral `twine check` passed; clean install 8/8 for wheel and sdist on 3.11–3.14 with a smoke of `pse provider show` and `pse context` from another directory.
+- Manual Windows verification with a simulated loopback server, host confirmation, temporary Credential Manager entry, and deletion with `provider clear`; no keys in outputs, logs, or files; tool state restored.
+- Gitea CI on `main` (push and three `workflow_dispatch`) and on tag `v0.10.0`; actual results recorded in the task report and `docs/project-state.md`.
 
-### Pendiente (0.10.0)
+### Pending (0.10.0)
 
-- Verificación real de Reflection sin clave; streaming/Responses/tools/structured outputs nativos fuera de alcance; publicación en PyPI/GitHub Releases, URL pública, visibilidad, runners Windows/macOS, run `150` y correo de autoría siguen pendientes de autorización/decisión (detalle en `docs/PENDING.md`).
+- Real Reflection verification without a key; native streaming/Responses/tools/structured outputs out of scope; publication on PyPI/GitHub Releases, public URL, visibility, Windows/macOS runners, run `150`, and authorship email remain pending authorization/decision (details in `docs/PENDING.md`).
 
 ## [0.9.0] - 2026-12-16
 
-### Añadido (Fase 12)
+### Added (Phase 12)
 
-- Comando `pse context [RUTA]` de solo lectura con `argparse`: imprime Markdown UTF-8 por `stdout` o lo guarda con `-o/--output` (sin sobrescribir sin `--force`); opciones `--max-files`, `--max-bytes`, `--max-file-bytes`, `--max-depth`, `--include`/`--exclude` repetibles, `--tree-only`, `--no-tree` y `--no-date`.
-- Salida Markdown determinista con cabecera (ruta relativa del proyecto, fecha UTC omitible, contadores y límites aplicados), árbol de directorios, archivos y directorios omitidos con motivo, secretos enmascarados por ruta y bloques de código con ruta relativa, lenguaje por extensión y vallas ampliadas si el contenido contiene triple tilde.
-- Priorización de contexto (README, metadatos del proyecto, documentación principal, entrypoints y resto), presupuesto de bytes con truncado explícito (`truncado: X de Y bytes`) y límites de archivos/profundidad/exploración informados en la salida.
-- Seguridad de `pse context`: solo lectura (único archivo creado `--output`), sin ejecución de código (`eval`, `exec`, `subprocess` o importación de módulos del proyecto), sin red ni proveedor de IA y sin leer `PSE_*`/`pse.toml`; exclusiones por defecto de `.git`, `node_modules`, `.venv*`, cachés, binarios y logs; subconjunto seguro del `.gitignore` de la raíz con estado explícito (`interpretado`/`no interpretado`); sin seguimiento de symlinks ni junctions; rechazo de travesía, nombres reservados de Windows, rutas largas y bucles; lectura acotada; binarios omitidos; UTF-8 inválido sustituido sin fallar; continuación ante entradas ilegibles.
-- Secretos siempre excluidos por nombre o directorio (`.env*`, `.envrc`, `*.pem`, `*.key`, `id_rsa*`, credenciales conocidas, `.ssh`/`.aws`/`.gnupg`), sin opción para incluirlos; los detectados en texto se enmascaran con la utilidad existente (`redact_knowledge`), ampliada para sustituir el bloque completo de claves privadas PEM. Cada exclusión y enmascarado se informa sin mostrar el valor.
-- Códigos de salida documentados para `pse context`: 0 correcto, 2 uso/argumentos, 3 ruta inexistente, 4 no es directorio, 5 permisos, 6 `--output` existente sin `--force` y 7 otro error de E/S; errores claros sin traza.
-- `docs/CLI.md` en español con instalación global (`uv tool install`, `uv tool update-shell`, `where pse`/`where.exe pse`, actualización, desinstalación, `--editable`), uso desde CMD/PowerShell, opciones globales, variables `PSE_*` (`set`/`setx`), ayuda real de todos los comandos, `doctor`/`backup`/`restore`, `pse context`, códigos de salida y solución de problemas; enlazado desde README y `USER_GUIDE.md`.
-- Tests nuevos: `tests/unit/test_context_unit.py`, `tests/integration/test_context_cli.py`, `tests/unit/test_cli_docs.py` (coincidencia literal de la ayuda documentada) y test de arquitectura de imports prohibidos en los módulos de contexto; smoke de `pse context` instalado desde otro directorio añadido al job `clean-install` de Gitea Actions.
-- ADR-049; documentación actualizada en README, `USER_GUIDE.md`, `CLI.md`, `ARCHITECTURE.md`, `CONFIGURATION.md`, `RELEASE.md`, `QUALITY_GATES.md`, `PENDING.md`, `ROADMAP.md`, `project-state.md` y notas de versión `RELEASE_NOTES_0.9.0.md`.
-- Versión **0.9.0** en `src/pse/__init__.py`; `uv.lock` regenerado/verificado con `uv lock --check`; tag anotado `v0.9.0` creado tras la CI de Gitea en verde.
+- Read-only `pse context [RUTA]` command with `argparse`: prints UTF-8 Markdown to `stdout` or saves it with `-o/--output` (without overwriting without `--force`); options `--max-files`, `--max-bytes`, `--max-file-bytes`, `--max-depth`, repeatable `--include`/`--exclude`, `--tree-only`, `--no-tree`, and `--no-date`.
+- Deterministic Markdown output with header (project relative path, omittable UTC date, counters, and applied limits), directory tree, omitted files and directories with reason, secrets masked by path, and code blocks with relative path, language by extension, and extended fences if the content contains triple backticks.
+- Context prioritization (README, project metadata, main documentation, entrypoints, and the rest), byte budget with explicit truncation (`truncado: X de Y bytes`), and file/depth/traversal limits reported in the output.
+- `pse context` security: read-only (only file created is `--output`), no code execution (`eval`, `exec`, `subprocess`, or importing project modules), no network or AI provider, and no reading of `PSE_*`/`pse.toml`; default exclusions for `.git`, `node_modules`, `.venv*`, caches, binaries, and logs; safe subset of the root `.gitignore` with explicit status (`interpretado`/`no interpretado`); no symlink or junction following; rejection of traversal, Windows reserved names, long paths, and loops; bounded reads; binaries omitted; invalid UTF-8 replaced without failing; continuation past unreadable entries.
+- Secrets always excluded by name or directory (`.env*`, `.envrc`, `*.pem`, `*.key`, `id_rsa*`, known credentials, `.ssh`/`.aws`/`.gnupg`), with no option to include them; those detected in text are masked with the existing utility (`redact_knowledge`), extended to replace the entire PEM private key block. Each exclusion and masking is reported without showing the value.
+- Exit codes documented for `pse context`: 0 success, 2 usage/arguments, 3 nonexistent path, 4 not a directory, 5 permissions, 6 existing `--output` without `--force`, and 7 other I/O error; clear errors without stack trace.
+- `docs/CLI.md` in Spanish with global installation (`uv tool install`, `uv tool update-shell`, `where pse`/`where.exe pse`, update, uninstall, `--editable`), usage from CMD/PowerShell, global options, `PSE_*` variables (`set`/`setx`), actual help for all commands, `doctor`/`backup`/`restore`, `pse context`, exit codes, and troubleshooting; linked from README and `USER_GUIDE.md`.
+- New tests: `tests/unit/test_context_unit.py`, `tests/integration/test_context_cli.py`, `tests/unit/test_cli_docs.py` (literal match of documented help), and architecture test for forbidden imports in the context modules; `pse context` smoke installed from another directory added to the `clean-install` job of Gitea Actions.
+- ADR-049; documentation updated in README, `USER_GUIDE.md`, `CLI.md`, `ARCHITECTURE.md`, `CONFIGURATION.md`, `RELEASE.md`, `QUALITY_GATES.md`, `PENDING.md`, `ROADMAP.md`, `project-state.md`, and release notes `RELEASE_NOTES_0.9.0.md`.
+- Version **0.9.0** in `src/pse/__init__.py`; `uv.lock` regenerated/verified with `uv lock --check`; annotated tag `v0.9.0` created after Gitea CI turned green.
 
-### Cambiado
+### Changed
 
-- `resolve_inside_root` extraído en `pse/application/paths.py` y reutilizado por `ArtifactPathResolver` y por el escáner de `pse context`.
-- `redact_knowledge` enmascara ahora el bloque completo `-----BEGIN ... PRIVATE KEY----- ... -----END ... PRIVATE KEY-----` además de los patrones existentes.
-- Inventario de runners (solo lectura, 2026-12-15): GitHub devuelve 0 runners autoalojados para el repositorio y la cuenta no tiene organizaciones accesibles; Gitea tiene 0 runners de repositorio, 0 de organización y 1 de instancia (`operiasystems-runner`, online, etiquetas `ubuntu-latest` y `operia-trusted`); en el equipo local no se encontraron servicios, procesos ni directorios típicos de runner. Sin migración ni instalación (`INSTALAR_RUNNER_WINDOWS=no`).
-- Limpieza documental y de tests: retiradas referencias obsoletas a etiquetas de runner y configuraciones del remoto anterior; historial y CHANGELOG conservan el registro histórico.
-- Run `150` del tag histórico `v0.8.1` (workflow anterior) sigue en cola: la API de Gitea 1.27.3 no expone cancelación y `DELETE` rechaza runs no terminados; queda documentado como pendiente de actualización o intervención externa.
+- `resolve_inside_root` extracted into `pse/application/paths.py` and reused by `ArtifactPathResolver` and by the `pse context` scanner.
+- `redact_knowledge` now masks the entire `-----BEGIN ... PRIVATE KEY----- ... -----END ... PRIVATE KEY-----` block in addition to the existing patterns.
+- Runner inventory (read-only, 2026-12-15): GitHub returns 0 self-hosted runners for the repository and the account has no accessible organizations; Gitea has 0 repository, 0 organization, and 1 instance runner (`operiasystems-runner`, online, labels `ubuntu-latest` and `operia-trusted`); on the local machine no typical runner services, processes, or directories were found. No migration or installation (`INSTALAR_RUNNER_WINDOWS=no`).
+- Documentation and test cleanup: obsolete references to runner labels and previous remote configurations removed; history and CHANGELOG preserve the historical record.
+- Run `150` of the historical tag `v0.8.1` (previous workflow) is still queued: Gitea API 1.27.3 does not expose cancellation and `DELETE` rejects unfinished runs; it is documented as pending update or external intervention.
 
-### Calidad (0.9.0)
+### Quality (0.9.0)
+- Local matrix on Python 3.11.18, 3.12.16, 3.13.18, and 3.14.10: **608 tests passed** on each version; overall coverage **96.30%** (14963 statements, 553 missing; `pse/application/context.py` and `pse/interface/cli_context.py` at 100%).
+- `ruff check .`, `ruff format --check .`, `mypy src`, `uv lock --check`, and `actionlint` all green; wheel and sdist builds with ephemeral `twine check`; clean install of wheel and sdist on all four versions with a `pse context` smoke test from another directory.
+- Gitea CI on `main` ran four times green and on tag `v0.9.0` green; no flakiness.
 
-- Matriz local en Python 3.11.18, 3.12.16, 3.13.18 y 3.14.10: **608 tests passed** en cada versión; cobertura global **96,30 %** (14963 statements, 553 missing; `pse/application/context.py` y `pse/interface/cli_context.py` al 100 %).
-- `ruff check .`, `ruff format --check .`, `mypy src`, `uv lock --check` y `actionlint` en verde; build de wheel y sdist con `twine check` efímero; instalación limpia de wheel y sdist en las cuatro versiones con smoke de `pse context` desde otro directorio.
-- CI de Gitea en `main` ejecutada cuatro veces en verde y en el tag `v0.9.0` en verde; sin intermitencias.
+### Pending (0.9.0)
 
-### Pendiente (0.9.0)
-
-- Se mantienen los pendientes de publicación/URL pública/visibilidad, verificación real de Reflection, runners Windows/macOS, retirada del run `150` y decisión sobre el correo de autoría; detalle en `PENDING.md`. `pse context` no incluye todavía salida JSON ni interpretación completa de `.gitignore` (solo subconjunto seguro documentado).
+- The pending items remain: publication/public URL/visibility, real Reflection verification, Windows/macOS runners, removal of run `150`, and a decision on the authorship email; details in `PENDING.md`. `pse context` still does not include JSON output or full `.gitignore` interpretation (only the documented safe subset).
 
 ## [0.8.2] - 2026-12-15
 
-### Añadido (Fase 10 y migración a Gitea)
+### Added (Phase 10 and Gitea migration)
 
-- Preparación de lanzamiento: CI con acciones actualizadas a versiones Node 24 y fijadas por SHA completo verificado contra etiquetas oficiales (`actions/checkout` v7.0.1, `astral-sh/setup-uv` v10.4.2, `actions/upload-artifact` v7.0.2, `actions/download-artifact` v8.0.2).
-- Job `audit` con `pip-audit==2.10.1` sobre el entorno bloqueado.
-- Instalación limpia del wheel y del sdist en la matriz, con versión, smoke headless y `pse doctor`.
-- `tests/test_ci_workflow.py` para impedir referencias mutables, runners no autorizados, permisos de escritura o credenciales persistidas; el sdist incluye `.gitea/workflows/ci.yml`.
-- Migración de la CI a Gitea Actions en `.gitea/workflows/ci.yml` (Gitea 1.27.3); eliminado el workflow duplicado de `.github/workflows` y retirado `.github` del sdist.
-- Runner real de Gitea `ubuntu-latest` (único runner online, con etiquetas `ubuntu-latest` y `operia-trusted`); matriz de CI reducida a Linux × Python 3.11-3.14. Windows y macOS quedan sin verificar en la nueva CI: Windows solo se prueba localmente y macOS no tiene runner disponible.
-- Workflow Gitea adaptado: `concurrency` eliminado, caché de `setup-uv` desactivada (`enable-cache: false`), `timeout-minutes` y `permissions` compatibles conservados, shells/rutas Linux únicas y job `reflection` opt-in por `workflow_dispatch`.
-- Remoto GitHub conservado localmente como `github-archive` sin push tras el bloqueo de su CI por límite de gasto; nuevo `origin` apunta al Gitea privado sin URL pública versionada. `[project.urls]` retirado y README con enlaces relativos hasta disponer de URL pública accesible.
-- Versión 0.8.2 en `src/pse/__init__.py` y `uv.lock`; notas de versión renombradas a `docs/RELEASE_NOTES_0.8.2.md`.
-- ADR-047 y ADR-048; actualización de `docs/RELEASE.md`, `QUALITY_GATES.md`, `PENDING.md`, `ROADMAP.md`, `project-state.md` y `CONFIGURATION.md`.
+- Release preparation: CI with actions updated to Node 24 versions and pinned by full SHA verified against official tags (`actions/checkout` v7.0.1, `astral-sh/setup-uv` v10.4.2, `actions/upload-artifact` v7.0.2, `actions/download-artifact` v8.0.2).
+- `audit` job with `pip-audit==2.10.1` on the locked environment.
+- Clean installation of wheel and sdist in the matrix, with version, headless smoke test, and `pse doctor`.
+- `tests/test_ci_workflow.py` to prevent mutable references, unauthorized runners, write permissions, or persisted credentials; the sdist includes `.gitea/workflows/ci.yml`.
+- CI migration to Gitea Actions in `.gitea/workflows/ci.yml` (Gitea 1.27.3); the duplicate workflow was removed from `.github/workflows` and `.github` was removed from the sdist.
+- Real Gitea runner `ubuntu-latest` (the only online runner, with labels `ubuntu-latest` and `operia-trusted`); CI matrix reduced to Linux × Python 3.11-3.14. Windows and macOS remain unverified in the new CI: Windows is only tested locally and macOS has no available runner.
+- Gitea workflow adapted: `concurrency` removed, `setup-uv` cache disabled (`enable-cache: false`), compatible `timeout-minutes` and `permissions` retained, Linux-only shells/paths, and opt-in `reflection` job via `workflow_dispatch`.
+- GitHub remote kept locally as `github-archive` with no pushes after its CI was blocked by a spending limit; the new `origin` points to the private Gitea instance with no versioned public URL. `[project.urls]` removed and README uses relative links until an accessible public URL is available.
+- Version 0.8.2 in `src/pse/__init__.py` and `uv.lock`; release notes renamed to `docs/RELEASE_NOTES_0.8.2.md`.
+- ADR-047 and ADR-048; updates to `docs/RELEASE.md`, `QUALITY_GATES.md`, `PENDING.md`, `ROADMAP.md`, `project-state.md`, and `CONFIGURATION.md`.
 
-### Corregido (Fase 10)
+### Fixed (Phase 10)
 
-- Doble carga inicial de pantallas al recibir `ScreenResume` en Textual 8: `ResumeReloadMixin` ignora la reanudación inicial y solo recarga tras una suspensión real, evitando que la segunda carga sobrescriba el estado de una acción del usuario (timeouts intermitentes de UI detectados en la matriz de Python 3.12).
-- CI remota en Windows: `.gitattributes` fija `* text=auto eol=lf` para evitar que los fixtures Markdown se conviertan a CRLF y rompan las comprobaciones de contenido.
-- CI remota en Ubuntu 3.11: el test de Knowledge UI sustituye pausas fijas por esperas deterministas a la finalización de workers, evitando cancelaciones intermitentes.
+- Double initial screen load when receiving `ScreenResume` in Textual 8: `ResumeReloadMixin` ignores the initial resume and only reloads after an actual suspension, preventing the second load from overwriting the state of a user action (intermittent UI timeouts detected in the Python 3.12 matrix).
+- Remote CI on Windows: `.gitattributes` sets `* text=auto eol=lf` to prevent Markdown fixtures from being converted to CRLF and breaking content checks.
+- Remote CI on Ubuntu 3.11: the Knowledge UI test replaces fixed pauses with deterministic waits for worker completion, avoiding intermittent cancellations.
 
-### Pendiente (Fase 10 / 0.8.2)
+### Pending (Phase 10 / 0.8.2)
 
-- Publicación en PyPI y GitHub Releases: no autorizada y sin credenciales; no existe workflow de publicación.
-- URL pública del proyecto: no configurada; `project.urls` permanece vacío y el README usa enlaces relativos hasta que exista una URL accesible.
-- Visibilidad pública: el repositorio remoto en Gitea sigue privado; no se ha cambiado.
-- Verificación real de Reflection Beam: `PSE_AI_API_KEY` y `REFLECTION_API_KEY` ausentes.
-- Correo de autoría en el historial: los commits usan `ceo@operiasystems.com`; no se reescribió el historial y la decisión queda pendiente antes de un eventual cambio a visibilidad pública.
-- Runners Windows/macOS en Gitea: no disponibles; solo existe el runner Linux `ubuntu-latest`.
+- Publication to PyPI and GitHub Releases: not authorized and no credentials; no publication workflow exists.
+- Project public URL: not configured; `project.urls` remains empty and the README uses relative links until an accessible URL exists.
+- Public visibility: the remote repository on Gitea remains private; it has not been changed.
+- Real Reflection Beam verification: `PSE_AI_API_KEY` and `REFLECTION_API_KEY` missing.
+- Authorship email in history: commits use `ceo@operiasystems.com`; history was not rewritten and the decision remains pending before any eventual switch to public visibility.
+- Windows/macOS runners on Gitea: unavailable; only the Linux runner `ubuntu-latest` exists.
 
 ## [0.8.1] - 2026-12-15
 
-### Añadido (Fase 9.1)
+### Added (Phase 9.1)
 
-- Licencia MIT con titular Antonio Juan González-Conde Abril (2026), declarada con PEP 639 (`license = "MIT"`, `license-files = ["LICENSE"]`), incluida en `.dist-info/licenses/LICENSE` del wheel y en la raíz del sdist, con test de empaquetado.
-- Respaldo completo portable `.zip` con instantánea online de SQLite, archivos actuales y snapshots de artefactos y `manifest.json` (formato, versión de app/esquema, fecha, tamaños, SHA-256 y hashes registrados).
-- Detección de inconsistencias por escritura concurrente con reintento acotado y rechazo sin producir respaldos falsamente íntegros.
-- Restauración segura: validación previa de manifiesto, rutas, límites, hashes, integridad SQLite y coherencia base/artefactos; protección zip-slip, enlaces simbólicos, nombres reservados y zip bombs.
-- Copia `pre-restore` completa, sustitución con journal de recuperación, migración de esquemas anteriores con backup previo y reconciliación posterior.
-- Compatibilidad con respaldos antiguos `.sqlite3` y modo explícito `pse backup --db-only` parcial, con avisos visibles.
-- `pse doctor` informa del último respaldo (fecha, completo o solo base de datos, rotación) y de restauraciones interrumpidas pendientes.
-- `docs/DEPENDENCIES.md` con revisión de compatibilidad de licencias; ADR-044 (MIT), ADR-045 (respaldos) y ADR-046 (Textual).
+- MIT license with holder Antonio Juan González-Conde Abril (2026), declared under PEP 639 (`license = "MIT"`, `license-files = ["LICENSE"]`), included in `.dist-info/licenses/LICENSE` of the wheel and at the root of the sdist, with a packaging test.
+- Full portable `.zip` backup with an online SQLite snapshot, current files, artifact snapshots, and `manifest.json` (format, app/schema version, date, sizes, SHA-256, and recorded hashes).
+- Detection of inconsistencies from concurrent writes with bounded retry and rejection without producing falsely complete backups.
+- Safe restore: prior validation of manifest, paths, limits, hashes, SQLite integrity, and database/artifact consistency; zip-slip, symlink, reserved-name, and zip-bomb protection.
+- Complete `pre-restore` copy, replacement with recovery journal, migration of earlier schemas with prior backup, and subsequent reconciliation.
+- Compatibility with legacy `.sqlite3` backups and explicit partial mode `pse backup --db-only`, with visible warnings.
+- `pse doctor` reports the last backup (date, full or database-only, rotation) and pending interrupted restores.
+- `docs/DEPENDENCIES.md` with license compatibility review; ADR-044 (MIT), ADR-045 (backups), and ADR-046 (Textual).
 
-### Cambiado (Fase 9.1)
+### Changed (Phase 9.1)
 
-- Versión 0.8.1; 564 tests y cobertura 96,10 % (`--cov-fail-under=95`, margen de 1,10 puntos).
-- Textual actualizado a `>=8.2.8,<9.0` tras evaluación aislada en Python 3.11–3.14; fixture de sesión en tests para el alias `renderable` eliminado en Textual 6.
-- Las migraciones previas siguen siendo solo de base de datos: las migraciones no tocan archivos, decisión cubierta por test.
+- Version 0.8.1; 564 tests and 96.10% coverage (`--cov-fail-under=95`, margin of 1.10 points).
+- Textual updated to `>=8.2.8,<9.0` after isolated evaluation on Python 3.11–3.14; session fixture in tests for the `renderable` alias removed in Textual 6.
+- Previous migrations remain database-only: migrations do not touch files, a decision covered by a test.
 
-### Seguridad (Fase 9.1)
+### Security (Phase 9.1)
 
-- Los respaldos completos contienen artefactos íntegros, incluidos posibles secretos de skills importadas, y no están cifrados; permisos restrictivos y advertencia documentada. El cifrado queda pendiente.
-- Validación estricta de archivos ZIP de respaldo con límites de entradas, tamaño y manifiesto.
+- Full backups contain complete artifacts, including possible secrets from imported skills, and are not encrypted; restrictive permissions and a documented warning. Encryption remains pending.
+- Strict validation of backup ZIP files with limits on entries, size, and manifest.
 
-### Añadido
+### Added
 
-- `pse doctor`: diagnóstico de solo lectura con integridad SQLite, claves foráneas, artefactos frente a sus hashes, journals pendientes, FTS5, proveedor, credenciales presentes (sin valor), logs, backups y tamaño de datos; `--repair` exige confirmación.
-- `pse doctor --verify-provider`: tres peticiones mínimas opt-in (conectividad/autenticación, salida estructurada y modelo inválido), con latencia, tokens y `request_id`, sin secretos.
-- `pse backup` y `pse restore`: copias consistentes con la API de SQLite, verificación, rotación, copia de seguridad previa a restaurar y restauración probada.
-- Copia automática y verificada antes de aplicar migraciones sobre una base con datos; un fallo de backup bloquea la migración.
-- Metadatos completos del paquete, clasificadores, versión dinámica desde `src/pse/__init__.py` e inclusión explícita de recursos en sdist/wheel.
-- `scripts/smoke_installation.py`: smoke de instalación limpia con versión, plantillas, `app.tcss`, migraciones y arranque headless real.
-- `docs/USER_GUIDE.md`, `docs/RELEASE.md` y `docs/DEPENDENCIES.md`.
-- Job opcional de CI para verificación real de Reflection y matriz Linux/Windows/macOS.
+- `pse doctor`: read-only diagnosis with SQLite integrity, foreign keys, artifacts against their hashes, pending journals, FTS5, provider, present credentials (without values), logs, backups, and data size; `--repair` requires confirmation.
+- `pse doctor --verify-provider`: three minimal opt-in requests (connectivity/authentication, structured output, and invalid model), with latency, tokens, and `request_id`, without secrets.
+- `pse backup` and `pse restore`: consistent backups via the SQLite API, verification, rotation, pre-restore safety copy, and tested restoration.
+- Automatic, verified copy before applying migrations on a database with data; a backup failure blocks migration.
+- Complete package metadata, classifiers, dynamic version from `src/pse/__init__.py`, and explicit inclusion of resources in sdist/wheel.
+- `scripts/smoke_installation.py`: clean-install smoke test with version, templates, `app.tcss`, migrations, and real headless startup.
+- `docs/USER_GUIDE.md`, `docs/RELEASE.md`, and `docs/DEPENDENCIES.md`.
+- Optional CI job for real Reflection verification and Linux/Windows/macOS matrix.
 
-### Cambiado
+### Changed
 
-- La suite usa `pytest-randomly` y `pytest-xdist`; las esperas de UI son por condición.
-- `pytest` se actualiza a 9.2 y `pytest-asyncio` a 1.5 para eliminar PYSEC-2026-1845.
-- `Database` ejecuta `quick_check(1)` al conectar y ofrece conexión de solo lectura y escritura masiva.
-- Reglas de seguridad `S` de Ruff activadas, con SQL parametrizado y justificaciones explícitas.
-- Directorios y archivos de datos restringen permisos en POSIX (0700/0600).
-- El workflow de CI fija `uv`, añade build, instalación limpia y `uv lock --check`.
+- The suite uses `pytest-randomly` and `pytest-xdist`; UI waits are condition-based.
+- `pytest` updated to 9.2 and `pytest-asyncio` to 1.5 to eliminate PYSEC-2026-1845.
+- `Database` runs `quick_check(1)` on connect and offers a read-only connection and bulk writes.
+- Ruff `S` security rules enabled, with parameterized SQL and explicit justifications.
+- Data directories and files restrict permissions on POSIX (0700/0600).
+- The CI workflow pins `uv`, and adds build, clean install, and `uv lock --check`.
 
-### Corregido
+### Fixed
 
-- Carrera real en Project Knowledge: recargas concurrentes del listado podían dejar el `ListView` sin selección y las acciones Archivar/Eliminar quedaban inertes. Se serializa la recarga y se restaura la selección.
-- Backups en Windows: los context managers de `sqlite3` no cierran la conexión y `os.replace` fallaba por el handle abierto; ahora se cierran explícitamente.
-- Las acciones de entrevista (guardar, cerrar, confirmar, rechazar, reintentar) y el guardado del editor de conocimiento ya no se descartan si un worker anterior seguía terminando; la acción más reciente sustituye al worker.
-- La instalación editable conservaba metadatos `0.1.0`; la versión dinámica y `uv sync` los alinean con `pse --version`.
-- Las bases corruptas producen un mensaje comprensible sin modificar el archivo.
+- Real race in Project Knowledge: concurrent list reloads could leave the `ListView` without a selection and the Archive/Delete actions inert. Reload is serialized and selection is restored.
+- Backups on Windows: `sqlite3` context managers do not close the connection and `os.replace` failed due to the open handle; connections are now closed explicitly.
+- Interview actions (save, close, confirm, reject, retry) and knowledge editor saves are no longer discarded if a previous worker was still finishing; the most recent action replaces the worker.
+- Editable installation kept `0.1.0` metadata; the dynamic version and `uv sync` align it with `pse --version`.
+- Corrupt databases produce a comprehensible message without modifying the file.
 
-### Seguridad
+### Security
 
-- Auditoría de dependencias con `pip-audit`: sin vulnerabilidades conocidas tras actualizar pytest.
-- Test de arquitectura que prohíbe `eval`, `exec`, `compile`, `subprocess`, `pickle`, `marshal` y `shelve` en el código.
-- Los logs de operaciones de conocimiento no contienen contenido ni secretos, con test de protección.
+- Dependency audit with `pip-audit`: no known vulnerabilities after updating pytest.
+- Architecture test prohibiting `eval`, `exec`, `compile`, `subprocess`, `pickle`, `marshal`, and `shelve` in the code.
+- Knowledge operation logs contain no content or secrets, with a protection test.
 
 
 ## [0.8.0] - 2026-12-14
 
-### Añadido
+### Added
 
-- Project Knowledge: proyectos, entradas tipadas, estados confirmado/inferido/pendiente, vigencia y ciclo de vida lógico.
-- Entradas versionadas como Markdown en `ArtifactStore` con metadatos, hashes, historial, diff y reversión como versión nueva.
-- Enlaces validados a prompts, skills, suites, sesiones, artefactos y entradas; relaciones de sustitución, contradicción, dependencia y derivación.
-- Migración 8 con perfiles, tipos, entradas, versiones, enlaces, relaciones, importaciones, paquetes, envíos, usos, propuestas, análisis e índice de búsqueda.
-- Búsqueda determinista con FTS5 opcional y alternativa sobre tablas normales; ranking explicable por coincidencia, tipo, estado y vigencia.
-- Paquete de contexto con presupuesto de caracteres/tokens, vista previa exacta, aprobación, hash, inclusión/exclusión de entradas y resumen de omisiones.
-- Barrera de privacidad: solo un paquete aprobado llega al proveedor; modo `never_send`, enmascarado de secretos y registro auditable de envíos.
-- Importación segura de `.md`/`.txt` con límites, UTF-8, detección de binarios, symlinks, duplicados por hash, informe y recuperación compensada.
-- Detección de obsolescencia por fuente, revisión manual y exportación Markdown con `INDEX.md` y manifiesto verificable.
-- Análisis determinista y análisis IA opcional de conocimiento con validación, descarte de referencias y origen por hallazgo.
-- Propuestas de retroalimentación deterministas y asistidas por IA, aceptadas o rechazadas de forma explícita.
-- Precarga de la especificación como inferida con `knowledge_entry_id`, detección de contradicciones y trazabilidad de paquetes/entradas usadas.
-- TUI completa de Project Knowledge: proyectos, editor, importación, búsqueda, historial, política, paquetes, análisis, propuestas, envíos y exportación.
-- Controles visibles de contexto en Prompt Engineering, Skill Creation, Skill Optimization y Skill Suite Management.
-- Codec público de manifiesto de skill reutilizado por Skill Architect, Skill Optimizer y Suite.
+- Project Knowledge: projects, typed entries, confirmed/inferred/pending states, validity, and logical lifecycle.
+- Entries versioned as Markdown in `ArtifactStore` with metadata, hashes, history, diff, and rollback as a new version.
+- Validated links to prompts, skills, suites, sessions, artifacts, and entries; substitution, contradiction, dependency, and derivation relationships.
+- Migration 8 with profiles, types, entries, versions, links, relationships, imports, packages, submissions, uses, proposals, analyses, and search index.
+- Deterministic search with optional FTS5 and fallback over regular tables; ranking explainable by match, type, state, and validity.
+- Context package with character/token budget, exact preview, approval, hash, inclusion/exclusion of entries, and summary of omissions.
+- Privacy barrier: only an approved package reaches the provider; `never_send` mode, secret masking, and auditable send log.
+- Safe import of `.md`/`.txt` with limits, UTF-8, binary detection, symlinks, duplicate detection by hash, report, and compensated recovery.
+- Staleness detection by source, manual review, and Markdown export with `INDEX.md` and a verifiable manifest.
+- Deterministic analysis and optional AI analysis of knowledge with validation, discarding of references, and provenance per finding.
+- Deterministic and AI-assisted feedback proposals, explicitly accepted or rejected.
+- Spec preloading as inferred with `knowledge_entry_id`, contradiction detection, and traceability of packages/entries used.
+- Full Project Knowledge TUI: projects, editor, import, search, history, policy, packages, analysis, proposals, submissions, and export.
+- Visible context controls in Prompt Engineering, Skill Creation, Skill Optimization, and Skill Suite Management.
+- Public skill manifest codec reused by Skill Architect, Skill Optimizer, and Suite.
 
-### Cambiado
+### Changed
 
-- Versión del proyecto a 0.8.0.
-- Project Knowledge deja de ser una sección pendiente; todas las secciones del menú son funcionales.
-- Los `except` de rollback/reconciliación de suites se acotan a errores esperados y los casos excepcionales se registran.
-- Los errores de proveedor de conocimiento se normalizan como `KnowledgeError`; los hallazgos IA se filtran contra el paquete y la suite real.
+- Project version to 0.8.0.
+- Project Knowledge is no longer a pending section; all menu sections are functional.
+- Suite rollback/reconciliation `except` blocks are narrowed to expected errors, and exceptional cases are logged.
+- Knowledge provider errors are normalized as `KnowledgeError`; AI findings are filtered against the real package and suite.
 
-### Corregido
+### Fixed
 
-- La aprobación y el envío comparan el hash del texto previsualizado; una modificación posterior bloquea el envío.
-- Las entradas archivadas permanecen indexadas para filtros explícitos, pero se excluyen del contexto y de la búsqueda por defecto.
-- La UI de entradas y diffs enmascara secretos sin destruir el contenido original al guardar una edición no modificada.
-- La reconciliación de importaciones archiva las entradas creadas por un trabajo interrumpido y marca el trabajo como fallido.
-- Los borrados de proyecto son lógicos y no eliminan prompts, skills o suites compartidos.
+- Approval and submission compare the hash of the previewed text; a later modification blocks submission.
+- Archived entries remain indexed for explicit filters but are excluded from context and default search.
+- The entries and diffs UI masks secrets without destroying the original content when saving an unmodified edit.
+- Import reconciliation archives entries created by an interrupted job and marks the job as failed.
+- Project deletions are logical and do not delete shared prompts, skills, or suites.
 
-### Seguridad
+### Security
 
-- Todo contenido de conocimiento se trata como datos no confiables y nunca se ejecuta.
-- El conocimiento solo sale a un proveedor mediante un paquete aprobado, con vista previa, hash y registro de envío.
-- Los secretos se enmascaran en UI, logs, SQLite de trabajo, índice, paquetes y proveedor.
-- El modo `never_send` bloquea el envío aunque el paquete esté aprobado.
-- La exportación exige confirmación de sobrescritura, usa backup y verifica hashes.
+- All knowledge content is treated as untrusted data and is never executed.
+- Knowledge only leaves to a provider through an approved package, with preview, hash, and submission record.
+- Secrets are masked in the UI, logs, working SQLite, index, packages, and provider.
+- `never_send` mode blocks submission even if the package is approved.
+- Export requires overwrite confirmation, uses a backup, and verifies hashes.
 
-### Pruebas
+### Tests
 
-- 447 tests pasados en Python 3.11, 3.12, 3.13 y 3.14.
-- Cobertura del 95 %.
-- `ruff`, `ruff format` y `mypy --strict` en verde.
-- Migración 8 desde el esquema 7 con datos y recuperación de importaciones interrumpidas.
-- Corpus de tres proyectos, contenido adversarial, pruebas de privacidad con proveedor espía y smoke headless de Project Knowledge.
-- Reflection Beam real: no verificado por ausencia de clave.
+- 447 tests passed on Python 3.11, 3.12, 3.13, and 3.14.
+- 95% coverage.
+- `ruff`, `ruff format`, and `mypy --strict` green.
+- Migration 8 from schema 7 with data and recovery of interrupted imports.
+- Corpus of three projects, adversarial content, privacy tests with a spy provider, and headless smoke test of Project Knowledge.
+- Real Reflection Beam: not verified due to missing key.
 
 ## [0.7.0] - 2026-12-14
 
-### Añadido
+### Added
 
-- Skill Suite Architect: definición versionada de suites con miembros, pins, roles, responsabilidades, dependencias, contratos, interfaces y convenciones.
-- Migración 7: `skill_suites`, `skill_suite_versions`, `skill_suite_reviews`, `skill_suite_impacts` y `skill_suite_changes`.
-- Grafo determinista con ciclos canónicos, orden topológico, dependencias directas/indirectas, huérfanos y puntos únicos de fallo.
-- Validación conjunta de IDs, pins, colisiones, contratos, interfaces, convenciones, responsabilidades, dependencias en texto, linter individual y propagación de seguridad.
-- Impacto determinista sobre propuestas aceptadas con clasificación `compatible`, `potentially_incompatible` e `incompatible`, contratos/convenciones tocados y revalidación simulada.
-- Change sets coordinados todo-o-nada con versión nueva de suite, rollback compensado y reconciliación de estados interrumpidos.
-- Exportación a directorios OpenCode más `pse-suite.json`, con backup, restauración y verificación SHA-256 de ida y vuelta.
-- TUI de Skill Suite Management: lista, creación, workspace, editor JSON, validación, impacto, change sets, aplicación, exportación, reversión e historial.
-- Análisis IA opcional de estructura, revisión e impacto con filtrado de referencias inexistentes y descarte de salidas inválidas.
-- Corpus de suites defectuosas y sanas, adversariales de IA, escenarios de impacto, recuperación y smoke headless.
-- Aviso explícito de secretos en el informe de importación de skills.
+- Skill Suite Architect: versioned definition of suites with members, pins, roles, responsibilities, dependencies, contracts, interfaces, and conventions.
+- Migration 7: `skill_suites`, `skill_suite_versions`, `skill_suite_reviews`, `skill_suite_impacts`, and `skill_suite_changes`.
+- Deterministic graph with canonical cycles, topological order, direct/indirect dependencies, orphans, and single points of failure.
+- Joint validation of IDs, pins, collisions, contracts, interfaces, conventions, responsibilities, text dependencies, individual linter, and security propagation.
+- Deterministic impact on accepted proposals with `compatible`, `potentially_incompatible`, and `incompatible` classification, touched contracts/conventions, and simulated revalidation.
+- All-or-nothing coordinated change sets with new suite version, compensated rollback, and reconciliation of interrupted states.
+- Export to OpenCode directories plus `pse-suite.json`, with backup, restoration, and round-trip SHA-256 verification.
+- Skill Suite Management TUI: list, creation, workspace, JSON editor, validation, impact, change sets, application, export, revert, and history.
+- Optional AI analysis of structure, review, and impact with filtering of nonexistent references and discarding of invalid outputs.
+- Corpus of defective and healthy suites, AI adversarial tests, impact scenarios, recovery, and headless smoke test.
+- Explicit secret warning in the skill import report.
 
-### Cambiado
+### Changed
 
-- Versión del proyecto a 0.7.0.
-- Skill Suite Management deja de ser una sección pendiente.
-- `quality.py` y las operaciones de propuestas del Optimizer se dividen en módulos cohesivos sin cambiar la API pública.
-- Se divide el análisis de suites en orquestación (`analysis.py`) y reglas deterministas (`analysis_rules.py`).
-- La TUI de suites se separa en lista, workspace y editores para evitar módulos monolíticos.
+- Project version to 0.7.0.
+- Skill Suite Management is no longer a pending section.
+- `quality.py` and the Optimizer proposal operations are split into cohesive modules without changing the public API.
+- Suite analysis is split into orchestration (`analysis.py`) and deterministic rules (`analysis_rules.py`).
+- The suites TUI is separated into list, workspace, and editors to avoid monolithic modules.
 
-### Corregido
+### Fixed
 
-- Canonicalización de ciclos del grafo: se eliminan duplicados y se cierra cada ciclo con su nodo inicial real.
-- La clasificación de impacto usa el resultado de `impact_classification`; antes se calculaba y se descartaba.
-- Un fallo tardío del change set restaura la definición de suite, elimina la versión de suite recién creada y devuelve las propuestas a `accepted`.
-- La exportación por defecto de la TUI crea el directorio `exports/` antes de publicar y conserva el destino si la escritura falla.
-- El contexto IA de suites y los hallazgos devueltos por el modelo se redactan antes de persistirse o enviarse.
-- El contexto IA se acota con `suite_analysis_max_context_chars` y se filtran autodependencias y autointerfaces sugeridas.
+- Graph cycle canonicalization: duplicates are removed and each cycle is closed with its real starting node.
+- Impact classification uses the result of `impact_classification`; previously it was calculated and then discarded.
+- A late change set failure restores the suite definition, removes the newly created suite version, and returns proposals to `accepted`.
+- Default TUI export creates the `exports/` directory before publishing and preserves the target if writing fails.
+- Suite AI context and findings returned by the model are redacted before being persisted or sent.
+- AI context is bounded by `suite_analysis_max_context_chars`, and self-dependencies and self-interfaces are filtered from suggestions.
 
-### Seguridad
+### Security
 
-- El contenido de las skills se trata como datos y nunca se ejecuta.
-- Los secretos se enmascaran en UI, logs, SQLite de trabajo y proveedor.
-- La IA no puede introducir miembros, contratos ni dependencias que no existan en la suite.
-- La exportación exige confirmación de sobrescritura y restaura el destino si la publicación falla.
+- Skill content is treated as data and never executed.
+- Secrets are masked in the UI, logs, working SQLite, and provider.
+- AI cannot introduce members, contracts, or dependencies that do not exist in the suite.
+- Export requires overwrite confirmation and restores the target if publishing fails.
 
-### Pruebas
+### Tests
 
-- 390 tests pasados en Python 3.11, 3.12, 3.13 y 3.14.
-- Cobertura del 95 %.
-- `ruff`, `ruff format` y `mypy --strict` en verde.
-- Migración 7 desde el esquema 6 con datos, sin modificar migraciones anteriores.
-- Smoke UI de suite: crear, añadir miembro, validar, impacto, change set, aplicar, exportar, revertir e historial.
-- Reflection Beam real: no verificado por ausencia de clave.
+- 390 tests passed on Python 3.11, 3.12, 3.13, and 3.14.
+- 95% coverage.
+- `ruff`, `ruff format`, and `mypy --strict` green.
+- Migration 7 from schema 6 with data, without modifying previous migrations.
+- Suite UI smoke test: create, add member, validate, impact, change set, apply, export, revert, and history.
+- Real Reflection Beam: not verified due to missing key.
 
 ## [0.6.0] - 2026-12-12
 
-### Añadido
+### Added
 
-- Skill Optimizer: importación segura de directorios y `SKILL.md` suelto, con informe, límites, hashes y sin seguir symlinks.
-- Copia compuesta versionada e inmutable en v1, detección de duplicados/cambios y reimportación sin sobrescritura.
-- Migración 6: `sessions.role`, `skill_imports`, `skill_analyses` y metadatos de preservación en propuestas.
-- Análisis determinista ampliado: estructura, ambigüedad, contradicciones, redundancia, responsabilidades, dependencias y seguridad.
-- Análisis IA validado con descarte de ubicaciones falsas, reparación acotada, deduplicación y defensa contra inyección.
-- Propuestas con categoría, impacto, riesgo, obsolescencia, solapamiento y confirmación explícita de alto impacto.
-- Aplicación atómica como versión nueva, revalidación con confirmación de regresión y comparación con el original.
-- Exportación con confirmación reforzada del directorio de origen y verificación de ida y vuelta.
-- Recuperación de importaciones y análisis interrumpidos.
-- TUI de Skill Optimization: lista, importador con vista previa, workspace, filtros, propuestas, comparación y exportación.
-- Corpus de cinco skills defectuosas, pruebas adversarias y escenarios de importación.
+- Skill Optimizer: safe import of directories and standalone `SKILL.md`, with report, limits, hashes, and without following symlinks.
+- Versioned, immutable composite copy in v1, duplicate/change detection, and reimport without overwrite.
+- Migration 6: `sessions.role`, `skill_imports`, `skill_analyses`, and preservation metadata in proposals.
+- Expanded deterministic analysis: structure, ambiguity, contradictions, redundancy, responsibilities, dependencies, and security.
+- Validated AI analysis with discarding of false locations, bounded repair, deduplication, and injection defense.
+- Proposals with category, impact, risk, staleness, overlap, and explicit high-impact confirmation.
+- Atomic application as a new version, revalidation with regression confirmation, and comparison with the original.
+- Export with reinforced confirmation of the source directory and round-trip verification.
+- Recovery of interrupted imports and analyses.
+- Skill Optimization TUI: list, importer with preview, workspace, filters, proposals, comparison, and export.
+- Corpus of five defective skills, adversarial tests, and import scenarios.
 
-### Cambiado
+### Changed
 
-- Versión del proyecto a 0.6.0.
-- Skill Optimization deja de ser una sección pendiente.
-- El frontmatter de skills se documenta según la verificación de OpenCode: opcional, con ID derivado de la ruta.
-- El workspace de Prompt y Skill Creation reutiliza componentes de presentación compartidos.
+- Project version to 0.6.0.
+- Skill Optimization is no longer a pending section.
+- Skill frontmatter is documented according to OpenCode verification: optional, with ID derived from the path.
+- The Prompt and Skill Creation workspace reuses shared presentation components.
 
-### Seguridad
+### Security
 
-- El contenido importado se trata como datos y nunca se ejecuta; test de arquitectura ampliado.
-- Los secretos se enmascaran en UI, logs, hallazgos y contexto enviado al proveedor.
-- Exportar al directorio original exige confirmación explícita.
-- Las propuestas que debilitan seguridad o cambian metadatos protegidos requieren confirmación.
+- Imported content is treated as data and never executed; architecture test expanded.
+- Secrets are masked in the UI, logs, findings, and context sent to the provider.
+- Exporting to the original directory requires explicit confirmation.
+- Proposals that weaken security or change protected metadata require confirmation.
 
-### Pruebas
+### Tests
 
-- 355 tests pasados en Python 3.11, 3.12, 3.13 y 3.14.
-- Cobertura del 95 %.
-- `ruff`, `ruff format` y `mypy --strict` en verde.
-- Migración 6 desde el esquema 5 con datos, corpus de skills, adversariales y smoke headless de Skill Optimization.
-- Reflection Beam real: no verificado por ausencia de clave.
+- 355 tests passed on Python 3.11, 3.12, 3.13, and 3.14.
+- 95% coverage.
+- `ruff`, `ruff format`, and `mypy --strict` green.
+- Migration 6 from schema 5 with data, skill corpus, adversarial tests, and headless smoke test of Skill Optimization.
+- Real Reflection Beam: not verified due to missing key.
 
 ## [0.5.0] - 2026-12-12
 
-### Añadido
+### Added
 
-- Skill Architect: entrevista propia con dimensiones y secciones de skill, suficiencia determinista y persistencia por turno.
-- Generación estructurada de skills con validación de secciones, cobertura, rutas, recursos y scripts inertes.
-- Artefacto compuesto versionado atómicamente en `skills/<session_id>/manifest.json`, con hash por archivo.
-- Linter determinista de estructura, cobertura, trazabilidad, duplicación, placeholders, secretos y riesgos en scripts.
-- Revisión combinada (linter + IA), propuestas con diff, detección de obsolescencia/solapamiento y revalidación.
-- Exportación a archivos editables `SKILL.md` + `references/`, `templates/` y `scripts/`, con confirmación de sobrescritura.
-- Migración 5: `sessions.kind` y tablas `skill_generations`, `skill_reviews`, `skill_proposals` y `skill_iterations`.
-- Recuperación de generaciones e iteraciones de skill interrumpidas.
-- `SkillCreationScreen` y `SkillWorkspaceScreen` en la TUI, con generación, revisión, propuestas, aplicación, exportación e historial.
-- Proveedor `fake` determinista para entrevista, generación y revisión de skills.
+- Skill Architect: dedicated interview with skill dimensions and sections, deterministic sufficiency, and per-turn persistence.
+- Structured skill generation with validation of sections, coverage, paths, resources, and inert scripts.
+- Composite artifact versioned atomically in `skills/<session_id>/manifest.json`, with hash per file.
+- Deterministic linter for structure, coverage, traceability, duplication, placeholders, secrets, and risks in scripts.
+- Combined review (linter + AI), proposals with diff, staleness/overlap detection, and revalidation.
+- Export to editable files `SKILL.md` + `references/`, `templates/`, and `scripts/`, with overwrite confirmation.
+- Migration 5: `sessions.kind` and tables `skill_generations`, `skill_reviews`, `skill_proposals`, and `skill_iterations`.
+- Recovery of interrupted skill generations and iterations.
+- `SkillCreationScreen` and `SkillWorkspaceScreen` in the TUI, with generation, review, proposals, application, export, and history.
+- Deterministic `fake` provider for skill interview, generation, and review.
 
-### Cambiado
+### Changed
 
-- Versión del proyecto a 0.5.0.
-- `SessionKind` distingue sesiones de prompt y de skill; las sesiones antiguas siguen siendo `prompt`.
-- El menú principal habilita **Skill Creation** y conserva el flujo de Prompt Engineering.
+- Project version to 0.5.0.
+- `SessionKind` distinguishes prompt and skill sessions; old sessions remain `prompt`.
+- The main menu enables **Skill Creation** and keeps the Prompt Engineering flow.
 
-### Seguridad
+### Security
 
-- Los scripts de skill se tratan como datos y nunca se ejecutan.
-- Las rutas de recursos se validan contra traversal y nombres reservados.
-- La exportación rechaza archivos, symlinks y sobrescritura sin confirmación explícita.
-- La edición manual del manifiesto se adopta como versión nueva; no se sobrescribe silenciosamente.
+- Skill scripts are treated as data and never executed.
+- Resource paths are validated against traversal and reserved names.
+- Export rejects files, symlinks, and overwriting without explicit confirmation.
+- Manual manifest editing is adopted as a new version; it is not silently overwritten.
 
-### Pruebas
+### Tests
 
-- 305 tests pasados en Python 3.11, 3.12, 3.13 y 3.14.
-- Cobertura del 95 %.
-- `ruff`, `ruff format` y `mypy --strict` en verde.
-- Migración 5 desde el esquema 4, escenarios de referencia, pruebas adversarias y smoke de la TUI de skill.
-- Reflection Beam real: no verificado por ausencia de clave.
+- 305 tests passed on Python 3.11, 3.12, 3.13, and 3.14.
+- 95% coverage.
+- `ruff`, `ruff format`, and `mypy --strict` green.
+- Migration 5 from schema 4, reference scenarios, adversarial tests and skill TUI smoke tests.
+- Real Reflection Beam: not verified due to missing key.
 
 ## [0.4.0] - 2026-12-12
 
-### Añadido
+### Added
 
-- Generación de prompts desde una especificación cerrada, con salida JSON validada, reparación acotada y error normalizado.
-- Plantilla de secciones versionada como recurso y trazabilidad sección → elementos de especificación.
-- Advertencias por elementos inferidos o pendientes y bloqueo de pendientes como hechos.
-- Linter determinista de estructura, longitudes, marcadores, variables, duplicación, contradicciones y seguridad.
-- Revisión IA con validación de ubicaciones, descarte de hallazgos inválidos e informe combinado con origen.
-- Propuestas de optimización con diff, aceptación/rechazo, detección de propuestas obsoletas o ambiguas y solapamientos.
-- Aplicación atómica como nueva versión, revalidación determinista y límite configurable de iteraciones.
-- Detección de edición externa y adopción explícita como versión nueva.
-- Exportación a ruta elegida, con validación de directorio/symlink y sin sobrescritura silenciosa.
-- Migración 4 para generaciones, informes, propuestas e iteraciones, probada desde el esquema 3 con datos.
-- Reconciliación al arrancar para generaciones e iteraciones interrumpidas.
-- Workspace de prompt en la TUI: generar, revisar, proponer, aceptar/rechazar, aplicar, exportar, historial y cancelación.
-- `fake` determinista para generación y revisión, con guiones por escenario.
-- Refactor del motor de entrevista en módulos cohesivos (`base`, `validation`, `prompting`, `turn_operations`, `state_operations`, `markdown`).
+- Prompt generation from a closed specification, with validated JSON output, bounded repair and normalized error reporting.
+- Section template versioned as a resource and section → specification items traceability.
+- Warnings for inferred or pending items and blocking of pending items as facts.
+- Deterministic linter for structure, lengths, markers, variables, duplication, contradictions and safety.
+- AI review with location validation, discarding of invalid findings and combined report with origin.
+- Optimization proposals with diff, accept/reject, detection of obsolete or ambiguous proposals and overlaps.
+- Atomic application as a new version, deterministic revalidation and configurable iteration limit.
+- Detection of external edits and explicit adoption as a new version.
+- Export to a chosen path, with directory/symlink validation and no silent overwriting.
+- Migration 4 for generations, reports, proposals and iterations, tested from schema 3 with data.
+- Startup reconciliation for interrupted generations and iterations.
+- Prompt workspace in the TUI: generate, review, propose, accept/reject, apply, export, history and cancellation.
+- Deterministic `fake` for generation and review, with scripts per scenario.
+- Refactor of the interview engine into cohesive modules (`base`, `validation`, `prompting`, `turn_operations`, `state_operations`, `markdown`).
 
-### Cambiado
+### Changed
 
-- Versión del proyecto a 0.4.0.
-- Prompt Engineering incluye el flujo completo de Prompt Architect (F5 desde una entrevista cerrada).
-- El proveedor de prompt se construye al arrancar sin hacer peticiones; la UI muestra el proveedor activo.
+- Project version to 0.4.0.
+- Prompt Engineering includes the full Prompt Architect flow (F5 from a closed interview).
+- The prompt provider is built at startup without making requests; the UI shows the active provider.
 
-### Seguridad
+### Security
 
-- El modelo solo propone JSON; la aplicación valida referencias, secciones, cobertura y transiciones.
-- Los datos de especificación y prompt se escapan antes de entrar en las plantillas.
-- El linter marca secretos, comandos y exfiltración como advertencias; el contenido nunca se ejecuta.
-- La exportación rechaza directorios, symlinks y sobrescritura sin confirmación explícita.
-- La edición manual no destruye historial: se adopta como versión nueva.
+- The model only proposes JSON; the application validates references, sections, coverage and transitions.
+- Specification and prompt data are escaped before entering templates.
+- The linter flags secrets, commands and exfiltration as warnings; content is never executed.
+- Export rejects directories, symlinks and overwriting without explicit confirmation.
+- Manual editing does not destroy history: it is adopted as a new version.
 
-### Pruebas
+### Tests
 
-- 278 tests pasados en Python 3.11, 3.12, 3.13 y 3.14.
-- Cobertura del 95 %.
-- `ruff`, `ruff format` y `mypy --strict` en verde.
-- Migración 4 desde el esquema 3, escenarios de referencia, pruebas adversarias y smoke completo de la TUI.
-- Reflection Beam real: no verificado por ausencia de clave.
+- 278 tests passed on Python 3.11, 3.12, 3.13 and 3.14.
+- 95% coverage.
+- `ruff`, `ruff format` and `mypy --strict` green.
+- Migration 4 from schema 3, reference scenarios, adversarial tests and full TUI smoke test.
+- Real Reflection Beam: not verified due to missing key.
 
 ## [0.3.0] - 2026-12-11
 
-### Añadido
+### Added
 
-- Motor de entrevista adaptativa del Prompt Architect con sesiones, turnos, preguntas, contradicciones y cambios persistidos.
-- `SpecificationItem` con dimensión, confianza y turno de origen; dimensiones configurables como datos y reglas de transición.
-- Suficiencia determinista por cobertura obligatoria, contradicciones abiertas y pendientes críticos; cierre forzado como "cerrada con pendientes".
-- Contrato `InterviewModelOutput` con Pydantic, reparación acotada y validación semántica en la aplicación.
-- Puerto `InterviewModel` y adaptador `ProviderInterviewModel` sobre el proveedor de IA existente.
-- Plantillas versionadas como recursos del paquete, idioma configurable y contexto mínimo con historial acotado.
-- Persistencia atómica por turno, turnos fallidos reintentables, trazabilidad de proveedor/modelo/tokens/request id y reanudación.
-- Especificación guardada como Markdown versionado mediante `ArtifactStore`; no se genera el prompt final.
-- Migración 3 (`interview_sessions`, `interview_turns`, `interview_questions`, `interview_contradictions`) desde el esquema 2 con datos.
-- Pantalla **Prompt Engineering**: lista de sesiones, nueva entrevista con idea multilínea, conversación y panel de especificación en vivo, actividad/cancelación, confirmación/rechazo, reintento, guardado y cierre.
-- Configuración `PSE_INTERVIEW_LANGUAGE`, `PSE_INTERVIEW_HISTORY_LIMIT`, `PSE_INTERVIEW_MAX_REPAIR_ATTEMPTS` y `PSE_INTERVIEW_MAX_CRITICAL_PENDING`.
+- Adaptive interview engine for Prompt Architect with sessions, turns, questions, contradictions and persisted changes.
+- `SpecificationItem` with dimension, confidence and originating turn; configurable dimensions as data and transition rules.
+- Deterministic sufficiency by mandatory coverage, open contradictions and critical pending items; forced closure as "closed with pending items".
+- `InterviewModelOutput` contract with Pydantic, bounded repair and semantic validation in the application.
+- `InterviewModel` port and `ProviderInterviewModel` adapter over the existing AI provider.
+- Templates versioned as package resources, configurable language and minimal context with bounded history.
+- Atomic persistence per turn, retryable failed turns, provider/model/tokens/request id traceability and resumption.
+- Specification saved as versioned Markdown through `ArtifactStore`; the final prompt is not generated.
+- Migration 3 (`interview_sessions`, `interview_turns`, `interview_questions`, `interview_contradictions`) from schema 2 with data.
+- **Prompt Engineering** screen: session list, new interview with multiline idea, conversation and live specification panel, activity/cancellation, confirmation/rejection, retry, saving and closing.
+- Configuration `PSE_INTERVIEW_LANGUAGE`, `PSE_INTERVIEW_HISTORY_LIMIT`, `PSE_INTERVIEW_MAX_REPAIR_ATTEMPTS` and `PSE_INTERVIEW_MAX_CRITICAL_PENDING`.
 
-### Cambiado
+### Changed
 
-- Versión del proyecto a 0.3.0.
-- El menú muestra Prompt Engineering como disponible; el resto de módulos funcionales sigue pendiente.
-- El proveedor de entrevista se construye al arrancar sin hacer peticiones; si falta la clave, la UI lo indica y permite reintentar la configuración.
-- El proveedor fake incorpora un guion determinista de entrevista activado por la marca `PSE_INTERVIEW`.
+- Project version to 0.3.0.
+- The menu shows Prompt Engineering as available; the remaining functional modules are still pending.
+- The interview provider is built at startup without making requests; if the key is missing, the UI indicates it and allows retrying configuration.
+- The fake provider includes a deterministic interview script activated by the `PSE_INTERVIEW` flag.
 
-### Seguridad
+### Security
 
-- El modelo solo propone JSON; la aplicación valida referencias, dimensiones, transiciones y protege los ítems confirmados.
-- El contenido de usuario y modelo se escapa para que no pueda cerrar los delimitadores estructurales del prompt.
-- El contexto enviado se limita a idea, especificación, preguntas/contradicciones abiertas e historial acotado.
-- Los turnos fallidos conservan el mensaje del usuario sin aplicar propuestas inválidas.
-- La UI muestra errores seguros; el detalle queda en el log redactado.
+- The model only proposes JSON; the application validates references, dimensions and transitions and protects confirmed items.
+- User and model content is escaped so it cannot close the prompt's structural delimiters.
+- The context sent is limited to the idea, specification, open questions/contradictions and bounded history.
+- Failed turns keep the user's message without applying invalid proposals.
+- The UI shows safe errors; details remain in the redacted log.
 
-### Pruebas
+### Tests
 
-- 238 tests pasados en Python 3.11, 3.12, 3.13 y 3.14.
-- Cobertura del 95 %.
-- `ruff`, `ruff format` y `mypy --strict` en verde.
-- Migración 3 probada desde el esquema 2 con datos; flujo completo de Prompt Engineering en TUI headless.
+- 238 tests passed on Python 3.11, 3.12, 3.13 and 3.14.
+- 95% coverage.
+- `ruff`, `ruff format` and `mypy --strict` green.
+- Migration 3 tested from schema 2 with data; full Prompt Engineering flow in the headless TUI.
 
 ## [0.2.0] - 2026-12-11
 
-### Añadido
+### Added
 
-- `ArtifactStore` con archivos canónicos, snapshots inmutables, SHA-256, tamaño, autor, origen y motivo.
-- Protocolo de escritura con temporales, `os.replace`, journal y reconciliación al arrancar.
-- Detección de archivos ausentes/modificados y protección contra overwrite silencioso.
-- Diff textual read-only y reversión como nueva versión con referencia a la versión origen.
-- `Page[T]` y paginación en puertos/repositorios; `update`/`delete` de agregados.
-- `SpecificationState` persistido por sesión y `SessionRecoveryService`.
-- Migración 2 (columnas de versión y `session_specifications`) desde el esquema de Fase 1.
-- History & Versions en la TUI: artefactos, versiones, contenido y diff, con estados vacíos y errores de integridad.
-- Hook privado de Textual encapsulado en `interface/textual_compat.py`, con test de contrato y fallback.
-- `uv.lock`, workflow de CI por matriz Python 3.11–3.14 y documentación de reproducibilidad.
-- Script manual `scripts/create_demo_data.py` para datos de demostración aislados.
-- Validación completa en Python 3.11, 3.12, 3.13 y 3.14.
+- `ArtifactStore` with canonical files, immutable snapshots, SHA-256, size, author, origin and reason.
+- Write protocol with temporary files, `os.replace`, journal and startup reconciliation.
+- Detection of missing/modified files and protection against silent overwrite.
+- Read-only textual diff and rollback as a new version with a reference to the source version.
+- `Page[T]` and pagination in ports/repositories; `update`/`delete` of aggregates.
+- `SpecificationState` persisted per session and `SessionRecoveryService`.
+- Migration 2 (version columns and `session_specifications`) from the Phase 1 schema.
+- History & Versions in the TUI: artifacts, versions, content and diff, with empty states and integrity errors.
+- Private Textual hook encapsulated in `interface/textual_compat.py`, with contract test and fallback.
+- `uv.lock`, CI workflow across the Python 3.11–3.14 matrix and reproducibility documentation.
+- Manual script `scripts/create_demo_data.py` for isolated demo data.
+- Full validation on Python 3.11, 3.12, 3.13 and 3.14.
 
-### Cambiado
+### Changed
 
-- Versión del proyecto a 0.2.0.
-- Listados de repositorios devuelven `Page` en lugar de listas completas.
-- `ArtifactVersion` añade `size_bytes`, `author` y `origin`.
-- Menú: History & Versions deja de ser pendiente; el resto de módulos sigue pendiente.
-- `Settings`/UI de error permiten volver desde errores de History.
+- Project version to 0.2.0.
+- Repository listings return `Page` instead of complete lists.
+- `ArtifactVersion` adds `size_bytes`, `author` and `origin`.
+- Menu: History & Versions is no longer pending; the remaining modules are still pending.
+- `Settings`/error UI allow returning from History errors.
 
-### Seguridad
+### Security
 
-- Rutas de artefactos resueltas y comprobadas contra la raíz; rechazo de symlinks que escapan.
-- Journals y snapshots no registrados se eliminan o cuarentenan, nunca se ejecutan.
-- La UI muestra mensajes seguros; el detalle queda en el log redactado.
-- El historial no se destruye: las versiones son append-only.
+- Artifact paths resolved and checked against the root; rejection of escaping symlinks.
+- Unregistered journals and snapshots are deleted or quarantined, never executed.
+- The UI shows safe messages; details remain in the redacted log.
+- History is not destroyed: versions are append-only.
 
-### Pruebas
+### Tests
 
-- 192 tests pasados en cada una de las cuatro versiones de Python.
-- Cobertura del 94 %.
-- `ruff`, `ruff format` y `mypy --strict` en verde.
-- CI preparada, no ejecutada ni publicada.
+- 192 tests passed on each of the four Python versions.
+- 94% coverage.
+- `ruff`, `ruff format` and `mypy --strict` green.
+- CI prepared, not executed or published.
 
 ## [0.1.0] - 2026-12-11
 
-### Añadido
+### Added
 
-- Arquitectura modular `domain`, `application`, `infrastructure`, `intelligence`, `interface` con `bootstrap` como raíz de composición.
-- Configuración Pydantic Settings con precedencia documentada, rutas multiplataforma, `SecretStr` y resumen enmascarado.
-- Logging rotado a archivo, consola opt-in en `stderr` y formatter de redacción de secretos.
-- Jerarquía de errores PSE, pantalla de error global en Textual y cierre limpio de SQLite.
-- Modelos de dominio: `Project`, `Session`, `Artifact`, `ArtifactVersion`, `SpecificationItem` y `SpecificationState`.
-- Puertos de repositorio con `Protocol` y adaptadores SQLite para proyectos, sesiones, artefactos y versiones.
-- SQLite con claves foráneas, WAL, `synchronous=FULL`, transacciones `BEGIN IMMEDIATE` y migraciones versionadas idempotentes.
-- Abstracción de proveedores de IA, registro, proveedor `fake` determinista y adaptador de Reflection Beam sin streaming.
-- TUI con menú de siete secciones, navegación por teclado, pantallas de pendiente y Settings con secretos enmascarados.
-- Tests unitarios, integración SQLite real y tests de TUI con pilot.
-- Documentación de arquitectura, configuración, Reflection Beam, dominio, decisiones, roadmap, calidad y pendientes.
+- Modular architecture `domain`, `application`, `infrastructure`, `intelligence`, `interface` with `bootstrap` as composition root.
+- Pydantic Settings configuration with documented precedence, cross-platform paths, `SecretStr` and masked summary.
+- Rotated file logging, opt-in console on `stderr` and secret-redaction formatter.
+- PSE error hierarchy, global error screen in Textual and clean SQLite shutdown.
+- Domain models: `Project`, `Session`, `Artifact`, `ArtifactVersion`, `SpecificationItem` and `SpecificationState`.
+- Repository ports with `Protocol` and SQLite adapters for projects, sessions, artifacts and versions.
+- SQLite with foreign keys, WAL, `synchronous=FULL`, `BEGIN IMMEDIATE` transactions and idempotent versioned migrations.
+- AI provider abstraction, registry, deterministic `fake` provider and Reflection Beam adapter without streaming.
+- TUI with a seven-section menu, keyboard navigation, pending screens and Settings with masked secrets.
+- Unit tests, real SQLite integration tests and TUI tests with pilot.
+- Documentation on architecture, configuration, Reflection Beam, domain, decisions, roadmap, quality and pending items.
 
-### Seguridad
+### Security
 
-- El proveedor por defecto es `fake`; no se realizan llamadas externas en Fase 1.
-- Las claves se leen de entorno/`.env`, no se guardan en SQLite y se enmascaran en logs y pantallas.
-- Las rutas de artefactos se validan para impedir escapes del directorio.
-- El contenido importado se trata como datos y nunca se ejecuta.
+- The default provider is `fake`; no external calls are made in Phase 1.
+- Keys are read from the environment/`.env`, not stored in SQLite and masked in logs and screens.
+- Artifact paths are validated to prevent directory escapes.
+- Imported content is treated as data and never executed.
 
-### Pruebas
+### Tests
 
-- 115 tests pasados.
-- Cobertura del 94 %.
-- `ruff`, `ruff format` y `mypy --strict` en verde.
+- 115 tests passed.
+- 94% coverage.
+- `ruff`, `ruff format` and `mypy --strict` green.

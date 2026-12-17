@@ -16,6 +16,7 @@ from typing import Literal, Protocol, cast
 from pydantic import SecretStr
 
 from pse.domain.errors import CredentialStoreError
+from pse.domain.i18n import t
 from pse.domain.provider_url import validate_base_url
 
 SERVICE_NAME = "pse"
@@ -41,7 +42,7 @@ class BackendStatus:
         if self.usable:
             return f"{self.label} ({self.backend_id})"
         detail = f": {self.reason}" if self.reason else ""
-        return f"no disponible{detail}"
+        return t("extra5.infrastructure.credentials.BackendStatus.describe.001", p1=detail)
 
 
 _SECURE_BACKENDS: dict[tuple[str, str], str] = {
@@ -66,33 +67,36 @@ def classify_backend(backend: object) -> BackendStatus:
         except Exception as exc:
             return BackendStatus(
                 usable=False,
-                label="cadena de backends",
+                label=t("extra3.infrastructure.credentials.classify_backend.001"),
                 backend_id=f"{module}.{name}",
-                reason=f"no se pudo inspeccionar la cadena ({type(exc).__name__})",
+                reason=t(
+                    "extra.infrastructure.credentials.classify_backend.001", p1=type(exc).__name__
+                ),
             )
         if not children:
             return BackendStatus(
                 usable=False,
-                label="cadena de backends",
+                label=t("extra3.infrastructure.credentials.classify_backend.002"),
                 backend_id=f"{module}.{name}",
-                reason="no hay backends de credenciales seguros disponibles",
+                reason=t("extra.infrastructure.credentials.classify_backend.002"),
             )
         statuses = [classify_backend(child) for child in children]
         rejected = [status for status in statuses if not status.usable]
         if rejected:
+            fallback_reason = t("extra4.infrastructure.credentials.classify_backend.001")
             reasons = "; ".join(
-                f"{status.label}: {status.reason or 'no permitido'}" for status in rejected
+                f"{status.label}: {status.reason or fallback_reason}" for status in rejected
             )
             return BackendStatus(
                 usable=False,
-                label="cadena de backends",
+                label=t("extra3.infrastructure.credentials.classify_backend.003"),
                 backend_id=f"{module}.{name}",
-                reason=f"contiene backends no seguros ({reasons})",
+                reason=t("extra5.infrastructure.credentials.classify_backend.001", p1=reasons),
             )
         labels = ", ".join(dict.fromkeys(status.label for status in statuses))
         return BackendStatus(
             usable=True,
-            label=f"cadena de backends seguros ({labels})",
+            label=t("extra3.infrastructure.credentials.classify_backend.004", p1=labels),
             backend_id=f"{module}.{name}",
             reason=None,
         )
@@ -111,27 +115,27 @@ def classify_backend(backend: object) -> BackendStatus:
             usable=False,
             label="keyrings.alt",
             backend_id=f"{module}.{name}",
-            reason="backend en claro o de respaldo rechazado (keyrings.alt)",
+            reason=t("extra3.infrastructure.credentials.classify_backend.005"),
         )
     if module == "keyring.backends.fail":
         return BackendStatus(
             usable=False,
             label="keyring fail",
             backend_id=f"{module}.{name}",
-            reason="no hay backend de credenciales del sistema disponible",
+            reason=t("infrastructure.credentials.classify_backend.001"),
         )
     if module == "keyring.backends.null":
         return BackendStatus(
             usable=False,
             label="keyring null",
             backend_id=f"{module}.{name}",
-            reason="backend nulo rechazado",
+            reason=t("extra4.infrastructure.credentials.classify_backend.002"),
         )
     return BackendStatus(
         usable=False,
-        label="backend no permitido",
+        label=t("extra4.infrastructure.credentials.classify_backend.003"),
         backend_id=f"{module}.{name}",
-        reason="solo se admiten almacenes de credenciales seguros del sistema",
+        reason=t("extra.infrastructure.credentials.classify_backend.003"),
     )
 
 
@@ -144,7 +148,7 @@ def current_backend() -> tuple[object | None, BackendStatus]:
             usable=False,
             label="keyring",
             backend_id="keyring",
-            reason=f"no se pudo importar keyring ({type(exc).__name__})",
+            reason=t("extra.infrastructure.credentials.current_backend.001", p1=type(exc).__name__),
         )
     try:
         backend = keyring.get_keyring()
@@ -153,7 +157,7 @@ def current_backend() -> tuple[object | None, BackendStatus]:
             usable=False,
             label="keyring",
             backend_id="keyring",
-            reason=f"no se pudo inicializar keyring ({type(exc).__name__})",
+            reason=t("extra.infrastructure.credentials.current_backend.002", p1=type(exc).__name__),
         )
     return backend, classify_backend(backend)
 
@@ -180,7 +184,7 @@ class SystemCredentialStore:
         """Return the stable profile username for a provider and destination host."""
         normalised_provider = provider.strip().lower()
         if not normalised_provider:
-            raise ValueError("El proveedor no puede estar vacío.")
+            raise ValueError(t("infrastructure.credentials.SystemCredentialStore.username.001"))
         validated = validate_base_url(base_url)
         return f"{normalised_provider}@{validated.host}"
 
@@ -192,8 +196,7 @@ class SystemCredentialStore:
             raise CredentialStoreError(
                 f"Could not read credential from keyring: {type(exc).__name__}",
                 user_message=(
-                    "No se pudo leer la clave del almacén de credenciales del sistema. "
-                    "Puedes usar PSE_AI_API_KEY en el entorno."
+                    t("infrastructure.credentials.SystemCredentialStore.get_password.001")
                 ),
             ) from exc
         if value is None or not value.strip():
@@ -203,15 +206,14 @@ class SystemCredentialStore:
     def set_password(self, provider: str, base_url: str, secret: str) -> None:
         username = self.username(provider, base_url)
         if not secret:
-            raise ValueError("La clave de API no puede estar vacía.")
+            raise ValueError(t("infrastructure.credentials.SystemCredentialStore.set_password.001"))
         try:
             self._backend.set_password(SERVICE_NAME, username, secret)
         except Exception as exc:
             raise CredentialStoreError(
                 f"Could not store credential in keyring: {type(exc).__name__}",
                 user_message=(
-                    "No se pudo guardar la clave en el almacén de credenciales del sistema. "
-                    "No se ha escrito en archivos; puedes usar PSE_AI_API_KEY en el entorno."
+                    t("infrastructure.credentials.SystemCredentialStore.set_password.002")
                 ),
             ) from exc
 
@@ -231,7 +233,7 @@ class SystemCredentialStore:
             raise CredentialStoreError(
                 f"Could not delete credential from keyring: {type(exc).__name__}",
                 user_message=(
-                    "No se pudo borrar la clave del almacén de credenciales del sistema."
+                    t("infrastructure.credentials.SystemCredentialStore.delete_password.001")
                 ),
             ) from exc
         return True
@@ -241,10 +243,10 @@ def open_credential_store() -> SystemCredentialStore:
     """Open the active system credential store, rejecting unsafe backends."""
     backend, status = current_backend()
     if not status.usable or backend is None:
-        detail = status.reason or "backend no disponible"
+        detail = status.reason or t("extra4.infrastructure.credentials.open_credential_store.001")
         raise CredentialStoreError(
             f"Unsafe or unavailable keyring backend: {status.backend_id}",
-            user_message=f"No hay un almacén de credenciales seguro disponible: {detail}.",
+            user_message=t("infrastructure.credentials.open_credential_store.001", p1=detail),
         )
     return SystemCredentialStore(cast(CredentialBackend, backend), status)
 
@@ -260,9 +262,9 @@ class ResolvedCredential:
     @property
     def origin_label(self) -> str:
         if self.origin == "environment":
-            return "PSE_AI_API_KEY (entorno/configuración)"
+            return t("infrastructure.credentials.ResolvedCredential.origin_label.001")
         if self.origin == "credential_store":
-            return "almacén de credenciales del sistema"
+            return t("infrastructure.credentials.ResolvedCredential.origin_label.002")
         return "ninguna"
 
     @property
@@ -295,8 +297,8 @@ def resolve_provider_credential(
             origin="none",
             backend=BackendStatus(
                 usable=False,
-                label="almacén de credenciales",
-                backend_id="no disponible",
+                label=t("infrastructure.credentials.resolve_provider_credential.001"),
+                backend_id=t("extra4.infrastructure.credentials.resolve_provider_credential.001"),
                 reason=exc.user_message,
             ),
         )

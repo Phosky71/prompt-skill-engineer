@@ -1,5 +1,8 @@
 # Guía de uso diario de PSE en Windows
 
+[English](../USAGE_GUIDE.md) | **Español**
+
+
 Esta guía está pensada para una persona que quiere usar **Prompt & Skill Engineer**
 desde Windows (CMD o PowerShell), en cualquier carpeta y sin abrir el código del
 repositorio. Explica cómo instalar el comando `pse`, cómo usarlo desde cualquier
@@ -36,13 +39,13 @@ uv build
 
 Esto crea el wheel y el sdist en `dist\`. Para la versión actual:
 
-- `dist\prompt_skill_engineer-0.10.0-py3-none-any.whl`
-- `dist\prompt_skill_engineer-0.10.0.tar.gz`
+- `dist\prompt_skill_engineer-0.11.0-py3-none-any.whl`
+- `dist\prompt_skill_engineer-0.11.0.tar.gz`
 
 Instala el wheel como herramienta aislada de usuario:
 
 ```powershell
-uv tool install C:\ruta\a\pse\dist\prompt_skill_engineer-0.10.0-py3-none-any.whl
+uv tool install C:\ruta\a\pse\dist\prompt_skill_engineer-0.11.0-py3-none-any.whl
 ```
 
 `uv tool install` crea un entorno propio para `pse` y coloca el ejecutable en el
@@ -50,13 +53,13 @@ directorio de binarios de herramientas de `uv`. Si ya estabas dentro de la raíz
 del repositorio, la ruta relativa equivalente es:
 
 ```powershell
-uv tool install .\dist\prompt_skill_engineer-0.10.0-py3-none-any.whl
+uv tool install .\dist\prompt_skill_engineer-0.11.0-py3-none-any.whl
 ```
 
 También se puede instalar el sdist (uv compila el wheel al instalar):
 
 ```powershell
-uv tool install C:\ruta\a\pse\dist\prompt_skill_engineer-0.10.0.tar.gz
+uv tool install C:\ruta\a\pse\dist\prompt_skill_engineer-0.11.0.tar.gz
 ```
 
 ### 1.3. Añadir `pse` al `PATH` con `uv tool update-shell`
@@ -89,11 +92,11 @@ pse --version
 Salida esperada de `pse --version`:
 
 ```text
-pse 0.10.0
+pse 0.11.0
 ```
 
 Si `where pse` o `where.exe pse` muestra la ruta del ejecutable y `pse
---version` devuelve `pse 0.10.0`, la herramienta está lista para usarse desde
+--version` devuelve `pse 0.11.0`, la herramienta está lista para usarse desde
 cualquier directorio.
 
 ### 1.5. Instalación desde el repositorio con `--editable`
@@ -117,7 +120,7 @@ wheel, desinstala y reinstala:
 
 ```powershell
 uv tool uninstall prompt-skill-engineer
-uv tool install C:\ruta\a\pse\dist\prompt_skill_engineer-0.10.0-py3-none-any.whl
+uv tool install C:\ruta\a\pse\dist\prompt_skill_engineer-0.11.0-py3-none-any.whl
 ```
 
 ### 1.6. Actualizar con `--force` y desinstalar
@@ -126,7 +129,7 @@ Si reconstruyes un wheel nuevo (por ejemplo tras `uv build`), actualiza la
 herramienta instalada con `--force`:
 
 ```powershell
-uv tool install --force C:\ruta\a\pse\dist\prompt_skill_engineer-0.10.0-py3-none-any.whl
+uv tool install --force C:\ruta\a\pse\dist\prompt_skill_engineer-0.11.0-py3-none-any.whl
 ```
 
 `uv tool upgrade prompt-skill-engineer` solo sirve cuando el paquete está
@@ -175,7 +178,7 @@ o, en un entorno virtual de desarrollo del repositorio:
 Salida esperada cuando el paquete está disponible en ese Python:
 
 ```text
-pse 0.10.0
+pse 0.11.0
 ```
 
 **Importante:** `uv tool install` aísla PSE en su propio entorno; no instala el
@@ -269,7 +272,7 @@ caracteres, con soporte de color.
 pse
 ```
 
-Contenido real de la pantalla inicial de una ejecución de PSE 0.10.0 (resumen de
+Contenido real de la pantalla inicial de una ejecución de PSE 0.11.0 (resumen de
 textos; los bordes, colores y el subtítulo pueden variar según la terminal):
 
 ```text
@@ -298,7 +301,7 @@ echo %ERRORLEVEL%
 ```
 
 ```text
-pse 0.10.0
+pse 0.11.0
 0
 ```
 
@@ -322,7 +325,7 @@ Salida de ejemplo (recortada; las rutas se muestran tal como las pasa `pse`):
 
 ```text
 PSE doctor
-Aplicación: 0.10.0
+Aplicación: 0.11.0
 Python: 3.14.10
 Esquema: 8 (último: 8)
 Datos: C:\ruta\a\datos
@@ -357,7 +360,7 @@ zona de comprobaciones; la ruta y los tamaños variarán en tu equipo):
 
 ```text
 PSE doctor
-Aplicación: 0.10.0
+Aplicación: 0.11.0
 Python: 3.14.10
 Esquema: 8 (último: 8)
 Datos: C:\ruta\a\datos
@@ -575,7 +578,9 @@ implementa) y muestra host, modelo y origen de la clave.
 
 `pse context` lee un directorio de proyecto sin modificarlo. No ejecuta código
 del proyecto, no llama a proveedores de IA, no accede a la red y no lee la
-configuración `PSE_*`, `pse.toml` ni `--data-dir`. El único archivo que puede
+configuración de proveedor/datos `PSE_*` ni `pse.toml`; para el idioma de
+salida solo lee `PSE_LANGUAGE` y el idioma persistido con `--data-dir` (o
+`PSE_DATA_DIR`). El único archivo que puede
 crear o sobrescribir es el indicado con `--output`.
 
 La salida Markdown contiene:
@@ -1100,7 +1105,8 @@ Se comprobó ejecutando `pse doctor` en directorios temporales con `.env`,
 proceso se usó `datos_proceso`; sin esa variable pero con `.env` se usó
 `datos_env`; con solo `pse.toml` se usó `datos_toml`; con `--data-dir` se usó
 `datos_cli`; y en un directorio vacío se usó el valor por defecto
-`%LOCALAPPDATA%\Operia\pse`. `pse context` no lee ninguna de estas
+`%LOCALAPPDATA%\Operia\pse`. `pse context` no carga la configuración de
+proveedor/datos (solo `PSE_LANGUAGE` y el idioma persistido para la salida); no lee ninguna de estas
 configuraciones.
 
 ### 5.4. Probar con el proveedor `fake` sin red
@@ -1232,7 +1238,7 @@ tal como aparecen en la consola. En CMD, el código se obtiene con
 | `.gitignore` aparece como `no interpretado` | Contiene sintaxis fuera del subconjunto seguro (negaciones, `**`, clases o escapes) o no es un archivo UTF-8 válido. Usa `--exclude` o simplifica el `.gitignore`; el detalle está en `docs/CLI.md`. |
 | `.env.example` no aparece en el contexto | Se excluye por la regla de secretos `.env*` y no existe opción para incluirlo. Mantén las plantillas con otro nombre si necesitas documentarlas. |
 | Faltan archivos por límite o tamaño | Revisa la sección `Archivos omitidos` y ajusta `--max-files`, `--max-bytes`, `--max-file-bytes` o `--max-depth`. Los archivos mayores que `--max-file-bytes` se omiten como `demasiado grande`. |
-| El proveedor o la configuración fallan | `pse context` no usa proveedor ni configuración `PSE_*`: si falla, el problema no es la configuración de IA. Para la TUI usa `pse doctor`, `pse provider show` y revisa [`docs/PROVIDERS.md`](PROVIDERS.md). |
+| El proveedor o la configuración fallan | `pse context` no usa proveedor ni carga configuración `PSE_*` (solo selección de idioma): si falla, el problema no es la configuración de IA. Para la TUI usa `pse doctor`, `pse provider show` y revisa [`docs/PROVIDERS.md`](PROVIDERS.md). |
 | `pse provider set` no guarda la clave | El backend del sistema no está disponible o es inseguro (`keyrings.alt`, nulo o sin sesión gráfica). Revisa el mensaje; usa `PSE_AI_API_KEY` en el entorno como alternativa sin guardar la clave en archivos. |
 | `pse provider show` no muestra la clave | Es deliberado: solo muestra el origen y el backend. La clave nunca se imprime. |
 | La TUI no arranca o la base falla | Ejecuta `pse doctor`; revisa `logs\pse.log` y restaura un respaldo con `pse restore` si la integridad falla. |
@@ -1241,7 +1247,8 @@ tal como aparecen en la consola. En CMD, el código se obtiene con
 
 - **`pse context` no es un sustituto de un asistente de IA:** solo lee y
   empaqueta texto del proyecto; no resume, no llama a proveedores, no accede a
-  la red y no lee `.env` ni variables de configuración de PSE.
+  la red y no carga `.env`, `pse.toml` ni configuración de proveedor (solo
+  `PSE_LANGUAGE`/idioma persistido para la salida).
 - **`.gitignore`:** solo se interpreta el subconjunto seguro del `.gitignore` de
   la raíz descrito en la sección 4.3; no soporta negaciones `!`, `**`, clases,
   escapes ni `.gitignore` anidados. Si el archivo no cumple el subconjunto, se
@@ -1281,7 +1288,7 @@ tal como aparecen en la consola. En CMD, el código se obtiene con
   se avisa explícitamente; TLS se verifica siempre y no se siguen redirecciones.
   En sistemas sin almacén seguro utilizable la clave debe ir en
   `PSE_AI_API_KEY`; nunca se guarda en claro.
-- **Versión:** esta guía corresponde a PSE **0.10.0** y al tag `v0.10.0`; no es
+- **Versión:** esta guía corresponde a PSE **0.11.0** y al tag `v0.11.0`; no es
   una guía de publicación en PyPI.
 
 ## Documentación relacionada
@@ -1300,3 +1307,25 @@ tal como aparecen en la consola. En CMD, el código se obtiene con
 - [`docs/RELEASE.md`](RELEASE.md): construcción, verificación y lanzamiento.
 - [`docs/CHANGELOG.md`](CHANGELOG.md): cambios por versión.
 - [`docs/QUALITY_GATES.md`](QUALITY_GATES.md): puertas de calidad y validación.
+
+
+## Selección de idioma
+
+PSE usa inglés por defecto y ofrece interfaz y salida completas en español.
+El idioma activo puede elegirse de cualquiera de estas formas (mayor precedencia primero):
+
+```powershell
+pse --language es
+$env:PSE_LANGUAGE = "es"
+pse --data-dir C:\ruta\datos language set es
+pse --data-dir C:\ruta\datos language show
+pse language show
+pse language set es
+```
+
+`pse language set {en,es}` guarda la elección en el perfil no secreto del proveedor
+(`<data_dir>/provider.json`) y conserva el resto de ajustes del proveedor. Los
+valores inválidos terminan con código 2 sin cambiar el estado persistido.
+`pse context` es determinista en ambos idiomas y respeta `--language`,
+`PSE_LANGUAGE` o el idioma persistido; las especificaciones, prompts, skills y
+conocimiento ya guardados no se reescriben al cambiar el idioma.

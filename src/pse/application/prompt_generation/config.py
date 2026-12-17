@@ -4,73 +4,81 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from pse.domain.i18n import t
 from pse.domain.models import SpecificationState, SpecificationStatus
 
 
 @dataclass(frozen=True, slots=True)
 class SectionDefinition:
     key: str
-    title: str
-    description: str
+    title_key: str
+    description_key: str
     required: bool = False
     dimensions: tuple[str, ...] = ()
+
+    @property
+    def title(self) -> str:
+        return t(self.title_key)
+
+    @property
+    def description(self) -> str:
+        return t(self.description_key)
 
 
 PROMPT_SECTIONS: tuple[SectionDefinition, ...] = (
     SectionDefinition(
         key="role",
-        title="Rol",
-        description="Papel que debe asumir el modelo.",
+        title_key="prompt.section.role.title",
+        description_key="prompt.section.role.description",
         required=True,
     ),
     SectionDefinition(
         key="context",
-        title="Contexto",
-        description="Situación y audiencia que enmarcan el trabajo.",
-        dimensions=("audience",),
+        title_key="prompt.section.context.title",
+        description_key="prompt.section.context.description",
+        required=False,
     ),
     SectionDefinition(
         key="objective",
-        title="Objetivo",
-        description="Resultado que debe conseguir el prompt.",
+        title_key="prompt.section.objective.title",
+        description_key="prompt.section.objective.description",
         required=True,
-        dimensions=("objective",),
     ),
     SectionDefinition(
         key="inputs",
-        title="Entradas",
-        description="Datos o documentos que recibirá el modelo.",
-        dimensions=("inputs",),
+        title_key="prompt.section.inputs.title",
+        description_key="prompt.section.inputs.description",
+        required=False,
     ),
     SectionDefinition(
         key="instructions",
-        title="Instrucciones",
-        description="Pasos y reglas operativas.",
+        title_key="prompt.section.instructions.title",
+        description_key="prompt.section.instructions.description",
         required=True,
     ),
     SectionDefinition(
         key="output_format",
-        title="Formato de salida",
-        description="Estructura y formato esperados.",
-        dimensions=("outputs",),
+        title_key="prompt.section.output_format.title",
+        description_key="prompt.section.output_format.description",
+        required=False,
     ),
     SectionDefinition(
         key="constraints",
-        title="Restricciones",
-        description="Límites y prohibiciones obligatorias.",
-        dimensions=("constraints",),
+        title_key="prompt.section.constraints.title",
+        description_key="prompt.section.constraints.description",
+        required=False,
     ),
     SectionDefinition(
         key="examples",
-        title="Ejemplos",
-        description="Ejemplos positivos o negativos.",
-        dimensions=("examples",),
+        title_key="prompt.section.examples.title",
+        description_key="prompt.section.examples.description",
+        required=False,
     ),
     SectionDefinition(
         key="quality_criteria",
-        title="Criterios de calidad",
-        description="Cómo comprobar que la salida es correcta.",
-        dimensions=("quality",),
+        title_key="prompt.section.quality_criteria.title",
+        description_key="prompt.section.quality_criteria.description",
+        required=False,
     ),
 )
 
@@ -82,7 +90,7 @@ SECTION_KEYS_BY_DIMENSION = {
 
 @dataclass(frozen=True, slots=True)
 class PromptGenerationConfig:
-    language: str = "es"
+    language: str = "en"
     max_chars: int = 60_000
     max_section_chars: int = 8_000
     max_repair_attempts: int = 1

@@ -30,6 +30,7 @@ from pydantic_settings import (
 )
 
 from pse.domain.errors import ConfigurationError
+from pse.domain.i18n import normalize_language, t
 from pse.domain.provider_url import (
     DEFAULT_REFLECTION_BASE_URL,
     DEFAULT_REFLECTION_MODEL,
@@ -126,6 +127,7 @@ class Settings(BaseSettings):
 
     log_level: str = "INFO"
     log_console: bool = False
+    language: str = "en"
 
     ai_provider: str = Field(
         default="fake",
@@ -203,6 +205,11 @@ class Settings(BaseSettings):
         if isinstance(value, str):
             return value.strip().lower()
         return value
+
+    @field_validator("language", mode="before")
+    @classmethod
+    def _validate_language(cls, value: object) -> object:
+        return normalize_language(value)
 
     @field_validator("ai_base_url", mode="before")
     @classmethod
@@ -339,51 +346,58 @@ class Settings(BaseSettings):
         assert self.logs_dir is not None
         config_file = self.loaded_config_file
         return (
-            ("Directorio de datos", str(self.data_dir)),
-            ("Base de datos", str(self.database_path)),
-            ("Directorio de artefactos", str(self.artifacts_dir)),
-            ("Directorio de logs", str(self.logs_dir)),
-            ("Nivel de log", self.log_level_name),
-            ("Log a consola", "sí" if self.log_console else "no"),
-            ("Proveedor de IA", self.ai_provider),
-            ("URL base del proveedor", str(self.ai_base_url)),
-            ("Host de destino", self.ai_base_url_host),
-            ("Modelo", self.ai_model),
-            ("Timeout (s)", f"{self.ai_timeout_seconds:g}"),
-            ("Clave de API", mask_secret(self.ai_api_key_value)),
-            ("Idioma de entrevista", self.interview_language),
-            ("Historial de entrevista", str(self.interview_history_limit)),
-            ("Reparaciones de entrevista", str(self.interview_max_repair_attempts)),
-            ("Máximo de prompt (caracteres)", str(self.prompt_max_chars)),
-            ("Máximo por sección", str(self.prompt_max_section_chars)),
-            ("Reparaciones de prompt", str(self.prompt_max_repair_attempts)),
-            ("Iteraciones de optimización", str(self.prompt_max_optimization_iterations)),
-            ("Máximo de skill (caracteres)", str(self.skill_max_chars)),
-            ("Máximo por sección de skill", str(self.skill_max_section_chars)),
-            ("Descripción máxima de skill", str(self.skill_max_description_chars)),
-            ("Reparaciones de skill", str(self.skill_max_repair_attempts)),
-            ("Iteraciones de skill", str(self.skill_max_optimization_iterations)),
-            ("Importación: archivos", str(self.skill_import_max_files)),
-            ("Importación: bytes por archivo", str(self.skill_import_max_file_bytes)),
-            ("Importación: bytes totales", str(self.skill_import_max_total_bytes)),
-            ("Importación: profundidad", str(self.skill_import_max_depth)),
-            ("Umbral de redundancia", f"{self.skill_redundancy_threshold:g}"),
-            ("Contexto de análisis", str(self.skill_analysis_max_context_chars)),
-            ("Suite: miembros máximos", str(self.suite_max_members)),
-            ("Suite: dependencias máximas", str(self.suite_max_dependencies)),
-            ("Suite: grado de entrada alto", str(self.suite_high_in_degree)),
-            ("Suite: umbral de responsabilidad", f"{self.suite_responsibility_threshold:g}"),
-            ("Suite: contexto de análisis", str(self.suite_analysis_max_context_chars)),
-            ("Conocimiento: entradas máximas", str(self.knowledge_max_entries)),
-            ("Conocimiento: presupuesto de contexto", str(self.knowledge_context_max_chars)),
-            ("Conocimiento: tokens estimados", str(self.knowledge_context_max_tokens)),
-            ("Conocimiento: importación máxima", str(self.knowledge_import_max_files)),
-            ("Conocimiento: FTS5", "sí" if self.knowledge_use_fts else "no"),
-            ("Backup antes de migrar", "sí" if self.backup_before_migration else "no"),
-            ("Backups conservados", str(self.backup_keep)),
+            (t("settings.summary.001"), str(self.data_dir)),
+            (t("settings.summary.002"), str(self.database_path)),
+            (t("settings.summary.003"), str(self.artifacts_dir)),
+            (t("settings.summary.004"), str(self.logs_dir)),
+            (t("settings.summary.005"), self.log_level_name),
+            (t("settings.summary.006"), t("common.yes") if self.log_console else t("common.no")),
+            (t("settings.summary.007"), self.language),
+            (t("settings.summary.008"), self.ai_provider),
+            (t("settings.summary.009"), str(self.ai_base_url)),
+            (t("settings.summary.010"), self.ai_base_url_host),
+            (t("settings.summary.011"), self.ai_model),
+            (t("settings.summary.012"), f"{self.ai_timeout_seconds:g}"),
+            (t("settings.summary.013"), mask_secret(self.ai_api_key_value)),
+            (t("settings.summary.014"), self.interview_language),
+            (t("settings.summary.015"), str(self.interview_history_limit)),
+            (t("settings.summary.016"), str(self.interview_max_repair_attempts)),
+            (t("settings.summary.017"), str(self.prompt_max_chars)),
+            (t("settings.summary.018"), str(self.prompt_max_section_chars)),
+            (t("settings.summary.019"), str(self.prompt_max_repair_attempts)),
+            (t("settings.summary.020"), str(self.prompt_max_optimization_iterations)),
+            (t("settings.summary.021"), str(self.skill_max_chars)),
+            (t("settings.summary.022"), str(self.skill_max_section_chars)),
+            (t("settings.summary.023"), str(self.skill_max_description_chars)),
+            (t("settings.summary.024"), str(self.skill_max_repair_attempts)),
+            (t("settings.summary.025"), str(self.skill_max_optimization_iterations)),
+            (t("settings.summary.026"), str(self.skill_import_max_files)),
+            (t("settings.summary.027"), str(self.skill_import_max_file_bytes)),
+            (t("settings.summary.028"), str(self.skill_import_max_total_bytes)),
+            (t("settings.summary.029"), str(self.skill_import_max_depth)),
+            (t("settings.summary.030"), f"{self.skill_redundancy_threshold:g}"),
+            (t("settings.summary.031"), str(self.skill_analysis_max_context_chars)),
+            (t("settings.summary.032"), str(self.suite_max_members)),
+            (t("settings.summary.033"), str(self.suite_max_dependencies)),
+            (t("settings.summary.034"), str(self.suite_high_in_degree)),
+            (t("settings.summary.035"), f"{self.suite_responsibility_threshold:g}"),
+            (t("settings.summary.036"), str(self.suite_analysis_max_context_chars)),
+            (t("settings.summary.037"), str(self.knowledge_max_entries)),
+            (t("settings.summary.038"), str(self.knowledge_context_max_chars)),
+            (t("settings.summary.039"), str(self.knowledge_context_max_tokens)),
+            (t("settings.summary.040"), str(self.knowledge_import_max_files)),
             (
-                "Archivo de configuración",
-                str(config_file) if config_file is not None else "(no encontrado)",
+                t("settings.summary.041"),
+                t("common.yes") if self.knowledge_use_fts else t("common.no"),
+            ),
+            (
+                t("settings.summary.042"),
+                t("common.yes") if self.backup_before_migration else t("common.no"),
+            ),
+            (t("settings.summary.043"), str(self.backup_keep)),
+            (
+                t("settings.summary.044"),
+                str(config_file) if config_file is not None else t("settings.not_found"),
             ),
         )
 

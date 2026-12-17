@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from textual.app import ComposeResult
 from textual.containers import Vertical
-from textual.screen import Screen
 from textual.widgets import Footer, Header, Static
+
+from pse.domain.i18n import t
+from pse.interface.localized import LocalizedScreen as Screen
 
 
 class PendingScreen(Screen[None]):
@@ -19,19 +21,18 @@ class PendingScreen(Screen[None]):
     def compose(self) -> ComposeResult:
         yield Header()
         with Vertical(id="pending-panel"):
-            yield Static("PENDIENTE", id="pending-badge", markup=False)
+            yield Static(t("status.pending_upper"), id="pending-badge", markup=False)
             yield Static(self._feature_name, id="pending-title", markup=False)
             yield Static(
-                "Esta sección todavía no está implementada en la fase actual.",
+                t("interface.screens.pending.PendingScreen.compose.001"),
                 id="pending-status",
                 markup=False,
             )
             yield Static(self._description, id="pending-description", markup=False)
             yield Static(
-                "La Fase 4 añade generación, revisión y optimización de prompts. "
-                "Skills, suites y conocimiento siguen pendientes.",
+                t("interface.screens.pending.PendingScreen.compose.002"),
                 id="pending-note",
                 markup=False,
             )
-            yield Static("Esc Volver · Q Salir", id="key-hints", markup=False)
+            yield Static(t("hint.esc_back_quit"), id="key-hints", markup=False)
         yield Footer()

@@ -7,11 +7,12 @@ import asyncio
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Vertical
-from textual.screen import Screen
 from textual.widgets import Footer, Header, Label, ListItem, ListView, Static
 
 from pse.bootstrap import ApplicationContext
+from pse.domain.i18n import t
 from pse.domain.suite import SuiteDefinition
+from pse.interface.localized import LocalizedScreen as Screen
 from pse.interface.screens.lifecycle import ResumeReloadMixin
 from pse.interface.screens.suite_editors import (
     AddSuiteMemberScreen,
@@ -25,8 +26,8 @@ from pse.interface.screens.suite_workspace import (
 
 class SuiteManagementScreen(ResumeReloadMixin, Screen[None]):
     BINDINGS = [
-        Binding("n", "new_suite", "Nueva suite"),
-        Binding("r", "refresh", "Actualizar"),
+        Binding("n", "new_suite", "binding.new_suite"),
+        Binding("r", "refresh", "binding.refresh"),
     ]
 
     def __init__(self, context: ApplicationContext) -> None:
@@ -40,15 +41,18 @@ class SuiteManagementScreen(ResumeReloadMixin, Screen[None]):
         with Vertical(id="pe-panel"):
             yield Static("Skill Suite Management", id="pe-title", markup=False)
             yield Static(
-                "Conjuntos de skills con dependencias, contratos, convenciones, "
-                "validación conjunta e impacto antes de aplicar.",
+                t("interface.screens.suite_management.SuiteManagementScreen.compose.001"),
                 id="pe-subtitle",
                 markup=False,
             )
-            yield Static("Cargando suites.", id="pe-status", markup=False)
+            yield Static(
+                t("extra4.interface.screens.suite_management.SuiteManagementScreen.compose.001"),
+                id="pe-status",
+                markup=False,
+            )
             yield ListView(id="pe-sessions")
             yield Static(
-                "↑/↓ Navegar · Enter Abrir · N Crear suite · R Actualizar · Esc Volver",
+                t("extra4.interface.screens.suite_management.SuiteManagementScreen.compose.002"),
                 id="key-hints",
                 markup=False,
             )
@@ -71,7 +75,9 @@ class SuiteManagementScreen(ResumeReloadMixin, Screen[None]):
             return
         self._suites = suites
         self.query_one("#pe-status", Static).update(
-            "No hay suites. Pulsa N para crear una." if total == 0 else f"{total} suite(s)."
+            t("extra.interface.screens.suite_management.SuiteManagementScreen._load.001")
+            if total == 0
+            else t("screen.suite_management.count", p1=total)
         )
         list_view = self.query_one("#pe-sessions", ListView)
         await list_view.clear()
@@ -79,7 +85,12 @@ class SuiteManagementScreen(ResumeReloadMixin, Screen[None]):
             await list_view.append(
                 ListItem(
                     Label(
-                        f"{suite.name} · v{suite.version} · {len(suite.members)} miembro(s)",
+                        t(
+                            "screen.suite_management.item",
+                            p1=suite.name,
+                            p2=suite.version,
+                            p3=len(suite.members),
+                        ),
                         markup=False,
                     ),
                     id=f"suite-{index}",

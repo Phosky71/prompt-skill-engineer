@@ -12,6 +12,7 @@ from pse.application.skill_manifest import (
 from pse.application.skill_optimizer.ports import OptimizerWorkspace
 from pse.application.skill_optimizer.service_base import SkillOptimizerBase
 from pse.domain.errors import SkillImportError
+from pse.domain.i18n import t
 from pse.domain.models import utc_now
 from pse.domain.prompt import ProposalStatus
 from pse.domain.skill_optimizer import SkillVersionComparison
@@ -69,20 +70,34 @@ class SkillHistoryOperations(SkillOptimizerBase):
     async def adopt_manual_edit(self, session_id: UUID) -> OptimizerWorkspace:
         record = await self._repos.imports.latest_for_session(session_id)
         if record is None or record.artifact_id is None:
-            raise SkillImportError("La skill importada no tiene manifiesto")
+            raise SkillImportError(
+                t(
+                    "application.skill_optimizer.service_history.SkillHistoryOperations.adopt_manual_edit.001"
+                )
+            )
         generation = await self._skill_repos.generations.get(record.generation_id)
         if generation is None or generation.artifact_id is None:
-            raise SkillImportError("La generación importada está incompleta")
+            raise SkillImportError(
+                t(
+                    "application.skill_optimizer.service_history.SkillHistoryOperations.adopt_manual_edit.002"
+                )
+            )
         try:
             version = await self._artifact_store.adopt_external_changes(
                 generation.artifact_id,
                 author="user",
-                note="Edición manual de la skill importada adoptada.",
+                note=t(
+                    "application.skill_optimizer.service_history.SkillHistoryOperations.adopt_manual_edit.003"
+                ),
             )
         except Exception as error:
             raise SkillImportError(
-                "No se pudo adoptar la edición manual",
-                user_message="No se pudo adoptar la edición manual del manifiesto.",
+                t(
+                    "application.skill_optimizer.service_history.SkillHistoryOperations.adopt_manual_edit.004"
+                ),
+                user_message=t(
+                    "application.skill_optimizer.service_history.SkillHistoryOperations.adopt_manual_edit.005"
+                ),
             ) from error
         files, payload = parse_skill_manifest(version.content)
         parsed = parse_skill_sections(

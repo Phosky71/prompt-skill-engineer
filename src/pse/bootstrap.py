@@ -211,7 +211,7 @@ async def startup(settings: Settings) -> ApplicationContext:
             model=prompt_model,
             templates=load_prompt_templates(),
             config=PromptGenerationConfig(
-                language=settings.interview_language,
+                language=settings.language,
                 max_chars=settings.prompt_max_chars,
                 max_section_chars=settings.prompt_max_section_chars,
                 max_repair_attempts=settings.prompt_max_repair_attempts,
@@ -239,7 +239,7 @@ async def startup(settings: Settings) -> ApplicationContext:
                 turn=skill_templates.interview_turn,
             ),
             config=InterviewConfig(
-                language=settings.interview_language,
+                language=settings.language,
                 history_limit=settings.interview_history_limit,
                 max_repair_attempts=settings.interview_max_repair_attempts,
                 max_critical_pending=settings.interview_max_critical_pending,
@@ -262,7 +262,7 @@ async def startup(settings: Settings) -> ApplicationContext:
             model=skill_model,
             templates=skill_templates,
             config=SkillArchitectConfig(
-                language=settings.interview_language,
+                language=settings.language,
                 max_chars=settings.skill_max_chars,
                 max_section_chars=settings.skill_max_section_chars,
                 max_description_chars=settings.skill_max_description_chars,
@@ -282,7 +282,7 @@ async def startup(settings: Settings) -> ApplicationContext:
             skill_templates=skill_templates,
             optimizer_templates=load_optimizer_templates(),
             config=SkillOptimizerConfig(
-                language=settings.interview_language,
+                language=settings.language,
                 import_limits=ImportLimits(
                     max_files=settings.skill_import_max_files,
                     max_file_bytes=settings.skill_import_max_file_bytes,
@@ -312,7 +312,7 @@ async def startup(settings: Settings) -> ApplicationContext:
             skill_templates=skill_templates,
             suite_templates=load_suite_templates(),
             config=SuiteConfig(
-                language=settings.interview_language,
+                language=settings.language,
                 max_members=settings.suite_max_members,
                 max_dependencies=settings.suite_max_dependencies,
                 high_in_degree=settings.suite_high_in_degree,
@@ -334,7 +334,7 @@ async def startup(settings: Settings) -> ApplicationContext:
             provider_name=settings.ai_provider,
             model_name=settings.ai_model,
             config=KnowledgeConfig(
-                language=settings.interview_language,
+                language=settings.language,
                 max_entries_per_project=settings.knowledge_max_entries,
                 max_entry_content_chars=settings.knowledge_entry_max_chars,
                 max_import_files=settings.knowledge_import_max_files,
@@ -360,7 +360,7 @@ async def startup(settings: Settings) -> ApplicationContext:
             model=interview_model,
             prompts=load_interview_prompts(),
             config=InterviewConfig(
-                language=settings.interview_language,
+                language=settings.language,
                 history_limit=settings.interview_history_limit,
                 max_repair_attempts=settings.interview_max_repair_attempts,
                 max_critical_pending=settings.interview_max_critical_pending,

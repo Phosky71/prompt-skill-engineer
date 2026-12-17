@@ -1,605 +1,608 @@
-# Decisiones de arquitectura (ADR)
+# Architecture Decisions (ADR)
 
-## ADR-001: Aplicación local de terminal
+**English** | [Español](es/DECISIONS.md)
 
-**Estado:** Aceptada.
 
-Se construye una TUI local, no un servicio web alojado. El flujo es personal y centrado en archivos; un servicio web añadiría despliegue y operación sin una necesidad demostrada.
+> **Internal document:** repository development notes; not required to use PSE.
 
-## ADR-002: Textual para la TUI
+## ADR-001: Local terminal application
 
-**Estado:** Aceptada.
+**Status:** Accepted.
 
-Textual permite pantallas, widgets, navegación y workflows interactivos con una experiencia de terminal rica. Se fijó inicialmente `textual>=1.0,<2.0` con 1.0.0; tras la evaluación de la Fase 9.1 el rango vigente es `textual>=8.2.8,<9.0` (ADR-046).
+A local TUI is built, not a hosted web service. The flow is personal and file-centric; a web service would add deployment and operations without a demonstrated need.
 
-## ADR-003: Python 3.11 o superior
+## ADR-002: Textual for the TUI
 
-**Estado:** Aceptada.
+**Status:** Accepted.
 
-Python ofrece el ecosistema adecuado para IA, datos estructurados y TUI. La implementación se valida en Python 3.11, 3.12, 3.13 y 3.14 dentro del rango permitido.
+Textual enables screens, widgets, navigation, and interactive workflows with a rich terminal experience. `textual>=1.0,<2.0` was initially pinned with 1.0.0; after the Phase 9.1 evaluation the current range is `textual>=8.2.8,<9.0` (ADR-046).
 
-## ADR-004: SQLite para metadatos y sistema de archivos para artefactos
+## ADR-003: Python 3.11 or higher
 
-**Estado:** Aceptada.
+**Status:** Accepted.
 
-SQLite guarda estado de aplicación, sesiones, relaciones, versiones y referencias. Los prompts y skills son archivos normales, legibles y portables. El estado durable y los artefactos del usuario son responsabilidades distintas.
+Python offers the right ecosystem for AI, structured data, and TUIs. The implementation is validated on Python 3.11, 3.12, 3.13, and 3.14 within the allowed range.
 
-## ADR-005: Frontera de IA independiente del proveedor
+## ADR-004: SQLite for metadata and the file system for artifacts
 
-**Estado:** Aceptada.
+**Status:** Accepted.
 
-El dominio y la aplicación no conocen SDKs ni formatos de proveedor. `intelligence` define un contrato neutral y un registro de proveedores; Reflection Beam es el primer adaptador real y `fake` el proveedor local determinista.
+SQLite stores application state, sessions, relationships, versions, and references. Prompts and skills are plain, readable, portable files. Durable state and user artifacts are distinct responsibilities.
 
-## ADR-006: Gestión de suites como concepto de primera clase
+## ADR-005: Provider-independent AI boundary
 
-**Estado:** Aceptada; implementada en la Fase 7 (ver ADR-031 a ADR-034).
+**Status:** Accepted.
 
-Las suites, dependencias y contratos compartidos se modelan explícitamente para que una modificación pueda analizarse en conjunto. En Fase 1 solo se reservó el espacio conceptual; la Fase 7 implementa el grafo, la validación conjunta, el impacto y los change sets.
+The domain and application layers are unaware of vendor SDKs or formats. `intelligence` defines a neutral contract and a provider registry; Reflection Beam is the first real adapter and `fake` is the deterministic local provider.
 
-## ADR-007: Proveedor `fake` por defecto y Reflection opt-in
+## ADR-006: Suite management as a first-class concept
 
-**Estado:** Aceptada.
+**Status:** Accepted; implemented in Phase 7 (see ADR-031 to ADR-034).
 
-El valor por defecto de `PSE_AI_PROVIDER` es `fake`. Evita llamadas externas accidentales, permite arrancar sin credenciales y hace deterministas los tests. Reflection se habilita explícitamente con `PSE_AI_PROVIDER=reflection` y `PSE_AI_API_KEY`. El arranque no instancia ningún proveedor.
+Suites, dependencies, and shared contracts are modeled explicitly so that a change can be analyzed as a whole. Phase 1 only reserved the conceptual space; Phase 7 implements the graph, joint validation, impact analysis, and change sets.
 
-**Alternativa descartada:** usar Reflection por defecto. Habría hecho que una clave ausente pareciera un fallo de arranque y aumentado el riesgo de envíos no deliberados.
+## ADR-007: `fake` provider by default and opt-in Reflection
 
-## ADR-008: Configuración con Pydantic Settings y precedencia explícita
+**Status:** Accepted.
 
-**Estado:** Aceptada.
+The default value of `PSE_AI_PROVIDER` is `fake`. This avoids accidental external calls, allows starting without credentials, and makes tests deterministic. Reflection is enabled explicitly with `PSE_AI_PROVIDER=reflection` and `PSE_AI_API_KEY`. Startup does not instantiate any provider.
 
-Se usa `pydantic-settings` porque el proyecto ya incluía Pydantic y se necesita validación tipada, `SecretStr`, lectura de entorno/`.env` y un archivo TOML opcional. La precedencia es: constructor > entorno > `.env` > TOML > defaults. `PSE_CONFIG_FILE` selecciona el TOML; `./pse.toml` se usa solo si existe. Los secretos nunca se persisten.
+**Discarded alternative:** using Reflection by default. It would have made a missing key look like a startup failure and increased the risk of unintentional submissions.
 
-## ADR-009: SQLite con transacciones explícitas y migraciones versionadas
+## ADR-008: Configuration with Pydantic Settings and explicit precedence
 
-**Estado:** Aceptada.
+**Status:** Accepted.
 
-Una conexión `aiosqlite` por proceso, `foreign_keys=ON`, WAL, `synchronous=FULL`, `busy_timeout` y `BEGIN IMMEDIATE` para escrituras. Las migraciones se ejecutan en una transacción única y se registran en `schema_migrations`; son idempotentes y detectan esquemas futuros o huecos.
+`pydantic-settings` is used because the project already included Pydantic and needs typed validation, `SecretStr`, environment/`.env` reading, and an optional TOML file. Precedence is: constructor > environment > `.env` > TOML > defaults. `PSE_CONFIG_FILE` selects the TOML file; `./pse.toml` is used only if it exists. Secrets are never persisted.
 
-**Alternativa descartada:** usar un ORM. Para el esquema mínimo añade complejidad y acoplamiento sin resolver nada que SQL parametrizado no resuelva.
+## ADR-009: SQLite with explicit transactions and versioned migrations
 
-## ADR-010: Puertos con `Protocol` y adaptadores SQLite
+**Status:** Accepted.
 
-**Estado:** Aceptada.
+One `aiosqlite` connection per process, `foreign_keys=ON`, WAL, `synchronous=FULL`, `busy_timeout`, and `BEGIN IMMEDIATE` for writes. Migrations run in a single transaction and are recorded in `schema_migrations`; they are idempotent and detect future schemas or gaps.
 
-Los repositorios de aplicación son `Protocol` estructurales. Los adaptadores SQLite implementan esos contratos sin que el dominio importe SQLite. Se demuestran con proyectos, sesiones, artefactos, versiones y especificaciones, incluyendo update/delete, paginación, round-trip y reconexión.
+**Discarded alternative:** using an ORM. For the minimal schema it adds complexity and coupling without solving anything parameterized SQL does not solve.
 
-## ADR-011: Hook de errores de Textual 1.x
+## ADR-010: Ports with `Protocol` and SQLite adapters
 
-**Estado:** Aceptada con riesgo controlado.
+**Status:** Accepted.
 
-Textual 1.x enruta las excepciones no controladas a `App._handle_exception`, que por defecto cierra la aplicación. La Fase 2 encapsula el hook en `interface/textual_compat.py`: `PSEApp` no conoce el nombre privado, un test de contrato falla con un mensaje explícito si desaparece o cambia la firma, y si el handler de la pantalla falla se usa `App.panic` como fallback. Al actualizar a Textual 2.x habrá que revisar y probablemente retirar este módulo.
+Application repositories are structural `Protocol`s. SQLite adapters implement those contracts without the domain importing SQLite. They are demonstrated with projects, sessions, artifacts, versions, and specifications, including update/delete, pagination, round-trip, and reconnection.
 
-## ADR-012: Alcance estricto de Fase 1 y nomenclatura de capas
+## ADR-011: Error hook for Textual 1.x
 
-**Estado:** Aceptada.
+**Status:** Accepted with controlled risk.
 
-No se implementan skills, optimización de skills, suites ni migración/importación. Se conserva el nombre `interface/` del scaffold en lugar de introducir `ui/`. La "Fase 1: cimentación técnica" del contrato corresponde a "Phase 0 — Repository foundation"; la Fase 2 añade almacén versionado; la Fase 3 el motor de entrevista; la Fase 4 la generación, revisión y optimización de prompts. Skill Architect y siguientes siguen pendientes.
+Textual 1.x routes unhandled exceptions to `App._handle_exception`, which by default closes the application. Phase 2 encapsulates the hook in `interface/textual_compat.py`: `PSEApp` does not know the private name, a contract test fails with an explicit message if it disappears or its signature changes, and if the screen handler fails, `App.panic` is used as a fallback. When upgrading to Textual 2.x this module will need to be reviewed and probably removed.
 
-## ADR-013: Actualización, borrado y paginación
+## ADR-012: Strict Phase 1 scope and layer naming
 
-**Estado:** Aceptada.
+**Status:** Accepted.
 
-Los puertos tienen `update` y `delete` para proyectos, sesiones y artefactos; las especificaciones usan `save`/`delete` tipo upsert. Los listados usan `Page[T]` con `items`, `total`, `limit`, `offset` y `has_more`, validados entre 1 y 200 elementos. Se descartó devolver listas completas: la UI y la recuperación deben poder acotar trabajo y mostrar totales.
+Skills, skill optimization, suites, and migration/import are not implemented. The scaffold name `interface/` is kept instead of introducing `ui/`. "Phase 1: Technical foundation" in the contract corresponds to "Phase 0 — Repository foundation"; Phase 2 adds the versioned store; Phase 3 the interview engine; Phase 4 prompt generation, review, and optimization. Skill Architect and later phases remain pending.
 
-Las versiones de artefacto son **append-only** y no exponen update/delete. Es una excepción deliberada para garantizar que el historial no se destruya; la reversión crea una nueva versión. El borrado de agregados existe a nivel de repositorio, pero `ArtifactStore` y la UI no borran historial.
+## ADR-013: Update, deletion, and pagination
 
-## ADR-014: Almacén de artefactos con journal y reconciliación
+**Status:** Accepted.
 
-**Estado:** Aceptada.
+Ports have `update` and `delete` for projects, sessions, and artifacts; specifications use upsert-style `save`/`delete`. Listings use `Page[T]` with `items`, `total`, `limit`, `offset`, and `has_more`, validated between 1 and 200 items. Returning full lists was discarded: the UI and recovery must be able to bound work and show totals.
 
-Los archivos son la fuente de contenido; SQLite guarda referencias y metadatos. Cada versión tiene un snapshot inmutable y el artefacto canónico se publica con `os.replace`. El orden es: temporales + `fsync`, journal, snapshot, transacción SQLite, archivo canónico, borrado del journal. La reconciliación al arrancar completa publicaciones pendientes o elimina snapshots no registrados; los archivos internos no registrados se cuarentenan, no se borran silenciosamente.
+Artifact versions are **append-only** and do not expose update/delete. This is a deliberate exception to guarantee that history is never destroyed; rollback creates a new version. Aggregate deletion exists at the repository level, but `ArtifactStore` and the UI do not delete history.
 
-**Alternativas descartadas:** guardar el contenido en SQLite (peor portabilidad y exportación); borrar el archivo anterior antes del commit (pérdida de datos); confiar en una transacción archivo/BD inexistente sin journal.
+## ADR-014: Artifact store with journal and reconciliation
 
-## ADR-015: Especificación por sesión y recuperación sin IA
+**Status:** Accepted.
 
-**Estado:** Aceptada.
+Files are the source of content; SQLite stores references and metadata. Each version has an immutable snapshot and the canonical artifact is published with `os.replace`. The order is: temp files + `fsync`, journal, snapshot, SQLite transaction, canonical file, journal deletion. Startup reconciliation completes pending publications or removes unregistered snapshots; unregistered internal files are quarantined, not silently deleted.
 
-`session_specifications` guarda `SpecificationState` serializado y `updated_at`, con FK y borrado en cascada. `SessionRecoveryService` lista sesiones paginadas y devuelve sesión + especificación. La Fase 3 reutiliza esta base y añade la entrevista persistente en tablas propias; la recuperación sigue siendo la única forma de cargar una sesión.
+**Discarded alternatives:** storing content in SQLite (worse portability and export); deleting the previous file before commit (data loss); relying on a nonexistent file/DB transaction without a journal.
 
-## ADR-016: Lockfile y CI con matriz Python
+## ADR-015: Per-session specification and AI-free recovery
 
-**Estado:** Aceptada.
+**Status:** Accepted.
 
-Se genera `uv.lock` con `uv 0.13.14` y la CI sincroniza con `uv sync --frozen --extra dev` en Python 3.11–3.14, ejecutando tests, ruff, format y mypy. El workflow es la única configuración de CI y no se ha ejecutado ni publicado desde este entorno.
+`session_specifications` stores serialized `SpecificationState` and `updated_at`, with FK and cascade deletion. `SessionRecoveryService` lists sessions with pagination and returns session + specification. Phase 3 reuses this base and adds the persistent interview in its own tables; recovery remains the only way to load a session.
 
-## ADR-017: Iteración read-only en History & Versions
+## ADR-016: Lockfile and CI with Python matrix
 
-**Estado:** Aceptada.
+**Status:** Accepted.
 
-La primera UI de History es de solo lectura y compara una versión con la anterior mediante `difflib`. No se añade un editor, selección arbitraria de pares ni botón de reversión para mantener el alcance. La reversión está en `ArtifactStore` con tests y queda como pendiente de UI.
+`uv.lock` is generated with `uv 0.13.14` and CI synchronizes with `uv sync --frozen --extra dev` on Python 3.11–3.14, running tests, ruff, format, and mypy. The workflow is the only CI configuration and has not been executed or published from this environment.
 
-## ADR-018: Puerto de entrevista propiedad de la aplicación
+## ADR-017: Read-only iteration in History & Versions
 
-**Estado:** Aceptada.
+**Status:** Accepted.
 
-La aplicación define `InterviewModel`, `InterviewModelRequest` y `InterviewModelResponse` en `application/interview/ports.py`. `intelligence/interview_model.py` adapta el `AIProvider` existente a ese puerto. Así la capa de aplicación no importa inteligencia, el motor se prueba con un modelo guionizado sin red y el proveedor puede sustituirse sin tocar el dominio ni los casos de uso.
+The first History UI is read-only and compares a version with the previous one using `difflib`. No editor, arbitrary pair selection, or rollback button is added to keep scope. Rollback exists in `ArtifactStore` with tests and remains pending in the UI.
 
-**Alternativa descartada:** acoplar el motor directamente a `AIProvider`. Habría mezclado el contrato de chat de bajo nivel con el contrato semántico de la entrevista.
+## ADR-018: Application-owned interview port
 
-## ADR-019: El modelo propone JSON y la aplicación lo valida y aplica
+**Status:** Accepted.
 
-**Estado:** Aceptada.
+The application defines `InterviewModel`, `InterviewModelRequest`, and `InterviewModelResponse` in `application/interview/ports.py`. `intelligence/interview_model.py` adapts the existing `AIProvider` to that port. Thus the application layer does not import intelligence, the engine is tested with a scripted model without network, and the provider can be replaced without touching the domain or use cases.
 
-Cada turno se valida en dos niveles: Pydantic (`InterviewModelOutput`, campos estrictos, límites y UUIDs) y reglas semánticas de la aplicación (referencias existentes, dimensiones, transiciones, protección de ítems confirmados, contradicciones y preguntas). Un JSON inválido o una propuesta semánticamente inválida se repara como máximo `PSE_INTERVIEW_MAX_REPAIR_ATTEMPTS` veces. Si se agota, el turno de usuario se conserva y se registra un turno fallido reintentable.
+**Discarded alternative:** coupling the engine directly to `AIProvider`. It would have mixed the low-level chat contract with the interview's semantic contract.
 
-El modelo nunca escribe directamente en SQLite, nunca confirma ítems y nunca decide el cierre.
+## ADR-019: The model proposes JSON and the application validates and applies it
 
-## ADR-020: Suficiencia determinista y dimensiones como datos
+**Status:** Accepted.
 
-**Estado:** Aceptada.
+Each turn is validated at two levels: Pydantic (`InterviewModelOutput`, strict fields, limits, and UUIDs) and application semantic rules (existing references, dimensions, transitions, protection of confirmed items, contradictions, and questions). Invalid JSON or a semantically invalid proposal is repaired at most `PSE_INTERVIEW_MAX_REPAIR_ATTEMPTS` times. If attempts are exhausted, the user turn is preserved and a retryable failed turn is recorded.
 
-Las dimensiones viven en `domain/specification.py` como datos (`DimensionDefinition`) y la suficiencia se calcula con cobertura confirmada de dimensiones obligatorias, contradicciones abiertas y pendientes críticos. `sufficiency_suggested` del modelo solo se muestra. El usuario puede cerrar antes; la sesión queda `completed` con `closure_reason="closed_with_pending"` y el artefacto recoge los pendientes.
+The model never writes directly to SQLite, never confirms items, and never decides closure.
 
-**Alternativa descartada:** confiar el cierre a la sugerencia del modelo. Habría hecho el resultado no reproducible y difícil de auditar.
+## ADR-020: Deterministic sufficiency and dimensions as data
 
-## ADR-021: Plantillas versionadas, contexto mínimo y especificación Markdown
+**Status:** Accepted.
 
-**Estado:** Aceptada.
+Dimensions live in `domain/specification.py` as data (`DimensionDefinition`) and sufficiency is computed from confirmed coverage of mandatory dimensions, open contradictions, and critical pending items. The model's `sufficiency_suggested` is display-only. The user may close earlier; the session becomes `completed` with `closure_reason="closed_with_pending"` and the artifact captures the pending items.
 
-Los prompts del sistema y de turno viven como recursos del paquete (`prompts/system_v1.md`, `prompts/turn_v1.md`), se cargan con `importlib.resources` y se sustituyen con `string.Template`. El contexto se limita a idea inicial, especificación completa, dimensiones, preguntas/contradicciones abiertas e historial acotado. La salida de la entrevista se guarda como especificación Markdown versionada; **no se genera el prompt final** en esta fase.
+**Discarded alternative:** trusting the model's suggestion for closure. It would have made the result non-reproducible and difficult to audit.
 
-El proveedor fake incluye un guion determinista de tres respuestas para tests y demostración; no pretende simular un modelo real.
+## ADR-021: Versioned templates, minimal context, and Markdown specification
 
-## ADR-022: División del motor de entrevista en módulos cohesivos
+**Status:** Accepted.
 
-**Estado:** Aceptada.
+System and turn prompts live as package resources (`prompts/system_v1.md`, `prompts/turn_v1.md`), are loaded with `importlib.resources`, and are substituted with `string.Template`. Context is limited to the initial idea, full specification, dimensions, open questions/contradictions, and bounded history. The interview output is saved as a versioned Markdown specification; **the final prompt is not generated** in this phase.
 
-`application/interview/engine.py` queda como fachada de `InterviewService`; la construcción y helpers están en `base.py`, la validación semántica en `validation.py`, el renderizado en `prompting.py`, el Markdown en `markdown.py`, los turnos en `turn_operations.py` y las transiciones en `state_operations.py`. Ningún módulo supera ~310 líneas. La API pública y el comportamiento se conservan; los tests existentes pasan sin cambios de contrato.
+The fake provider includes a deterministic script of three responses for tests and demonstration; it does not aim to simulate a real model.
 
-**Alternativa descartada:** dejar el archivo monolítico y añadir la generación de prompts en el mismo módulo. Habría superado las 1.500 líneas y mezclado dos flujos.
+## ADR-022: Splitting the interview engine into cohesive modules
 
-## ADR-023: Generación desde una especificación cerrada con contrato estructurado
+**Status:** Accepted.
+`application/interview/engine.py` remains a facade for `InterviewService`; construction and helpers live in `base.py`, semantic validation in `validation.py`, rendering in `prompting.py`, Markdown in `markdown.py`, turns in `turn_operations.py`, and transitions in `state_operations.py`. No module exceeds ~310 lines. The public API and behavior are preserved; existing tests pass without contract changes.
 
-**Estado:** Aceptada.
+**Rejected alternative:** keep the monolithic file and add prompt generation to the same module. It would have exceeded 1,500 lines and mixed two flows.
 
-La generación exige una sesión completada y, si la suficiencia es falsa, un cierre explícito con pendientes. El modelo devuelve secciones con `item_ids`; la aplicación valida claves, obligatoriedad según dimensiones confirmadas, referencias, pendientes y cobertura. La plantilla y sus secciones son datos versionados. La traza se guarda en SQLite, no se incrusta en el Markdown.
+## ADR-023: Generation from a closed specification with a structured contract
 
-**Alternativa descartada:** generar un prompt libre en Markdown sin contrato. No permitiría validar cobertura, reparar errores ni auditar la trazabilidad.
+**Status:** Accepted.
 
-## ADR-024: Linter determinista conservador y revisión IA separada
+Generation requires a completed session and, if sufficiency is false, an explicit closure with pending items. The model returns sections with `item_ids`; the application validates keys, requiredness according to confirmed dimensions, references, pending items, and coverage. The template and its sections are versioned data. The trace is stored in SQLite, not embedded in the Markdown.
 
-**Estado:** Aceptada.
+**Rejected alternative:** generate a free-form Markdown prompt without a contract. It would not allow validating coverage, repairing errors, or auditing traceability.
 
-El linter cubre estructura, longitudes, marcadores, variables, duplicación, contradicciones simples, seguridad y cobertura. No pretende sustituir la revisión semántica. La revisión IA devuelve hallazgos con ubicación exacta; los que referencian secciones o fragmentos inexistentes se descartan y se informa del descarte. Ambos se combinan con `source` por hallazgo.
+## ADR-024: Conservative deterministic linter and separate AI review
 
-**Alternativa descartada:** usar solo el modelo para decidir si el prompt es válido. Habría hecho el resultado no reproducible y difícil de auditar.
+**Status:** Accepted.
 
-## ADR-025: Optimización como propuestas con aplicación atómica y reconciliación
+The linter covers structure, lengths, markers, variables, duplication, simple contradictions, safety, and coverage. It does not aim to replace semantic review. The AI review returns findings with exact locations; those referencing nonexistent sections or fragments are discarded and the discard is reported. Both are combined with `source` per finding.
 
-**Estado:** Aceptada.
+**Rejected alternative:** use only the model to decide whether the prompt is valid. It would have made the result non-reproducible and hard to audit.
 
-Cada propuesta conserva texto original, propuesto, justificación y hallazgos. Solo se aplican propuestas aceptadas; se exige que el original aparezca una vez y no haya solapamientos. Antes de publicar la versión se registra una iteración `pending` con el hash esperado; tras el commit de `ArtifactStore` se marca aplicada. Al arrancar, una iteración pendiente se completa si el hash coincide o se marca fallida. La edición manual se adopta como nueva versión, nunca se sobrescribe.
+## ADR-025: Optimization as proposals with atomic application and reconciliation
 
-## ADR-026: Modelo interno de skill y exportador OpenCode como adaptador
+**Status:** Accepted.
 
-**Estado:** Aceptada.
+Each proposal preserves the original text, proposed text, justification, and findings. Only accepted proposals are applied; the original is required to appear once and there must be no overlaps. Before publishing the version, a `pending` iteration is recorded with the expected hash; after the `ArtifactStore` commit it is marked as applied. On startup, a pending iteration is completed if the hash matches or marked as failed. Manual edits are adopted as a new version and never overwritten.
 
-La skill se representa como manifiesto JSON canónico propio (`pse-skill-manifest`) con archivos, hashes y tipos; el `ArtifactStore` versiona el conjunto de forma atómica. La exportación traduce ese modelo a la estructura documentada de OpenCode (`<skill-id>/SKILL.md` con frontmatter y recursos relativos). No se añade PyYAML: el frontmatter se serializa con strings JSON válidos y el linter valida solo las estructuras que PSE controla. Así, un cambio de formato de destino se resuelve en el exportador sin tocar entrevista, generación, revisión o persistencia.
+## ADR-026: Internal skill model and OpenCode exporter as an adapter
 
-**Alternativa descartada:** guardar directamente el Markdown de OpenCode como fuente de verdad. Habría acoplado el dominio al formato externo y dificultado el versionado, la validación por archivo y la detección de ediciones externas.
+**Status:** Accepted.
 
-## ADR-027: Importación de skills como copia versionada y solo lectura
+A skill is represented as its own canonical JSON manifest (`pse-skill-manifest`) with files, hashes, and types; `ArtifactStore` versions the bundle atomically. Export translates that model into OpenCode's documented structure (`<skill-id>/SKILL.md` with frontmatter and relative resources). PyYAML is not added: frontmatter is serialized with valid JSON strings and the linter validates only the structures that PSE controls. Thus, a change in the target format is handled in the exporter without touching interview, generation, review, or persistence.
 
-**Estado:** Aceptada.
+**Rejected alternative:** store OpenCode's Markdown directly as the source of truth. It would have coupled the domain to the external format and made versioning, per-file validation, and detection of external edits harder.
 
-El Optimizer nunca edita el directorio importado. Escanea la ruta sin seguir symlinks, valida límites, codificación y nombres, y guarda una copia compuesta en el `ArtifactStore` con origen `imported`. La versión 1 es inmutable. Reimportar compara hashes: mismo contenido reutiliza la sesión; contenido distinto crea versión o sesión nueva. El original solo cambia con `confirm_original_overwrite=True`.
+## ADR-027: Skill import as a versioned, read-only copy
 
-**Alternativa descartada:** trabajar directamente sobre el directorio original. Habría hecho imposible garantizar integridad, rollback y comparación segura.
+**Status:** Accepted.
 
-## ADR-028: Sesión de optimización mediante `role`
+The Optimizer never edits the imported directory. It scans the path without following symlinks, validates limits, encoding, and names, and saves a composite copy in `ArtifactStore` with origin `imported`. Version 1 is immutable. Reimporting compares hashes: the same content reuses the session; different content creates a new version or session. The original changes only with `confirm_original_overwrite=True`.
 
-**Estado:** Aceptada.
+**Rejected alternative:** work directly on the original directory. It would have made it impossible to guarantee integrity, rollback, and safe comparison.
 
-La migración 5 fijó `CHECK (sessions.kind IN ('prompt','skill'))`. Para no reconstruir la tabla `sessions` y todas sus claves foráneas, la Fase 6 añade `sessions.role` (`interview`/`skill_optimization`) en la migración 6. Las sesiones importadas usan `kind=skill` y `role=skill_optimization`, sin fila de entrevista, por lo que no aparecen en Skill Creation.
+## ADR-028: Optimization session via `role`
 
-**Alternativa descartada:** ampliar el `CHECK` con una reconstrucción de tabla. Se consideró más arriesgada para una migración incremental y no aportaba comportamiento adicional.
+**Status:** Accepted.
 
-## ADR-029: Análisis IA con datos no confiables y validación local
+Migration 5 set `CHECK (sessions.kind IN ('prompt','skill'))`. To avoid rebuilding the `sessions` table and all its foreign keys, Phase 6 adds `sessions.role` (`interview`/`skill_optimization`) in migration 6. Imported sessions use `kind=skill` and `role=skill_optimization`, with no interview row, so they do not appear in Skill Creation.
 
-**Estado:** Aceptada.
+**Rejected alternative:** extend the `CHECK` with a table rebuild. It was considered riskier for an incremental migration and added no behavior.
 
-El contenido importado se trata como datos y se envía delimitado, escapado y recortado. El prompt declara explícitamente que las instrucciones internas no deben seguirse. La salida Pydantic se valida contra archivos, citas y líneas reales; las ubicaciones falsas se descartan. Los secretos se enmascaran antes de enviar y en la UI. Si la IA falla, se conserva el informe determinista.
+## ADR-029: AI analysis with untrusted data and local validation
 
-**Alternativa descartada:** confiar en que el modelo ignore pasivamente las instrucciones de la skill. No es demostrable ni testeable.
+**Status:** Accepted.
 
-## ADR-030: Propuestas con preservación y revalidación
+Imported content is treated as data and sent delimited, escaped, and trimmed. The prompt explicitly states that internal instructions must not be followed. The Pydantic output is validated against real files, quotes, and lines; false locations are discarded. Secrets are masked before sending and in the UI. If the AI fails, the deterministic report is preserved.
 
-**Estado:** Aceptada.
+**Rejected alternative:** trust the model to passively ignore the skill's instructions. It is neither demonstrable nor testable.
 
-Las propuestas conservan hash base, impacto, riesgo y banderas de confirmación. El código comprueba que no se elimine una restricción de seguridad ni se cambien nombre/descripción sin marcar cambio de comportamiento. La aplicación se hace como versión nueva, con iteración pendiente y revalidación; una puntuación peor exige confirmación. Las propuestas de alto impacto requieren confirmación individual.
+## ADR-030: Proposals with preservation and revalidation
 
-**Alternativa descartada:** aplicar diffs generados por IA directamente. Habría permitido degradar restricciones de seguridad sin una barrera determinista.
+**Status:** Accepted.
 
-## ADR-031: Suites como definiciones JSON versionadas
+Proposals preserve the base hash, impact, risk, and confirmation flags. The code checks that a security restriction is not removed and that name/description are not changed without flagging a behavior change. Application creates a new version, with a pending iteration and revalidation; a worse score requires confirmation. High-impact proposals require individual confirmation.
 
-**Estado:** Aceptada.
+**Rejected alternative:** apply AI-generated diffs directly. It would have allowed security restrictions to be degraded without a deterministic barrier.
 
-La suite se persiste como una definición JSON canónica validada por Pydantic y
-un snapshot inmutable por versión. Editar, revertir o aplicar un cambio crea una
-versión nueva; nunca se sobrescribe una versión anterior. Los miembros guardan
-`generation_id`, `artifact_id` y un pin opcional. Se descartó guardar las suites
-en archivos sueltos: la composición necesita claves foráneas, consultas y
-reconciliación con el resto del dominio.
+## ADR-031: Suites as versioned JSON definitions
 
-**Alternativa descartada:** un `SKILL.md` de suite autoinstalable. OpenCode no
-reconoce composiciones y mezclar manifiestos con skills habría hecho ambigua la
-exportación.
+**Status:** Accepted.
 
-## ADR-032: Verificación conjunta determinista y IA acotada
+A suite is persisted as a canonical JSON definition validated by Pydantic and an immutable snapshot per version. Editing, reverting, or applying a change creates a new version; an earlier version is never overwritten. Members store `generation_id`, `artifact_id`, and an optional pin. Storing suites in loose files was rejected: composition needs foreign keys, queries, and reconciliation with the rest of the domain.
 
-**Estado:** Aceptada.
+**Rejected alternative:** a self-installing suite `SKILL.md`. OpenCode does not recognize compositions, and mixing manifests with skills would have made export ambiguous.
 
-El grafo, los contratos, las interfaces, las convenciones, las responsabilidades
-y el linter individual se evalúan en código. La IA puede sugerir estructura y
-añadir hallazgos semánticos, pero se filtran contra miembros y contratos reales
-y nunca emiten el veredicto. La clasificación de impacto también la decide el
-código a partir de errores, advertencias y la revalidación simulada.
+## ADR-032: Joint deterministic verification and bounded AI
 
-**Alternativa descartada:** confiar el veredicto al modelo. No sería
-reproducible, auditable ni testeable de forma determinista.
+**Status:** Accepted.
 
-## ADR-033: Cambios coordinados con rollback compensado
+The graph, contracts, interfaces, conventions, responsibilities, and individual linter are evaluated in code. AI may suggest structure and add semantic findings, but these are filtered against real members and contracts and never produce the verdict. Impact classification is also decided by code based on errors, warnings, and simulated revalidation.
 
-**Estado:** Aceptada.
+**Rejected alternative:** entrust the verdict to the model. It would not be reproducible, auditable, or deterministically testable.
 
-Los change sets aplican versiones nuevas de skill en orden y después actualizan
-la suite. Si falla un paso, se revierten las versiones ya guardadas y el change
-set queda `failed`. Al arrancar, los estados `applying` se reconcilian
-intentando revertir cada versión anterior. No se usa una transacción única de
-SQLite porque las versiones viven en archivos del `ArtifactStore`.
+## ADR-033: Coordinated changes with compensated rollback
 
-**Alternativa descartada:** aplicar cambios parciales y dejar la suite
-inconsistente. El requisito es todo-o-nada con historial conservado.
+**Status:** Accepted.
 
-## ADR-034: Exportación con manifiesto PSE separado
+Change sets apply new skill versions in order and then update the suite. If a step fails, already saved versions are reverted and the change set is marked `failed`. On startup, `applying` states are reconciled by attempting to revert each previous version. A single SQLite transaction is not used because versions live in `ArtifactStore` files.
 
-**Estado:** Aceptada.
+**Rejected alternative:** apply partial changes and leave the suite inconsistent. The requirement is all-or-nothing with preserved history.
 
-La suite se exporta como `<destino>/<skill-id>/SKILL.md` más recursos y un
-`pse-suite.json` en la raíz, fuera de las skills. El manifiesto describe
-miembros, versiones, hashes, dependencias, contratos, interfaces y
-convenciones. OpenCode puede registrar las skills exportadas, pero PSE no las
-instala ni modifica su configuración. La publicación usa un directorio temporal
-y backup para no dejar un destino a medias.
+## ADR-034: Export with a separate PSE manifest
 
-**Alternativa descartada:** incluir el manifiesto de suite dentro de cada
-`SKILL.md`. Duplicaría datos y rompería la portabilidad de las skills.
+**Status:** Accepted.
 
-## ADR-035: Entradas de conocimiento como artefactos Markdown versionados
+The suite is exported as `<destino>/<skill-id>/SKILL.md` plus resources and a `pse-suite.json` at the root, outside the skills. The manifest describes members, versions, hashes, dependencies, contracts, interfaces, and conventions. OpenCode can register the exported skills, but PSE does not install them or modify their configuration. Publishing uses a temporary directory and backup to avoid leaving a partially written destination.
 
-**Estado:** Aceptada.
+**Rejected alternative:** include the suite manifest inside each `SKILL.md`. It would duplicate data and break skill portability.
 
-Cada entrada se guarda como Markdown en el `ArtifactStore` y sus metadatos,
-hashes, estado, vigencia, enlaces y versiones viven en SQLite. Editar, revertir
-o aceptar una propuesta crea una versión nueva; nunca se sobrescribe una versión
-anterior. Se reutiliza el journal, integridad y diff existentes en lugar de
-inventar otro almacén.
+## ADR-035: Knowledge entries as versioned Markdown artifacts
 
-**Alternativa descartada:** contenido en una columna SQLite. Perdía archivos
-legibles, diff y exportación directa, y mezclaba datos con la base operativa.
+**Status:** Accepted.
 
-## ADR-036: Búsqueda FTS5 opcional con alternativa determinista
+Each entry is stored as Markdown in `ArtifactStore`, and its metadata, hashes, status, currency, links, and versions live in SQLite. Editing, reverting, or accepting a proposal creates a new version; an earlier version is never overwritten. The existing journal, integrity, and diff are reused instead of inventing another store.
 
-**Estado:** Aceptada.
+**Rejected alternative:** content in a SQLite column. It lost readable files, diff, and direct export, and mixed data with the operational database.
 
-La búsqueda intenta crear FTS5; si SQLite no lo soporta o falla, usa la tabla
-normal con `LIKE` y el mismo ranking determinista. Ambas rutas comparten
-contrato, filtros, paginación y razones. El índice guarda texto enmascarado, no
-contenido sensible. No se usan embeddings ni servicios externos.
+## ADR-036: Optional FTS5 search with a deterministic fallback
 
-**Alternativa descartada:** exigir FTS5 o añadir una base vectorial. La primera
-reduce portabilidad; la segunda introduce privacidad, dependencia y latencia no
-justificadas.
+**Status:** Accepted.
 
-## ADR-037: Paquete de contexto aprobado como única vía al proveedor
+Search attempts to create FTS5; if SQLite does not support it or it fails, it uses the normal table with `LIKE` and the same deterministic ranking. Both paths share the contract, filters, pagination, and reasons. The index stores masked text, not sensitive content. No embeddings or external services are used.
 
-**Estado:** Aceptada.
+**Rejected alternative:** require FTS5 or add a vector database. The former reduces portability; the latter introduces unjustified privacy, dependency, and latency concerns.
 
-El conocimiento se selecciona con ranking explicable, se renderiza como datos no
-confiables delimitados, se enmascara, se muestra en vista previa y se aprueba
-con un hash. El envío exige confirmación, proyecto activo y `never_send=False`;
-solo el servicio de contexto llama al modelo y cada intento queda auditado. El
-texto enviado es el almacenado en el paquete, no una reconstrucción.
+## ADR-037: Approved context package as the only path to the provider
 
-**Alternativa descartada:** añadir conocimiento directamente al prompt de cada
-flujo. Habría hecho imposible demostrar qué salió, cuándo y con qué aprobación.
+**Status:** Accepted.
 
-## ADR-038: Borrado lógico de proyectos y artefactos compartidos
+Knowledge is selected with explainable ranking, rendered as delimited untrusted data, masked, shown in a preview, and approved with a hash. Sending requires confirmation, an active project, and `never_send=False`; only the context service calls the model, and every attempt is audited. The text sent is the one stored in the package, not a reconstruction.
 
-**Estado:** Aceptada.
+**Rejected alternative:** add knowledge directly to each flow's prompt. It would have made it impossible to demonstrate what was sent, when, and with what approval.
 
-Archivar o eliminar un proyecto cambia el estado del perfil y marca sus entradas
-como eliminadas, pero conserva la fila y no borra prompts, skills o suites del
-`ArtifactStore`. Esos artefactos pueden pertenecer a varios proyectos y su
-eliminación física queda fuera de esta fase.
+## ADR-038: Logical deletion of projects and shared artifacts
 
-**Alternativa descartada:** borrado físico en cascada. Habría destruido
-artefactos compartidos y trazabilidad sin una política de retención explícita.
+**Status:** Accepted.
 
-## ADR-039: IA de conocimiento solo con paquete aprobado
+Archiving or deleting a project changes the profile's state and marks its entries as deleted, but preserves the row and does not delete prompts, skills, or suites from the`ArtifactStore`. Those artifacts may belong to several projects and their
+physical deletion is out of scope for this phase.
 
-**Estado:** Aceptada.
+**Discarded alternative:** cascading physical deletion. It would have destroyed
+shared artifacts and traceability without an explicit retention policy.
 
-El análisis y las propuestas asistidas por IA reciben únicamente el paquete
-aprobado. La salida se valida con Pydantic, se descartan entradas/contratos
-inexistentes, se enmascaran secretos y el origen `ai` queda visible. La
-puntuación y el veredicto final se calculan en código.
+## ADR-039: Knowledge AI only with an approved bundle
 
-**Alternativa descartada:** enviar todas las entradas del proyecto al modelo.
-Contradice el principio de contexto mínimo y consentimiento explícito.
+**Status:** Accepted.
 
+AI-assisted analysis and proposals receive only the approved bundle. The output
+is validated with Pydantic, nonexistent entries/contracts are discarded, secrets
+are masked, and the `ai` origin remains visible. Scoring and the final verdict
+are computed in code.
 
-## ADR-040: Copia de seguridad consistente antes de migrar
+**Discarded alternative:** sending all project entries to the model. It
+contradicts the principle of minimal context and explicit consent.
 
-**Estado:** Aceptada.
 
-`pse` usa la API online de backup de SQLite, no una copia de archivos, para
-obtener una imagen consistente aunque WAL tenga páginas pendientes. Antes de
-aplicar migraciones pendientes sobre una base con esquema anterior, crea
-`backups/pse-<timestamp>-pre-migration-vN.sqlite3`, verifica `integrity_check` y
-rota las copias según `PSE_BACKUP_KEEP`. Si el backup falla, la migración no
-comienza. La restauración verifica el origen, crea una copia `pre-restore` y
-reemplaza la base solo con la aplicación detenida.
+## ADR-040: Consistent backup before migrating
 
-**Alternativa descartada:** copiar `pse.sqlite3` con el sistema de archivos.
-Puede capturar un estado a medias entre la base y el WAL y no es verificable.
-Desde la Fase 9.1 (ADR-045) el respaldo manual completo añade artefactos y
-manifiesto; este backup de base se conserva para `--db-only` y para el paso
-previo a migrar, que no toca archivos.
+**Status:** Accepted.
 
-## ADR-041: Versión única y recursos empaquetados con Hatchling
+`pse` uses SQLite's online backup API, not a file copy, to obtain a consistent
+snapshot even if WAL has pending pages. Before applying pending migrations to a
+database with an older schema, it creates
+`backups/pse-<timestamp>-pre-migration-vN.sqlite3`, verifies `integrity_check`,
+and rotates backups according to `PSE_BACKUP_KEEP`. If the backup fails, the
+migration does not start. Restoration verifies the source, creates a
+`pre-restore` copy, and replaces the database only with the application stopped.
 
-**Estado:** Aceptada.
+**Discarded alternative:** copying `pse.sqlite3` with the file system. It can
+capture a half-written state between the database and the WAL and is not
+verifiable. Since Phase 9.1 (ADR-045), the full manual backup adds artifacts and
+a manifest; this database backup is kept for `--db-only` and for the step prior
+to migrating, which does not touch files.
 
-`src/pse/__init__.py` es la única fuente de versión; Hatchling la lee con
-`[tool.hatch.version]` y los metadatos del wheel se generan desde ahí. Las
-plantillas `.md` y `app.tcss` viven dentro del paquete, se cargan con
-`importlib.resources` y un test construye wheel y sdist para comprobar que no
-falta ningún recurso y que no se cuelan cachés, bases o logs.
+## ADR-041: Single version and packaged resources with Hatchling
 
-**Alternativa descartada:** duplicar la versión en `pyproject.toml` y en el
-paquete. Ya produjo metadatos obsoletos (`0.1.0`) frente a `pse --version`.
+**Status:** Accepted.
 
-## ADR-042: Estabilidad por causa raíz, orden aleatorio y paralelización
+`src/pse/__init__.py` is the single source of the version; Hatchling reads it
+with `[tool.hatch.version]` and the wheel metadata is generated from there. The
+`.md` templates and `app.tcss` live inside the package, are loaded with
+`importlib.resources`, and a test builds the wheel and sdist to check that no
+resource is missing and that caches, databases, or logs do not sneak in.
 
-**Estado:** Aceptada.
+**Discarded alternative:** duplicating the version in `pyproject.toml` and in the
+package. It already produced outdated metadata (`0.1.0`) compared to
+`pse --version`.
 
-La suite se ejecuta con `pytest-randomly` y `pytest-xdist`. Las esperas de UI se
-basan en condiciones observables, no en `sleep`; las carreras se corrigen en el
-código (por ejemplo, serializando `_load` del listado de conocimiento y
-restaurando la selección). No se usan reintentos ni `xfail` para ocultar fallos.
-El criterio es 10 ejecuciones consecutivas en la versión principal y 3 en cada
-una de las demás, con 0 fallos.
+## ADR-042: Stability through root-cause fixes, random order, and parallelization
 
-**Alternativa descartada:** aumentar timeouts y reintentar tests. Habría ocultado
-un defecto real de la UI: tras una recarga concurrente, Archivar/Eliminar no
-tenían selección y quedaban inertes.
+**Status:** Accepted.
 
-## ADR-043: Diagnóstico de solo lectura y reparación explícita
+The suite runs with `pytest-randomly` and `pytest-xdist`. UI waits are based on
+observable conditions, not `sleep`; races are fixed in the code (for example,
+serializing `_load` of the knowledge listing and restoring the selection). No
+retries or `xfail` are used to hide failures. The criterion is 10 consecutive
+runs on the primary version and 3 on each of the others, with 0 failures.
 
-**Estado:** Aceptada.
+**Discarded alternative:** increasing timeouts and retrying tests. It would have
+hidden a real UI defect: after a concurrent reload, Archive/Delete had no
+selection and remained inert.
 
-`pse doctor` abre SQLite con `mode=ro` y `query_only`, no crea directorios y solo
-informa. La reconciliación de artefactos requiere `--repair` y confirmación
-interactiva. Las credenciales se reportan como presentes/ausentes, nunca por
-valor. La verificación real del proveedor es otro flag opt-in
-(`--verify-provider`) y no forma parte de la suite.
+## ADR-043: Read-only diagnostics and explicit repair
 
-**Alternativa descartada:** un `doctor` que "arregle todo" al arrancar. Mezcla
-diagnóstico y escritura, y hace imposible distinguir un fallo de una reparación.
+**Status:** Accepted.
 
-## ADR-044: Licencia MIT
+`pse doctor` opens SQLite with `mode=ro` and `query_only`, does not create
+directories, and only reports. Artifact reconciliation requires `--repair` and
+interactive confirmation. Credentials are reported as present/absent, never by
+value. Real provider verification is another opt-in flag (`--verify-provider`)
+and is not part of the suite.
 
-**Estado:** Aceptada por el usuario.
+**Discarded alternative:** a `doctor` that "fixes everything" on startup. It mixes
+diagnostics and writes, and makes it impossible to distinguish a failure from a
+repair.
 
-El proyecto se distribuye bajo MIT con titular **Antonio Juan González-Conde
-Abril** y año 2026. `pyproject.toml` declara `license = "MIT"` y
-`license-files = ["LICENSE"]` (PEP 639, soportado por Hatchling 1.33.0); no se
-añade clasificador `License ::` para no mezclarlo con la expresión SPDX. El
-titular puede cambiarse editando `LICENSE` y el copyright si el usuario lo
-decide.
+## ADR-044: MIT License
 
-**Alternativa descartada:** dejar la licencia sin declarar o usar la forma
-clásica `{ file = "LICENSE" }`. La expresión SPDX es la forma vigente y
-Hatchling 1.33.0 la emite como `License-Expression` y `License-File`.
+**Status:** Accepted by the user.
 
-## ADR-045: Respaldo completo en ZIP con manifiesto y restauración recuperable
+The project is distributed under MIT with copyright holder **Antonio Juan
+González-Conde Abril** and year 2026. `pyproject.toml` declares `license = "MIT"`
+and `license-files = ["LICENSE"]` (PEP 639, supported by Hatchling 1.33.0); no
+`License ::` classifier is added to avoid mixing it with the SPDX expression. The
+copyright holder can be changed by editing `LICENSE` and the copyright if the
+user decides to.
 
-**Estado:** Aceptada.
+**Discarded alternative:** leaving the license undeclared or using the classic
+form `{ file = "LICENSE" }`. The SPDX expression is the current form and
+Hatchling 1.33.0 emits it as `License-Expression` and `License-File`.
 
-`pse backup` crea por defecto un único `.zip` portable con la instantánea online
-de SQLite, los archivos de artefactos referenciados por esa instantánea y
-`manifest.json` (formato, versión de app/esquema, fecha, tamaños, SHA-256 y
-hashes registrados). La consistencia se comprueba comparando cada archivo con la
-fila de la base; si una escritura concurrente los separa, se reintenta de forma
-acotada y se falla sin producir un respaldo falso. Los journals transitorios no
-se incluyen: el respaldo representa un punto de commit consistente y la
-reconciliación se ejecuta tras restaurar.
+## ADR-045: Full ZIP backup with manifest and recoverable restoration
 
-La restauración valida formato, rutas, límites, hashes, integridad SQLite y
-coherencia base/artefactos antes de tocar nada; crea un `pre-restore` completo,
-sustituye con journal de recuperación y revierte al arrancar si se interrumpe.
-Los respaldos antiguos `.sqlite3` y `--db-only` son parciales y se restauran con
-aviso. Los respaldos previos a migración siguen siendo solo de base de datos
-porque las migraciones no modifican archivos; se prueba explícitamente.
+**Status:** Accepted.
 
-**Alternativas descartadas:** copiar el directorio `artifacts/` por separado
-(no atómico ni autocontenido), un tar sin manifiesto (sin contraste de hashes ni
-detección de inconsistencias) y cifrar los respaldos en esta fase (fuera de
-alcance; queda documentado como pendiente de privacidad).
+`pse backup` creates by default a single portable `.zip` with the online SQLite
+snapshot, the artifact files referenced by that snapshot, and `manifest.json`
+(format, app/schema version, date, sizes, SHA-256, and registered hashes).
+Consistency is checked by comparing each file with the database row; if a
+concurrent write separates them, it retries in a bounded way and fails without
+producing a false backup. Transient journals are not included: the backup
+represents a consistent commit point and reconciliation runs after restoring.
 
-## ADR-046: Actualización de Textual a 8.2.8 con shim de tests
+Restoration validates format, paths, limits, hashes, SQLite integrity, and
+database/artifact consistency before touching anything; it creates a full
+`pre-restore` backup, replaces with a recovery journal, and rolls back on
+startup if interrupted. Old `.sqlite3` backups and `--db-only` are partial and
+are restored with a warning. Pre-migration backups remain database-only because
+migrations do not modify files; this is explicitly tested.
 
-**Estado:** Aceptada tras evaluación aislada.
+**Discarded alternatives:** copying the `artifacts/` directory separately (not
+atomic or self-contained), a tar without a manifest (no hash cross-check or
+inconsistency detection), and encrypting backups in this phase (out of scope;
+documented as a privacy pending item).
 
-Se evaluó `textual==8.2.8` (última estable, 2026-06-30) en entornos desechables
-con Python 3.11–3.14: 492 tests pasaban y 25 fallaban únicamente porque los
-tests leían `Static.renderable`/`Label.renderable`, eliminado en Textual 6 a
-favor de `.content`. El hook privado `App._handle_exception` conserva la firma
-`(self, error)` y el contrato pasa. Con un fixture de sesión en
-`tests/conftest.py` que expone el alias solo en tests, la suite pasa íntegra en
-las cuatro versiones y el código de la aplicación no cambia. Se sube el rango a
-`textual>=8.2.8,<9.0`; el mínimo anterior (1.0.0, 2024) queda fuera del rango
-probado con el lock actual.
+## ADR-046: Updating Textual to 8.2.8 with a test shim
 
-**Alternativas descartadas:** mantener `>=1.0,<2.0` (deja de recibir
-correcciones y fija de hecho 1.0.0), o actualizar sin shim (25 fallos de tests
-por una API eliminada).
+**Status:** Accepted after isolated evaluation.
 
-## ADR-047: Acciones de CI fijadas por SHA, runners explícitos y auditoría en CI
+`textual==8.2.8` (latest stable, 2026-06-30) was evaluated in disposable
+environments with Python 3.11–3.14: 492 tests passed and 25 failed only because
+the tests read `Static.renderable`/`Label.renderable`, removed in Textual 6 in
+favor of `.content`. The private hook `App._handle_exception` keeps the signature
+`(self, error)` and the contract passes. With a session fixture in
+`tests/conftest.py` that exposes the alias only in tests, the suite passes fully
+on all four versions and the application code does not change. The range is
+raised to `textual>=8.2.8,<9.0`; the previous minimum (1.0.0, 2024) is outside
+the range tested with the current lock.
 
-**Estado:** Aceptada.
+**Discarded alternatives:** keeping `>=1.0,<2.0` (stops receiving fixes and
+effectively pins 1.0.0), or updating without a shim (25 test failures due to a
+removed API).
 
-La CI activa de Gitea usa el runner explícito `ubuntu-latest` y acciones
-fijadas por SHA completo verificado contra las etiquetas oficiales de sus
-repositorios, con la etiqueta de versión como comentario. Las referencias se
-mantienen en las versiones estables que usan Node 24: `actions/checkout`
-`v7.0.1`, `astral-sh/setup-uv` `v10.4.2`, `actions/upload-artifact` `v7.0.2` y
-`actions/download-artifact` `v8.0.2`. Todas las comprobaciones de `checkout`
-desactivan `persist-credentials`; `setup-uv` usa caché desactivada
-(`enable-cache: false`) para evitar dependencias externas no verificadas;
-`download-artifact` v8 falla ante un digest incorrecto. Se añadió un job
-`audit` con `pip-audit==2.10.1` sobre el entorno bloqueado y la instalación
-limpia valida tanto wheel como sdist. `tests/test_ci_workflow.py` impide volver
-a referencias mutables o a `permissions` de escritura.
+## ADR-047: CI actions pinned by SHA, explicit runners, and audit in CI
 
-**Alternativas descartadas:** mantener etiquetas mayores (`@v4`, `@v6`) permite
-que un cambio de la acción altere la CI sin revisión; conservar versiones con
-Node 20 deja fuera correcciones de seguridad; usar expresiones complejas en
-`runs-on` no está soportado por Gitea y reduce la portabilidad.
+**Status:** Accepted.
 
-## ADR-048: Evitar la doble carga inicial al reanudar pantallas
+The active Gitea CI uses the explicit runner `ubuntu-latest` and actions pinned
+by full SHA verified against the official tags of their repositories, with the
+version tag as a comment. References are kept at the stable versions that use
+Node 24: `actions/checkout` `v7.0.1`, `astral-sh/setup-uv` `v10.4.2`,
+`actions/upload-artifact` `v7.0.2`, and `actions/download-artifact` `v8.0.2`.
+All `checkout` checks disable `persist-credentials`; `setup-uv` uses caching
+disabled (`enable-cache: false`) to avoid unverified external dependencies;
+`download-artifact` v8 fails on an incorrect digest. An `audit` job was added
+with `pip-audit==2.10.1` over the locked environment, and the clean install
+validates both wheel and sdist. `tests/test_ci_workflow.py` prevents returning
+to mutable references or write `permissions`.
 
-**Estado:** Aceptada.
+**Discarded alternatives:** keeping major tags (`@v4`, `@v6`) allows an action
+change to alter CI without review; keeping Node 20 versions leaves out security
+fixes; using complex expressions in `runs-on` is not supported by Gitea and
+reduces portability.
 
-Textual 8 emite `ScreenResume` también en el empuje inicial de una pantalla.
-Las pantallas que cargaban en `on_mount` y en `on_screen_resume` ejecutaban dos
-cargas; la segunda podía sobrescribir el estado mostrado tras una acción del
-usuario y provocar timeouts intermitentes en tests de UI (observado en la matriz
-de Python 3.12). `ResumeReloadMixin` registra `on_screen_suspend` y solo recarga
-en `on_screen_resume` si la pantalla fue suspendida realmente: el empuje inicial
-carga una vez y volver de una pantalla hija recarga como antes. Un test de
-regresión comprueba una carga inicial y una recarga posterior.
+## ADR-048: Avoiding double initial load when resuming screens
 
-**Alternativas descartadas:** eliminar `on_mount` o `on_screen_resume`
-(perdía la carga inicial garantizada o la actualización al volver de pantallas
-hijas) y añadir esperas más largas a los tests (habría ocultado la carrera).
+**Status:** Accepted.
 
-## ADR-049: `pse context` de solo lectura con Markdown determinista
+Textual 8 emits `ScreenResume` also on the initial push of a screen. Screens
+that loaded in `on_mount` and in `on_screen_resume` executed two loads; the
+second could overwrite the state displayed after a user action and cause
+intermittent timeouts in UI tests (observed in the Python 3.12 matrix).
+`ResumeReloadMixin` registers `on_screen_suspend` and only reloads in
+`on_screen_resume` if the screen was actually suspended: the initial push loads
+once and returning from a child screen reloads as before. A regression test
+checks one initial load and one subsequent reload.
 
-**Estado:** Aceptada.
+**Discarded alternatives:** removing `on_mount` or `on_screen_resume` (losing the
+guaranteed initial load or the refresh when returning from child screens) and
+adding longer waits to tests (would have hidden the race).
 
-`pse context` se implementa en dos módulos: `application/context.py` para el
-escaneo y renderizado (sin infraestructura, interfaz, inteligencia ni red) y
-`interface/cli_context.py` para la ejecución CLI y los códigos de salida. La
-rama `context` de `pse.interface.app.main` se despacha **antes** de
-`load_settings`, de modo que el comando no lee `PSE_*`/`pse.toml`, no construye
-proveedores y no depende de configuración externa. El contenido del proyecto se
-trata siempre como texto inerte: no hay `eval`, `exec`, `subprocess` ni
-importación de módulos del proyecto, y los tests de arquitectura y de ejecución
-lo garantizan.
+## ADR-049: Read-only `pse context` with deterministic Markdown
 
-Se reutilizan las utilidades existentes en lugar de duplicarlas: los límites y
-sus valores por defecto vienen de `ImportLimits` (100 archivos, 200.000 bytes
-por archivo, 2.000.000 bytes totales, profundidad 6); la redacción de secretos
-usa `redact_knowledge`/`contains_secret` (ampliados para cubrir el bloque PEM
-completo); los nombres reservados y caracteres prohibidos salen de
-`domain.paths`; y `resolve_inside_root` se extrajo de `ArtifactPathResolver`
-para compartir la comprobación de contención tras resolver enlaces.
+**Status:** Accepted.
 
-La salida Markdown es determinista salvo la fecha UTC de la cabecera, omitible
-con `--no-date`; árbol y listas se ordenan por ruta y los contenidos por
-prioridad de contexto (README, metadatos, documentación, entrypoints, resto),
-con truncado explícito al agotar el presupuesto y omisiones motivadas. Las
-vallas de código se amplían si el contenido contiene tildes triples. `stdout` se
-reconfigura a UTF-8 para consolas Windows y `--output` escribe UTF-8 con LF,
-sin sobrescribir sin `--force`.
+`pse context` is implemented in two modules: `application/context.py` for
+scanning and rendering (no infrastructure, interface, intelligence, or network)
+and `interface/cli_context.py` for CLI execution and exit codes. The `context`
+branch of `pse.interface.app.main` is dispatched **before** `load_settings`, so
+the command does not read `PSE_*`/`pse.toml`, does not construct providers, and
+does not depend on external configuration. Project content is always treated as
+inert text: there is no `eval`, `exec`, `subprocess`, or importing of project
+modules, and the architecture and runtime tests guarantee this.
 
-Secretos y rutas son barreras de seguridad no configurables: los nombres
-sensibles (`.env*`, `.envrc`, `*.pem`, `*.key`, `id_rsa*`, credenciales, `.ssh`,
-`.aws`, `.gnupg`) se excluyen siempre y no existe opción para incluirlos; los
-secretos detectados en archivos de texto se enmascaran y se informa la ruta sin
-mostrar el valor. No se siguen symlinks ni junctions (se detectan reparse
-points de Windows), se rechaza travesía/nombres reservados/rutas largas, se
-guarda un conjunto de directorios visitados frente a bucles y las entradas
-ilegibles se omiten sin abortar el resto. Los binarios se detectan por bytes
-nulos o proporción de controles y se omiten; UTF-8 inválido se decodifica con
-sustitución. El `.gitignore` de la raíz solo se interpreta si usa el
-subconjunto seguro documentado; si contiene negaciones, `**`, clases, escapes o
-es inválido se marca como `no interpretado` sin simularlo.
+Existing utilities are reused instead of duplicated: limits and their default
+values come from `ImportLimits` (100 files, 200,000 bytes per file, 2,000,000
+total bytes, depth 6); secret redaction uses
+`redact_knowledge`/`contains_secret` (extended to cover the full PEM block);
+reserved names and forbidden characters come from `domain.paths`; and
+`resolve_inside_root` was extracted from `ArtifactPathResolver` to share the
+containment check after resolving links.
 
-Códigos de salida distintos y documentados: 0 correcto, 2 argumentos/uso, 3 ruta
-inexistente, 4 no es directorio, 5 permisos, 6 salida existente sin `--force` y
-7 otro error de E/S.
+The Markdown output is deterministic except for the UTC date in the header,
+which can be omitted with `--no-date`; tree and lists are sorted by path and
+contents by context priority (README, metadata, documentation, entrypoints,
+rest), with explicit truncation when the budget is exhausted and justified
+omissions. The
+code fences are widened if the content contains triple backticks. `stdout` is
+reconfigured to UTF-8 for Windows consoles and `--output` writes UTF-8 with LF,
+without overwriting without `--force`.
 
-**Alternativas descartadas:** resumir el proyecto con un proveedor de IA (el
-comando debe funcionar sin red y sin configuración), seguir symlinks dentro de
-la raíz (mayor superficie de escape y bucles), omitir archivos con UTF-8
-inválido en lugar de sustituir (contradice la tolerancia requerida), interpretar
-`.gitignore` completo con negaciones y `**` (ambigüedad y riesgo de exclusiones
-falsas), sobrescribir `--output` silenciosamente y permitir incluir secretos
-mediante una opción.
+Secrets and paths are non-configurable security barriers: sensitive names
+(`.env*`, `.envrc`, `*.pem`, `*.key`, `id_rsa*`, credentials, `.ssh`,
+`.aws`, `.gnupg`) are always excluded and there is no option to include them;
+secrets detected in text files are masked and the path is reported without
+showing the value. Symlinks and junctions are not followed (Windows reparse
+points are detected), traversal/reserved names/long paths are rejected, a set of
+visited directories is kept to prevent loops, and unreadable entries are
+skipped without aborting the rest. Binaries are detected by null bytes or
+control-character ratio and skipped; invalid UTF-8 is decoded with replacement.
+The root `.gitignore` is only interpreted if it uses the documented safe
+subset; if it contains negations, `**`, classes, escapes, or is invalid, it is
+marked as `not interpreted` without emulating it.
 
-**Consecuencias:** el contexto generado puede contener datos del proyecto; el
-usuario decide dónde lo pega o guarda. El subconjunto de `.gitignore` y la
-ausencia de salida JSON quedan como mejoras futuras, no como comportamiento
-implícito.
+Distinct, documented exit codes: 0 success, 2 arguments/usage, 3 path does not
+exist, 4 not a directory, 5 permissions, 6 output already exists without
+`--force`, and 7 other I/O error.
 
-## ADR-050: Proveedor `openai_compatible` y clave en el almacén seguro del sistema
+**Discarded alternatives:** summarizing the project with an AI provider (the
+command must work without network and without configuration), following
+symlinks inside the root (larger escape surface and loops), skipping files with
+invalid UTF-8 instead of substituting (contradicts the required tolerance),
+interpreting the full `.gitignore` with negations and `**` (ambiguity and risk of
+false exclusions), silently overwriting `--output`, and allowing secrets to be
+included via an option.
 
-**Estado:** Aceptada.
+**Consequences:** the generated context may contain project data; the user
+decides where to paste or save it. The `.gitignore` subset and the absence of
+JSON output remain as future improvements, not as implicit behavior.
 
-Se añade el proveedor `openai_compatible` como adaptador independiente sobre
-el puerto `AIProvider` existente. Solo implementa Chat Completions sin streaming
-(`POST /chat/completions`) y la consulta opcional `GET /models` para
-verificación; no implementa Responses, streaming, tools ni extensiones. El
-proveedor `reflection` **no** se reescribe sobre el genérico: su adaptador
-conserva el tratamiento específico de `reasoning_content`/`reasoning_effort`,
-errores y valores por defecto. La documentación oficial de Reflection,
-reverificada el 2026-12-17, sigue usando `https://api.reflection.ai/openai/v1`;
-convertirlo al genérico habría cambiado su comportamiento sin beneficio.
+## ADR-050: `openai_compatible` provider and key in the system secure store
 
-La URL base se valida en un módulo de dominio puro (`domain/provider_url.py`)
-usado por `Settings`, por el proveedor y por la CLI: `https` obligatorio, `http`
-solo en loopback o redes privadas explícitas con aviso, rechazo de credenciales
-embebidas, consultas, fragmentos y endpoints completos, y normalización de la
-barra final. El cliente usa `verify=True` fijo, `follow_redirects=False` en
-cliente y petición, timeout acotado y lectura máxima de respuesta de 2 MiB; los
-cuerpos de error ni siquiera se leen y los mensajes traducen 401/403/404/429/5xx
-sin cabeceras ni cuerpos.
+**Status:** Accepted.
 
-La configuración no secreta del proveedor se persiste en
-`<data_dir>/provider.json` como capa de menor prioridad que entorno, `.env` y
-TOML, de modo que la precedencia actual se conserva. Los hosts distintos de
-Reflection requieren confirmación textual `CONFIRMAR` la primera vez y quedan
-en `approved_hosts`; el perfil nunca admite campos de clave. La clave vive en
-`PSE_AI_API_KEY` (entorno/configuración) o en el almacén del sistema vía
-`keyring` (`SERVICE_NAME="pse"`, usuario estable `<proveedor>@<host>[:<puerto>]`).
-La resolución es entorno/configuración > almacén > ninguna y los informes
-muestran origen y backend, nunca el valor. Se admiten solo backends seguros del
-sistema (Windows Credential Manager, macOS Keychain, Secret Service/libsecret,
-KWallet y cadenas con todos sus miembros seguros) y se rechazan `keyrings.alt`,
-`fail`, nulo y desconocidos; sin backend seguro se informa y se puede seguir con
-la variable de entorno. Las lecturas usan `get_password` explícito.
+The `openai_compatible` provider is added as an independent adapter over the
+existing `AIProvider` port. It only implements non-streaming Chat Completions
+(`POST /chat/completions`) and the optional `GET /models` query for
+verification; it does not implement Responses, streaming, tools, or extensions.
+The `reflection` provider **is not** rewritten on top of the generic one: its
+adapter retains the specific handling of `reasoning_content`/`reasoning_effort`,
+errors, and defaults. Reflection's official documentation, re-verified on
+2026-12-17, still uses `https://api.reflection.ai/openai/v1`; converting it to
+the generic provider would have changed its behavior without benefit.
 
-**Alternativas descartadas:** guardar la clave en `.env` o SQLite (contradice
-el requisito de no persistirla en claro); aceptar cualquier backend de keyring
-(`keyrings.alt` escribe en claro); usar `get_credential` ambiguo; reutilizar el
-adaptador de Reflection para el genérico (rompería su contrato específico);
-permitir `http` en cualquier host o redirecciones automáticas (filtración de la
-clave); y escribir la clave como argumento CLI (visible en historial y lista de
-procesos).
+The base URL is validated in a pure domain module (`domain/provider_url.py`)
+used by `Settings`, the provider, and the CLI: `https` required, `http` only on
+loopback or explicitly allowed private networks with a warning, rejection of
+embedded credentials, queries, fragments, and full endpoints, and normalization
+of the trailing slash. The client uses fixed `verify=True`,
+`follow_redirects=False` on client and request, a bounded timeout, and a
+maximum response read of 2 MiB; error bodies are not even read, and messages
+translate 401/403/404/429/5xx without headers or bodies.
 
-## Decisiones abiertas
+The provider's non-secret configuration is persisted in
+`<data_dir>/provider.json` as a lower-priority layer than environment, `.env`,
+and TOML, so the current precedence is preserved. Hosts other than Reflection
+require the text confirmation `CONFIRMAR` the first time and remain in
+`approved_hosts`; the profile never accepts key fields. The key lives in
+`PSE_AI_API_KEY` (environment/configuration) or in the system store via
+`keyring` (`SERVICE_NAME="pse"`, stable user `<provider>@<host>[:<port>]`).
+Resolution is environment/configuration > store > none, and reports show origin
+and backend, never the value. Only secure system backends are allowed (Windows
+Credential Manager, macOS Keychain, Secret Service/libsecret, KWallet, and
+chains whose members are all secure), and `keyrings.alt`, `fail`, null, and
+unknown backends are rejected; without a secure backend this is reported and
+you can continue with the environment variable. Reads use explicit
+`get_password`.
 
-- Verificación real de Reflection con una cuenta: modelo disponible, cuotas, retención y comportamiento multi-turno.
-- Estrategia de streaming, tools, structured outputs nativos y reintentos de red.
-- Perfiles de formato de skills y compatibilidad de importación.
-- Edición manual de la especificación/prompt desde la UI y confirmación ítem a ítem.
-- Integración Git, snapshots y comparación de versiones.
-- Publicación en PyPI/GitHub y configuración del remoto.
-- Formatos adicionales de salida para `pse context` (JSON/XML) y soporte de `.gitignore` anidado o con negaciones; el subconjunto seguro actual está documentado en ADR-049.
-- Política de consentimiento y retención de datos en proveedores.
-- Checksums de migraciones y coordinación entre múltiples procesos.
+**Discarded alternatives:** storing the key in `.env` or SQLite (contradicts
+the requirement not to persist it in plaintext); accepting any keyring backend
+(`keyrings.alt` writes in plaintext); using the ambiguous `get_credential`;
+reusing the Reflection adapter for the generic provider (would break its
+specific contract); allowing `http` on any host or automatic redirects (key
+leak); and writing the key as a CLI argument (visible in history and process
+list).
+
+## ADR-051: English-first interface with selectable Spanish and packaged catalogs
+
+**Status:** Accepted.
+
+English is the primary language of the application, CLI, generated content,
+templates and repository documentation. Spanish remains a complete selectable
+language. All user-facing strings live in flat JSON catalogs packaged under
+`pse/locales/en.json` and `pse/locales/es.json`; keys are stable dotted names and
+messages use named placeholders (for example `{p1}`). No third-party
+internationalization dependency is introduced: the catalog loader, formatter and
+`ContextVar`-backed active language are implemented in `pse.domain.i18n` with
+typed functions.
+
+Language precedence is `--language` > `PSE_LANGUAGE` > `.env` > `pse.toml` >
+persisted `<data_dir>/provider.json` > English default. `pse language show`
+reports the active code and `pse language set {en,es}` validates and persists the
+choice in the non-secret provider profile; invalid values fail clearly (code 2)
+without changing persisted state. Missing Spanish translations or formatting
+errors never raise: they fall back to English or the raw template and log the
+key without logging parameter values. A missing catalog fails safely.
+
+The active language is passed to service configurations so templates,
+interview questions, linters, export boilerplate and `pse context` follow it.
+Content already stored in SQLite or artifacts is deliberately not rewritten and
+no schema migration is added; existing specifications, prompts, skills and
+knowledge keep their original language and are rendered by the deterministic
+views with the active interface catalog. This limitation is documented.
+
+Tests enforce catalog key and placeholder parity, absence of orphan keys,
+static interface literals outside catalogs (with documented limits), bilingual
+CLI and headless TUI behavior, deterministic `pse context` in both languages,
+and Spanish/English documentation links.
+
+**Discarded alternatives:** pulling a heavy i18n framework (unneeded dependency
+and runtime overhead for two locales); generating catalogs at import time or
+translating stored content in place (breaks deterministic artifacts and would
+require a schema change); storing UI text in code (blocks translation and static
+checks); and switching language only through environment variables (no
+discoverable persistence or invalid-value feedback).
+
+## Open decisions
+
+- Real verification of Reflection with an account: available model, quotas, retention, and multi-turn behavior.
+- Streaming strategy, tools, native structured outputs, and network retries.
+- Skill format profiles and import compatibility.
+- Manual editing of the specification/prompt from the UI and item-by-item confirmation.
+- Git integration, snapshots, and version comparison.
+- Publishing to PyPI/GitHub and remote configuration.
+- Additional output formats for `pse context` (JSON/XML) and support for nested `.gitignore` or one with negations; the current safe subset is documented in ADR-049.
+- Consent policy and data retention at providers.
+- Migration checksums and coordination between multiple processes.

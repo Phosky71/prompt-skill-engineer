@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       verify_provider:
-        description: "Hacer tres peticiones reales a Reflection (requiere el secreto PSE_AI_API_KEY)"
+        description: "Run three real requests against Reflection (requires the PSE_AI_API_KEY secret)"
         type: boolean
         default: false
 
@@ -46,7 +46,7 @@ jobs:
         run: uv run --no-sync pytest -q -n auto
       - name: Tests with coverage (parallel, random order)
         if: matrix.python-version == '3.14'
-        run: uv run --no-sync pytest -q -n auto --cov=pse --cov-report=term-missing --cov-fail-under=95
+        run: uv run --no-sync pytest -q -n auto --cov=pse --cov-report=term-missing --cov-fail-under=96
       - name: Ruff lint
         run: uv run --no-sync ruff check .
       - name: Ruff format
@@ -138,17 +138,25 @@ jobs:
             uv venv "$venv" --python ${{ matrix.python-version }}
             PYTHON="$venv/bin/python"
             uv pip install --python "$PYTHON" "$artifact"
-            "$PYTHON" -m pse --version
+            "$PYTHON" -m pse --version | grep -q "pse 0.11.0"
             data_dir="$RUNNER_TEMP/pse-smoke-$kind-${{ matrix.python-version }}"
             "$PYTHON" scripts/smoke_installation.py --data-dir "$data_dir"
             "$PYTHON" -m pse --data-dir "$data_dir" doctor
+            "$PYTHON" -m pse --data-dir "$data_dir" language show | grep -q "Language: en"
+            "$PYTHON" -m pse --data-dir "$data_dir" provider show | grep -q "Provider: fake"
+            "$PYTHON" -m pse --data-dir "$data_dir" language set es | grep -q "Language set: es"
+            "$PYTHON" -m pse --data-dir "$data_dir" language show | grep -q "Idioma: es"
+            "$PYTHON" -m pse --data-dir "$data_dir" --language en provider show | grep -q "Provider: fake"
             "$PYTHON" -m pse --data-dir "$data_dir" provider show | grep -q "Proveedor: fake"
             example="$RUNNER_TEMP/pse-context-example-$kind-${{ matrix.python-version }}"
             mkdir -p "$example"
-            printf '# Proyecto de ejemplo\n' > "$example/README.md"
-            context_out="$RUNNER_TEMP/pse-context-$kind-${{ matrix.python-version }}.md"
-            (cd "$example" && "$venv/bin/pse" context --no-date --output "$context_out")
-            grep -q "# Contexto del proyecto" "$context_out"
+            printf '# Example project\n' > "$example/README.md"
+            context_en="$RUNNER_TEMP/pse-context-en-$kind-${{ matrix.python-version }}.md"
+            context_es="$RUNNER_TEMP/pse-context-es-$kind-${{ matrix.python-version }}.md"
+            (cd "$example" && "$venv/bin/pse" --language en context --no-date --output "$context_en")
+            grep -q "# Project context" "$context_en"
+            (cd "$example" && "$venv/bin/pse" --language es context --no-date --output "$context_es")
+            grep -q "# Contexto del proyecto" "$context_es"
           done
 
   reflection:

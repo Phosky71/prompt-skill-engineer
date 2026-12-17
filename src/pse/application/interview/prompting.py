@@ -9,6 +9,7 @@ from pydantic import ValidationError
 
 from pse.application.interview.config import InterviewConfig
 from pse.application.interview.prompt_loader import InterviewPromptTemplates
+from pse.domain.i18n import t
 from pse.domain.interview import (
     Contradiction,
     ContradictionStatus,
@@ -72,7 +73,9 @@ class InterviewPromptRenderer:
         for turn in visible:
             lines.append(f"{turn.role.value}/{turn.action.value}: {self.as_data(turn.content)}")
         if not lines:
-            lines.append("(sin turnos anteriores)")
+            lines.append(
+                t("extra3.application.interview.prompting.InterviewPromptRenderer.user_prompt.001")
+            )
         dimensions = [dimension.model_dump(mode="json") for dimension in self._config.dimensions]
         repair_note = (
             "\nPREVIOUS ATTEMPT WAS REJECTED. Fix it and return valid JSON:\n"

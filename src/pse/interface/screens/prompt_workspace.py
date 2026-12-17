@@ -11,7 +11,6 @@ from uuid import UUID
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
-from textual.screen import Screen
 from textual.widgets import (
     Footer,
     Header,
@@ -26,7 +25,9 @@ from textual.worker import Worker
 
 from pse.application.prompt_generation.models import PromptWorkspace
 from pse.bootstrap import ApplicationContext
+from pse.domain.i18n import t
 from pse.domain.prompt import PromptProposal
+from pse.interface.localized import LocalizedScreen as Screen
 from pse.interface.screens.lifecycle import ResumeReloadMixin
 from pse.interface.screens.workspace_common import (
     diff_text,
@@ -39,14 +40,16 @@ logger = logging.getLogger(__name__)
 
 def _workspace_status(workspace: PromptWorkspace) -> str:
     if workspace.external_edit:
-        return "El prompt fue editado fuera de la aplicación. Pulsa M para adoptarlo."
+        return t("interface.screens.prompt_workspace._workspace_status.001")
     if workspace.generation is None:
-        return "Aún no hay prompt generado."
+        return t("interface.screens.prompt_workspace._workspace_status.002")
     generation = workspace.generation
-    return (
-        f"Generación {generation.status.value} · artefacto "
-        f"v{generation.artifact_version or '-'} · {generation.provider or '-'} / "
-        f"{generation.model or '-'}"
+    return t(
+        "interface.screens.prompt_workspace._workspace_status.003",
+        p1=generation.status.value,
+        p2=generation.artifact_version or "-",
+        p3=generation.provider or "-",
+        p4=generation.model or "-",
     )
 
 
@@ -54,18 +57,18 @@ class PromptWorkspaceScreen(ResumeReloadMixin, Screen[None]):
     """Post-interview prompt workflow with review, proposals and export."""
 
     BINDINGS = [
-        Binding("g", "generate", "Generar", priority=True),
-        Binding("v", "review", "Revisar IA", priority=True),
-        Binding("o", "propose", "Propuestas", priority=True),
-        Binding("a", "accept", "Aceptar", priority=True),
-        Binding("d", "reject", "Rechazar", priority=True),
-        Binding("ctrl+a", "accept_all", "Aceptar todas", priority=True),
-        Binding("ctrl+d", "reject_all", "Rechazar todas", priority=True),
-        Binding("ctrl+s", "apply", "Aplicar", priority=True),
-        Binding("ctrl+x", "cancel", "Cancelar", priority=True),
-        Binding("e", "export", "Exportar", priority=True),
-        Binding("m", "adopt", "Adoptar edición", priority=True),
-        Binding("h", "history", "Historial", priority=True),
+        Binding("g", "generate", "binding.generate", priority=True),
+        Binding("v", "review", "binding.review_ai", priority=True),
+        Binding("o", "propose", "binding.proposals", priority=True),
+        Binding("a", "accept", "binding.accept", priority=True),
+        Binding("d", "reject", "binding.reject", priority=True),
+        Binding("ctrl+a", "accept_all", "binding.accept_all", priority=True),
+        Binding("ctrl+d", "reject_all", "binding.reject_all", priority=True),
+        Binding("ctrl+s", "apply", "binding.apply", priority=True),
+        Binding("ctrl+x", "cancel", "binding.cancel", priority=True),
+        Binding("e", "export", "binding.export", priority=True),
+        Binding("m", "adopt", "binding.adopt_edit", priority=True),
+        Binding("h", "history", "binding.history", priority=True),
     ]
 
     def __init__(self, context: ApplicationContext, session_id: UUID) -> None:
@@ -82,12 +85,19 @@ class PromptWorkspaceScreen(ResumeReloadMixin, Screen[None]):
         with Vertical(id="prompt-workspace-panel"):
             yield Static("Prompt Architect", id="prompt-workspace-title", markup=False)
             yield Static(
-                f"Proveedor activo: {self._app_context.settings.ai_provider} · "
-                f"{self._app_context.settings.ai_model}",
+                t(
+                    "extra5.interface.screens.prompt_workspace.PromptWorkspaceScreen.compose.001",
+                    p1=self._app_context.settings.ai_provider,
+                    p2=self._app_context.settings.ai_model,
+                ),
                 id="prompt-workspace-provider",
                 markup=False,
             )
-            yield Static("Cargando prompt.", id="prompt-workspace-status", markup=False)
+            yield Static(
+                t("extra4.interface.screens.prompt_workspace.PromptWorkspaceScreen.compose.001"),
+                id="prompt-workspace-status",
+                markup=False,
+            )
             with Horizontal(id="prompt-workspace-layout"):
                 with VerticalScroll(id="prompt-view-scroll"):
                     yield Static("", id="prompt-view", markup=False)
@@ -97,16 +107,21 @@ class PromptWorkspaceScreen(ResumeReloadMixin, Screen[None]):
                 with VerticalScroll(id="proposal-original-scroll"):
                     yield Static("Original", id="proposal-original", markup=False)
                 with VerticalScroll(id="proposal-proposed-scroll"):
-                    yield Static("Propuesta", id="proposal-proposed", markup=False)
+                    yield Static(
+                        t("screen.diff.proposed_title"), id="proposal-proposed", markup=False
+                    )
             yield ListView(id="proposal-list")
             with VerticalScroll(id="proposal-diff-scroll"):
                 yield Static("", id="proposal-diff", markup=False)
-            yield Input(placeholder="Ruta de exportación (vacío = exports)", id="export-path")
+            yield Input(
+                placeholder=t(
+                    "interface.screens.prompt_workspace.PromptWorkspaceScreen.compose.001"
+                ),
+                id="export-path",
+            )
             yield LoadingIndicator(id="prompt-activity")
             yield Static(
-                "G Generar · V Revisar · O Propuestas · A/D Aceptar/Rechazar · "
-                "Ctrl+A/D Todas · Ctrl+S Aplicar · E Exportar · H Historial · "
-                "M Adoptar edición · Ctrl+X Cancelar · Esc Volver",
+                t("interface.screens.prompt_workspace.PromptWorkspaceScreen.compose.002"),
                 id="key-hints",
                 markup=False,
             )
@@ -130,11 +145,18 @@ class PromptWorkspaceScreen(ResumeReloadMixin, Screen[None]):
             return
         self._workspace = workspace
         self._proposals = workspace.proposals
-        prompt_text = workspace.content or "Sin contenido (genera o adopta una edición)."
+        prompt_text = workspace.content or t(
+            "interface.screens.prompt_workspace.PromptWorkspaceScreen._load.001"
+        )
         self.query_one("#prompt-view", Static).update(prompt_text)
         findings = workspace.review.findings if workspace.review is not None else ()
         self.query_one("#review-view", Static).update(
-            review_text(findings, empty_message="Sin informe de revisión. Pulsa V para revisar.")
+            review_text(
+                findings,
+                empty_message=t(
+                    "interface.screens.prompt_workspace.PromptWorkspaceScreen._load.002"
+                ),
+            )
         )
         self.query_one("#prompt-workspace-status", Static).update(_workspace_status(workspace))
         list_view = self.query_one("#proposal-list", ListView)
@@ -150,7 +172,11 @@ class PromptWorkspaceScreen(ResumeReloadMixin, Screen[None]):
 
     def _show_proposal(self, proposal: PromptProposal | None) -> None:
         self.query_one("#proposal-original", Static).update(
-            proposal.original_text if proposal else "Selecciona una propuesta."
+            proposal.original_text
+            if proposal
+            else t(
+                "extra4.interface.screens.prompt_workspace.PromptWorkspaceScreen._show_proposal.001"
+            )
         )
         self.query_one("#proposal-proposed", Static).update(
             proposal.proposed_text if proposal else ""
@@ -174,7 +200,7 @@ class PromptWorkspaceScreen(ResumeReloadMixin, Screen[None]):
         self.query_one("#prompt-activity", LoadingIndicator).display = busy
         if busy:
             self.query_one("#prompt-workspace-status", Static).update(
-                "Trabajando… puedes cancelar con Ctrl+X."
+                t("extra3.interface.screens.prompt_workspace.PromptWorkspaceScreen._set_busy.001")
             )
 
     def _start(self, coroutine: Coroutine[None, None, None]) -> None:
@@ -203,7 +229,7 @@ class PromptWorkspaceScreen(ResumeReloadMixin, Screen[None]):
             await self._load()
             await self._record_context_usage()
             self.query_one("#prompt-workspace-status", Static).update(
-                "Prompt generado y validado. Revisa el informe o pulsa V."
+                t("extra3.interface.screens.prompt_workspace.PromptWorkspaceScreen._generate.001")
             )
         finally:
             self._set_busy(False)
@@ -224,7 +250,7 @@ class PromptWorkspaceScreen(ResumeReloadMixin, Screen[None]):
     async def _review(self) -> None:
         if self._workspace is None or self._workspace.generation is None:
             self.query_one("#prompt-workspace-status", Static).update(
-                "Genera el prompt antes de revisarlo."
+                t("interface.screens.prompt_workspace.PromptWorkspaceScreen._review.001")
             )
             return
         self._set_busy(True)
@@ -235,7 +261,7 @@ class PromptWorkspaceScreen(ResumeReloadMixin, Screen[None]):
         else:
             await self._load()
             self.query_one("#prompt-workspace-status", Static).update(
-                "Revisión determinista + IA completada."
+                t("interface.screens.prompt_workspace.PromptWorkspaceScreen._review.002")
             )
         finally:
             self._set_busy(False)
@@ -243,7 +269,7 @@ class PromptWorkspaceScreen(ResumeReloadMixin, Screen[None]):
     async def _propose(self) -> None:
         if self._workspace is None or self._workspace.review is None:
             self.query_one("#prompt-workspace-status", Static).update(
-                "Ejecuta la revisión antes de crear propuestas."
+                t("interface.screens.prompt_workspace.PromptWorkspaceScreen._propose.001")
             )
             return
         self._set_busy(True)
@@ -256,7 +282,10 @@ class PromptWorkspaceScreen(ResumeReloadMixin, Screen[None]):
         else:
             await self._load()
             self.query_one("#prompt-workspace-status", Static).update(
-                f"{len(created)} propuesta(s) creadas."
+                t(
+                    "extra5.interface.screens.prompt_workspace.PromptWorkspaceScreen._propose.001",
+                    p1=len(created),
+                )
             )
         finally:
             self._set_busy(False)
@@ -266,21 +295,31 @@ class PromptWorkspaceScreen(ResumeReloadMixin, Screen[None]):
         try:
             if all_items:
                 if self._workspace is None or self._workspace.review is None:
-                    raise RuntimeError("No hay informe de revisión")
+                    raise RuntimeError(
+                        t("interface.screens.prompt_workspace.PromptWorkspaceScreen._decide.001")
+                    )
                 await self._app_context.prompt_service.decide_all(
                     self._workspace.review.id, accept=accept
                 )
             else:
                 proposal = self._selected_proposal()
                 if proposal is None:
-                    raise RuntimeError("No hay una propuesta seleccionada")
+                    raise RuntimeError(
+                        t(
+                            "extra.interface.screens.prompt_workspace.PromptWorkspaceScreen._decide.001"
+                        )
+                    )
                 await self._app_context.prompt_service.decide_proposal(proposal.id, accept=accept)
         except Exception as error:
             self._report(error)
         else:
             await self._load()
             self.query_one("#prompt-workspace-status", Static).update(
-                "Propuesta aceptada." if accept else "Propuesta rechazada."
+                t("extra4.interface.screens.prompt_workspace.PromptWorkspaceScreen._decide.001")
+                if accept
+                else t(
+                    "extra4.interface.screens.prompt_workspace.PromptWorkspaceScreen._decide.002"
+                )
             )
         finally:
             self._set_busy(False)
@@ -298,7 +337,10 @@ class PromptWorkspaceScreen(ResumeReloadMixin, Screen[None]):
         else:
             await self._load()
             self.query_one("#prompt-workspace-status", Static).update(
-                f"Nueva versión v{result.applied_version} creada y revalidada."
+                t(
+                    "interface.screens.prompt_workspace.PromptWorkspaceScreen._apply.001",
+                    p1=result.applied_version,
+                )
             )
         finally:
             self._set_busy(False)
@@ -312,7 +354,7 @@ class PromptWorkspaceScreen(ResumeReloadMixin, Screen[None]):
         else:
             await self._load()
             self.query_one("#prompt-workspace-status", Static).update(
-                "Edición manual adoptada como nueva versión."
+                t("interface.screens.prompt_workspace.PromptWorkspaceScreen._adopt.001")
             )
         finally:
             self._set_busy(False)
@@ -334,7 +376,11 @@ class PromptWorkspaceScreen(ResumeReloadMixin, Screen[None]):
             self._report(error)
         else:
             self.query_one("#prompt-workspace-status", Static).update(
-                f"Prompt exportado a {result.destination} ({result.size_bytes} bytes)."
+                t(
+                    "extra5.interface.screens.prompt_workspace.PromptWorkspaceScreen._export.001",
+                    p1=result.destination,
+                    p2=result.size_bytes,
+                )
             )
         finally:
             self._set_busy(False)

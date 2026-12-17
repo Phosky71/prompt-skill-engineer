@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 
 from pydantic import Field, StringConstraints, model_validator
 
+from pse.domain.i18n import t
 from pse.domain.models import (
     ContentHash,
     DescriptionText,
@@ -144,60 +145,72 @@ class KnowledgeTypeDefinition(DomainModel):
     expected_dimensions: tuple[str, ...] = ()
 
 
-DEFAULT_KNOWLEDGE_TYPES: tuple[KnowledgeTypeDefinition, ...] = (
-    KnowledgeTypeDefinition(
-        key="objective",
-        label="Objetivo",
-        description="Resultado que el proyecto debe conseguir.",
-        order=10,
-        expected_dimensions=("objective",),
-    ),
-    KnowledgeTypeDefinition(
-        key="requirement",
-        label="Requisito",
-        description="Capacidad o condición verificable del proyecto.",
-        order=20,
-        expected_dimensions=("quality", "outputs"),
-    ),
-    KnowledgeTypeDefinition(
-        key="constraint",
-        label="Restricción",
-        description="Límite, prohibición o condición obligatoria.",
-        order=30,
-        expected_dimensions=("constraints",),
-    ),
-    KnowledgeTypeDefinition(
-        key="architecture-decision",
-        label="Decisión arquitectónica",
-        description="Decisión con contexto, alternativas y consecuencias.",
-        order=40,
-        expected_dimensions=("constraints",),
-    ),
-    KnowledgeTypeDefinition(
-        key="documentation",
-        label="Documentación",
-        description="Documento de referencia importado o redactado.",
-        order=50,
-    ),
-    KnowledgeTypeDefinition(
-        key="glossary",
-        label="Glosario y convenciones",
-        description="Vocabulario, estilo y convenciones compartidas.",
-        order=60,
-    ),
-    KnowledgeTypeDefinition(
-        key="risk",
-        label="Riesgo",
-        description="Riesgo conocido y su mitigación.",
-        order=70,
-    ),
-    KnowledgeTypeDefinition(
-        key="open-question",
-        label="Pregunta abierta",
-        description="Decisión pendiente que debe resolverse.",
-        order=80,
-    ),
-)
+def default_knowledge_types() -> tuple[KnowledgeTypeDefinition, ...]:
+    """Return localized built-in knowledge type definitions."""
+    return (
+        KnowledgeTypeDefinition(
+            key="objective",
+            label=t("domain.knowledge_type.objective.label"),
+            description=t("domain.knowledge_type.objective.description"),
+            order=10,
+            expected_dimensions=("objective",),
+        ),
+        KnowledgeTypeDefinition(
+            key="requirement",
+            label=t("domain.knowledge_type.requirement.label"),
+            description=t("domain.knowledge_type.requirement.description"),
+            order=20,
+            expected_dimensions=("quality", "outputs"),
+        ),
+        KnowledgeTypeDefinition(
+            key="constraint",
+            label=t("domain.knowledge_type.constraint.label"),
+            description=t("domain.knowledge_type.constraint.description"),
+            order=30,
+            expected_dimensions=("constraints",),
+        ),
+        KnowledgeTypeDefinition(
+            key="architecture-decision",
+            label=t("domain.knowledge_type.architecture-decision.label"),
+            description=t("domain.knowledge_type.architecture-decision.description"),
+            order=40,
+            expected_dimensions=("constraints",),
+        ),
+        KnowledgeTypeDefinition(
+            key="documentation",
+            label=t("domain.knowledge_type.documentation.label"),
+            description=t("domain.knowledge_type.documentation.description"),
+            order=50,
+            expected_dimensions=(),
+        ),
+        KnowledgeTypeDefinition(
+            key="glossary",
+            label=t("domain.knowledge_type.glossary.label"),
+            description=t("domain.knowledge_type.glossary.description"),
+            order=60,
+            expected_dimensions=(),
+        ),
+        KnowledgeTypeDefinition(
+            key="risk",
+            label=t("domain.knowledge_type.risk.label"),
+            description=t("domain.knowledge_type.risk.description"),
+            order=70,
+            expected_dimensions=(),
+        ),
+        KnowledgeTypeDefinition(
+            key="open-question",
+            label=t("domain.knowledge_type.open-question.label"),
+            description=t("domain.knowledge_type.open-question.description"),
+            order=80,
+            expected_dimensions=(),
+        ),
+    )
+
+
+def __getattr__(name: str) -> object:
+    if name == "DEFAULT_KNOWLEDGE_TYPES":
+        return default_knowledge_types()
+    raise AttributeError(name)
 
 
 class KnowledgeContextPolicy(DomainModel):
@@ -530,7 +543,7 @@ def provenance_for_origin(origin: KnowledgeOrigin) -> Provenance:
 
 
 __all__ = [
-    "DEFAULT_KNOWLEDGE_TYPES",
+    "DEFAULT_KNOWLEDGE_TYPES",  # noqa: F822 (provided dynamically by __getattr__)
     "KnowledgeAnalysis",
     "KnowledgeAnalysisCategory",
     "KnowledgeAnalysisFinding",

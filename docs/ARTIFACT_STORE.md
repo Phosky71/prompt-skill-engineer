@@ -1,96 +1,99 @@
-# Almacén de artefactos versionado
+# Versioned artifact store
 
-`ArtifactStore` vive en `src/pse/application/artifacts.py`. Es un servicio de aplicación independiente de SQLite y de Textual: recibe los puertos de repositorio, un `TransactionManager` y el directorio de artefactos.
+**English** | [Español](es/ARTIFACT_STORE.md)
 
-## Layout en disco
+
+`ArtifactStore` lives in `src/pse/application/artifacts.py`. It is an application service independent of SQLite and Textual: it receives the repository ports, a `TransactionManager`, and the artifacts directory.
+
+## On-disk layout
 
 ```text
 artifacts_dir/
-├── prompts/demo.md                 # archivo canónico actual (texto normal)
+├── prompts/demo.md                 # current canonical file (plain text)
 ├── skills/demo/SKILL.md
 └── .pse/
-    ├── history/<artifact_id>/v000001-<version_id>.md   # snapshots inmutables
-    ├── tmp/                                           # temporales privados
-    ├── pending/<version_id>.json                     # journals de escritura
-    └── orphans/                                       # archivos no registrados, cuarentena
+    ├── history/<artifact_id>/v000001-<version_id>.md   # immutable snapshots
+    ├── tmp/                                           # private temporary files
+    ├── pending/<version_id>.json                     # write journals
+    └── orphans/                                       # unregistered files, quarantine
 ```
 
-- El archivo canónico es el artefacto legible y exportable que ve el usuario.
-- Cada versión conserva un snapshot inmutable; el historial nunca se reescribe.
-- Los snapshots usan el hash y el identificador de versión en el nombre.
-- `.pse/` está reservado; el validador de rutas de usuario lo rechaza.
-- SQLite guarda `relative_path`, `content_hash`, `size_bytes`, `created_at`, `author`, `origin` y `note` (motivo).
+- The canonical file is the readable, exportable artifact the user sees.
+- Each version keeps an immutable snapshot; history is never rewritten.
+- Snapshots use the hash and the version identifier in the name.
+- `.pse/` is reserved; the user path validator rejects it.
+- SQLite stores `relative_path`, `content_hash`, `size_bytes`, `created_at`, `author`, `origin`, and `note` (reason).
 
-## API de aplicación
+## Application API
 
-| Operación | Comportamiento |
+| Operation | Behavior |
 |---|---|
-| `create_artifact(...)` | Crea artefacto y versión 1; rechaza una ruta ocupada |
-| `save_version(...)` | Verifica la versión actual y el archivo canónico, y añade la siguiente versión |
-| `read_version(...)` | Verifica snapshot, hash y tamaño antes de devolver el texto |
-| `get_current(...)` | Verifica snapshot actual y archivo canónico |
-| `list_versions(...)` | Página de versiones, sin mutaciones |
-| `diff_versions(...)` | `difflib.unified_diff`, solo lectura |
-| `revert_version(...)` | Lee la versión origen y **crea una nueva** con el mismo contenido; la nota indica la versión origen |
-| `adopt_external_changes(...)` | Registra una edición externa explícita como nueva versión, conservando el historial |
-| `verify_artifact(...)` | Verifica todos los snapshots y el archivo actual |
-| `reconcile()` | Repara o deshace journals y limpia temporales; se ejecuta al arrancar |
+| `create_artifact(...)` | Creates the artifact and version 1; rejects an occupied path |
+| `save_version(...)` | Verifies the current version and the canonical file, and adds the next version |
+| `read_version(...)` | Verifies snapshot, hash, and size before returning the text |
+| `get_current(...)` | Verifies the current snapshot and the canonical file |
+| `list_versions(...)` | Page of versions, no mutations |
+| `diff_versions(...)` | `difflib.unified_diff`, read-only |
+| `revert_version(...)` | Reads the source version and **creates a new** one with the same content; the note indicates the source version |
+| `adopt_external_changes(...)` | Registers an explicit external edit as a new version, preserving history |
+| `verify_artifact(...)` | Verifies all snapshots and the current file |
+| `reconcile()` | Repairs or rolls back journals and cleans temporary files; runs at startup |
 
-## Escritura atómica
+## Atomic writing
 
-Orden de una escritura (`create` o `save_version`):
+Order of a write (`create` or `save_version`):
 
-1. Se calcula SHA-256 y tamaño del contenido UTF-8.
-2. Se escriben snapshot y archivo canónico en `.pse/tmp`, con `flush` y `fsync`.
-3. Se escribe un journal en `.pse/pending`, también de forma atómica.
-4. Se publica el snapshot inmutable con `os.replace`.
-5. Se abre una transacción SQLite: se inserta la versión y se actualiza `current_version`/`updated_at` del artefacto.
-6. Se publica el archivo canónico con `os.replace`.
-7. Se elimina el journal.
+1. The SHA-256 and size of the UTF-8 content are computed.
+2. The snapshot and canonical file are written to `.pse/tmp`, with `flush` and `fsync`.
+3. A journal is written to `.pse/pending`, also atomically.
+4. The immutable snapshot is published with `os.replace`.
+5. A SQLite transaction is opened: the version is inserted and the artifact's `current_version`/`updated_at` are updated.
+6. The canonical file is published with `os.replace`.
+7. The journal is deleted.
 
-Consecuencias:
+Consequences:
 
-- Si falla antes del commit, se eliminan snapshot, temporales y journal; el archivo canónico anterior **no se toca**.
-- Si el proceso se interrumpe después del commit pero antes de publicar el canónico, el journal y el temporal permiten completar la publicación en `reconcile()`.
-- Si el commit tiene éxito pero la publicación del canónico falla en el mismo proceso, el journal se conserva y la operación queda pendiente de recuperación; el siguiente arranque la completa o informa de un problema de integridad.
-- Un snapshot publicado antes del commit sin fila en SQLite es eliminado si su hash coincide; un archivo no registrado en `.pse/history` se mueve a cuarentena (`orphans`) en lugar de borrarse silenciosamente.
-- No se elimina un archivo canónico antiguo durante una reversión de fallo; la única publicación del canónico ocurre después del commit.
+- If it fails before the commit, the snapshot, temporary files, and journal are deleted; the previous canonical file **is not touched**.
+- If the process is interrupted after the commit but before publishing the canonical file, the journal and the temporary file allow the publication to be completed in `reconcile()`.
+- If the commit succeeds but publishing the canonical file fails in the same process, the journal is kept and the operation remains pending recovery; the next startup completes it or reports an integrity issue.
+- A snapshot published before the commit without a row in SQLite is deleted if its hash matches; a file not registered in `.pse/history` is moved to quarantine (`orphans`) instead of being silently deleted.
+- An old canonical file is not deleted during a failure rollback; the only publication of the canonical file happens after the commit.
 
-La transacción de SQLite y el journal no son una transacción distribuida perfecta, pero el protocolo garantiza un estado recuperable y comprobable al arrancar. La decisión está en ADR-014.
+The SQLite transaction and the journal are not a perfect distributed transaction, but the protocol guarantees a recoverable, verifiable state at startup. The decision is recorded in ADR-014.
 
-## Integridad
+## Integrity
 
-Cada lectura verifica:
+Each read verifies:
 
-- existencia del archivo;
-- tamaño declarado;
-- SHA-256 declarado;
-- decodificación UTF-8 para el texto.
+- file existence;
+- declared size;
+- declared SHA-256;
+- UTF-8 decoding for the text.
 
-Una discrepancia lanza `ArtifactIntegrityError`, que se muestra en la TUI con un mensaje comprensible y se registra en el log. Nunca se sobrescribe un archivo modificado externamente: `save_version` verifica primero la versión actual y el archivo canónico.
+A discrepancy raises `ArtifactIntegrityError`, which is shown in the TUI with a comprehensible message and logged. A file modified externally is never overwritten: `save_version` first verifies the current version and the canonical file.
 
-## Seguridad de rutas
+## Path safety
 
-`ArtifactPathResolver` valida todos los segmentos y resuelve el resultado con `Path.resolve()` antes de comprobar que sigue dentro de la raíz. Se rechazan:
+`ArtifactPathResolver` validates all segments and resolves the result with `Path.resolve()` before checking that it remains within the root. The following are rejected:
 
-- rutas absolutas, `..`, barras invertidas y prefijos de unidad;
-- `.pse` como primer segmento para rutas de usuario;
-- caracteres de control y `< > : " | ? *`;
-- segmentos que terminan en punto o espacio;
-- nombres reservados de Windows (`CON`, `PRN`, `AUX`, `NUL`, `COM1`…`LPT9`);
-- enlaces simbólicos que resuelven fuera de la raíz.
+- absolute paths, `..`, backslashes, and drive prefixes;
+- `.pse` as the first segment for user paths;
+- control characters and `< > : " | ? *`;
+- segments ending in a dot or a space;
+- reserved Windows names (`CON`, `PRN`, `AUX`, `NUL`, `COM1`…`LPT9`);
+- symbolic links that resolve outside the root.
 
-Los tests cubren ruta relativa maliciosa, nombres reservados y escape mediante symlink.
+Tests cover malicious relative paths, reserved names, and symlink escape.
 
-## History & Versions en la TUI
+## History & Versions in the TUI
 
-`HistoryScreen` lista artefactos paginados (`N`/`P`); `ArtifactVersionsScreen` lista versiones; `VersionContentScreen` muestra el contenido verificado; `VersionDiffScreen` muestra el diff con la versión anterior. Es solo lectura y usa `Esc` para volver. Los errores de integridad abren `ErrorScreen` con opción de volver.
+`HistoryScreen` lists paginated artifacts (`N`/`P`); `ArtifactVersionsScreen` lists versions; `VersionContentScreen` shows the verified content; `VersionDiffScreen` shows the diff against the previous version. It is read-only and uses `Esc` to go back. Integrity errors open `ErrorScreen` with an option to go back.
 
-La reversión desde la UI no se implementó en esta fase; la operación existe y está testeada en `ArtifactStore.revert_version`, y queda registrada como pendiente de UI. La adopción de una edición manual del prompt usa `adopt_external_changes`, que exige que el contenido difiera de la versión actual y crea una nueva versión de usuario.
+Reverting from the UI was not implemented currently; the operation exists and is tested in `ArtifactStore.revert_version`, and remains recorded as pending UI work. Adopting a manual edit of the prompt uses `adopt_external_changes`, which requires the content to differ from the current version and creates a new user version.
 
-## Limitaciones conocidas
+## Known limitations
 
-- Solo texto UTF-8; binarios, adjuntos y archivos enormes no se optimizan todavía.
-- El lock es de proceso; una edición concurrente desde otro proceso se detecta por hash/constraint, no se coordina con un lock distribuido.
-- Los journals y snapshots internos no sustituyen un sistema de auditoría externo.
-- La eliminación física de metadatos existe en repositorios de bajo nivel, pero `ArtifactStore` y la UI no borran versiones ni historial.
+- UTF-8 text only; binaries, attachments, and huge files are not optimized yet.
+- The lock is process-level; a concurrent edit from another process is detected by hash/constraint, not coordinated with a distributed lock.
+- Internal journals and snapshots are not a substitute for an external audit system.
+- Physical deletion of metadata exists in low-level repositories, but `ArtifactStore` and the UI do not delete versions or history.

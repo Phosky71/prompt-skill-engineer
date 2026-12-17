@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 
+from pse.domain.i18n import t
+
 _MAX_FRONTMATTER_CHARS = 20_000
 _KEY = r"[A-Za-z0-9_.-]+"
 
@@ -44,12 +46,18 @@ def parse_frontmatter(content: str) -> Frontmatter:
         line = lines[index]
         consumed += len(line)
         if consumed > _MAX_FRONTMATTER_CHARS:
-            return Frontmatter(body=content, error="frontmatter demasiado grande")
+            return Frontmatter(
+                body=content,
+                error=t("extra4.application.skill_optimizer.frontmatter.parse_frontmatter.001"),
+            )
         if line.strip() == "---":
             closing = index
             break
     if closing is None:
-        return Frontmatter(body=content, error="frontmatter sin cierre")
+        return Frontmatter(
+            body=content,
+            error=t("extra3.application.skill_optimizer.frontmatter.parse_frontmatter.001"),
+        )
     values: dict[str, str] = {}
     for raw in lines[1:closing]:
         line = raw.rstrip("\r\n")
@@ -77,7 +85,9 @@ def parse_frontmatter(content: str) -> Frontmatter:
             except (json.JSONDecodeError, ValueError):
                 return Frontmatter(
                     body="".join(lines[closing + 1 :]),
-                    error=f"valor inválido para {key}",
+                    error=t(
+                        "application.skill_optimizer.frontmatter.parse_frontmatter.001", p1=key
+                    ),
                 )
         else:
             values[key] = raw_value

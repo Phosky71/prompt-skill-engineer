@@ -1,16 +1,39 @@
-# Integración con Reflection Beam
+# Reflection Beam Integration
 
-## Estado
+**English** | [Español](es/REFLECTION_BEAM.md)
 
-Fase 1 implementa un **adaptador de solo Chat Completions, sin streaming**, sobre la API oficial de Reflection. No se ha realizado ninguna llamada real: en el entorno de desarrollo no hay credenciales configuradas (`PSE_AI_API_KEY` y `REFLECTION_API_KEY` ausentes; reverificado el 2026-12-17). La documentación oficial se revisó de nuevo el **17 de diciembre de 2026**: sigue vigente la base `https://api.reflection.ai/openai/v1`, `POST /chat/completions`, `Authorization: Bearer`, modelo `Beam-1.0-501B-A23B`, errores OpenAI, `x-request-id`, `Retry-After` y `x-should-retry`.
 
-Desde la versión 0.10.0 existe además el proveedor genérico `openai_compatible` ([`PROVIDERS.md`](PROVIDERS.md)). El proveedor `reflection` se mantiene **intacto y separado**: conserva su manejo específico de `reasoning_content`/`reasoning_effort`, cabeceras de retención y traducción de errores; no se ha rehecho como configuración de `openai_compatible` para no arriesgar su comportamiento. Ambos resuelven la clave con el mismo orden: `PSE_AI_API_KEY` (entorno/configuración) > almacén de credenciales del sistema para el perfil `reflection@api.reflection.ai` > ninguna; el valor nunca aparece en informes ni logs.
+## Status
 
-La Fase 3 usa ese adaptador a través de `ProviderInterviewModel` para la entrevista adaptativa. La Fase 4 añade `ProviderPromptModel` para generación y revisión de prompts. La Fase 6 lo reutiliza para el análisis de skills importadas, con contexto recortado y secretos enmascarados. La Fase 8 lo usa para análisis de conocimiento y propuestas, siempre a partir de un paquete de contexto aprobado y registrado; no se envía conocimiento por otra vía. Sigue sin haber una verificación en vivo: el proveedor por defecto es `fake` y los tests no usan red.
+PSE includes a **Chat Completions-only adapter, without streaming**, on top
+of the official Reflection API. No real call has been made: the development
+environment has no configured credentials (`PSE_AI_API_KEY` and
+`REFLECTION_API_KEY` are absent; re-verified on 2026-12-17). The official
+documentation was reviewed again on **December 17, 2026**: the
+`https://api.reflection.ai/openai/v1` base, `POST /chat/completions`,
+`Authorization: Bearer`, model `Beam-1.0-501B-A23B`, OpenAI-style errors,
+`x-request-id`, `Retry-After`, and `x-should-retry` are still current.
 
-## Verificado en documentación oficial
+Since version 0.10.0 there is also the generic `openai_compatible` provider
+([`PROVIDERS.md`](PROVIDERS.md)). The `reflection` provider remains **intact and
+separate**: it keeps its specific handling of `reasoning_content`/`reasoning_effort`,
+retention headers, and error translation; it has not been reworked as an
+`openai_compatible` configuration to avoid risking its behavior. Both resolve
+the key in the same order: `PSE_AI_API_KEY` (environment/configuration) > system
+credential store for profile `reflection@api.reflection.ai` > none; the value
+never appears in reports or logs.
 
-Fuentes:
+The interview engine uses that adapter through `ProviderInterviewModel` for the
+adaptive interview. `ProviderPromptModel` handles prompt generation and review,
+imported skill analysis reuses it with trimmed context and masked secrets, and
+knowledge and proposal analysis always start from an approved and logged
+context package; knowledge is not sent by any other route.
+There is still no live verification: the default provider is `fake` and the
+tests do not use the network.
+
+## Verified in official documentation
+
+Sources:
 
 - <https://developers.reflection.ai/quickstart>
 - <https://developers.reflection.ai/api-overview>
@@ -19,103 +42,131 @@ Fuentes:
 - <https://developers.reflection.ai/models>
 - <https://developers.reflection.ai/errors>
 
-Datos contrastados (documentación reverificada el **2026-12-12**):
+Cross-checked data (documentation re-verified on **2026-12-12**):
 
-| Elemento | Valor verificado |
+| Element | Verified value |
 |---|---|
-| Endpoint compatible OpenAI | `https://api.reflection.ai/openai/v1` |
-| Crear chat completion | `POST /openai/v1/chat/completions` |
-| Autenticación | `Authorization: Bearer <API key>` |
-| Content-Type | `application/json` (obligatorio; sin él, HTTP 415) |
-| Modelo | `Beam-1.0-501B-A23B` |
-| Contexto / salida | 1M tokens de contexto / 128K de salida máxima (según la página de modelos) |
-| Mensajes | `messages[]` con `role` y `content`; el modelo es solo texto |
-| Parámetros relevantes | `temperature`, `max_completion_tokens`, `reasoning_effort` (`low`, `medium`, `high`, `xhigh`, `max`), `stream`, `stream_options` |
-| Respuesta | `choices[0].message.content`, `reasoning_content`, `finish_reason`; `usage` con `prompt_tokens`, `completion_tokens`, `total_tokens` y `completion_tokens_details.reasoning_tokens` |
-| Identificador de petición | Cabecera `x-request-id` (y `id` en el cuerpo) |
-| Errores | Cuerpo `{"error": {"message", "type", "param", "code"}}` |
-| Rate limit | HTTP 429; `Retry-After`; `x-should-retry: false` cuando no procede reintentar |
-| Retención | Cabecera `reflection-data-retention` (`zero`, `standard`, `contributor`) |
+| OpenAI-compatible endpoint | `https://api.reflection.ai/openai/v1` |
+| Create chat completion | `POST /openai/v1/chat/completions` |
+| Authentication | `Authorization: Bearer <API key>` |
+| Content-Type | `application/json` (required; without it, HTTP 415) |
+| Model | `Beam-1.0-501B-A23B` |
+| Context / output | 1M context tokens / 128K max output (per the models page) |
+| Messages | `messages[]` with `role` and `content`; the model is text-only |
+| Relevant parameters | `temperature`, `max_completion_tokens`, `reasoning_effort` (`low`, `medium`, `high`, `xhigh`, `max`), `stream`, `stream_options` |
+| Response | `choices[0].message.content`, `reasoning_content`, `finish_reason`; `usage` with `prompt_tokens`, `completion_tokens`, `total_tokens`, and `completion_tokens_details.reasoning_tokens` |
+| Request identifier | `x-request-id` header (and `id` in the body) |
+| Errors | Body `{"error": {"message", "type", "param", "code"}}` |
+| Rate limit | HTTP 429; `Retry-After`; `x-should-retry: false` when retrying is not appropriate |
+| Retention | `reflection-data-retention` header (`zero`, `standard`, `contributor`) |
 
-Además, la documentación indica que:
+Additionally, the documentation states that:
 
-- El razonamiento de Beam no se puede desactivar; `reasoning_effort` controla su intensidad.
-- En conversaciones multi-turno, los mensajes `assistant` anteriores deben devolver `reasoning_content`; si falta, la API puede responder 400. Existe la cabecera `Reflection-Missing-Reasoning-Strategy` (`default`/`auto`), pero no se usa en Fase 1.
-- Existen endpoints de modelos, streaming, tool calling y structured outputs. **No se implementan todavía.**
-- `reflectionbeam.org` es un sitio de terceros y no se usó como fuente de implementación.
+- Beam reasoning cannot be disabled; `reasoning_effort` controls its intensity.
+- In multi-turn conversations, previous `assistant` messages must return
+  `reasoning_content`; if missing, the API may respond with 400. The
+  `Reflection-Missing-Reasoning-Strategy` header (`default`/`auto`) exists, but
+  it is not used by the adapter.
+- Model endpoints, streaming, tool calling, and structured outputs exist. **They
+  are not implemented yet.**
+- `reflectionbeam.org` is a third-party site and was not used as an
+  implementation source.
 
-## Qué implementa el adaptador
+## What the adapter implements
 
 `src/pse/intelligence/providers/reflection.py`:
 
-- Construye `POST {base_url}/chat/completions` con `Authorization: Bearer` y JSON.
-- Envía `model`, `messages`, `temperature`, `max_completion_tokens` y `reasoning_effort` cuando están presentes.
-- Reenvía `reasoning_content` de mensajes assistant si el llamador lo proporciona.
-- Normaliza la respuesta a `ChatResponse` (contenido, modelo, `request_id`, `finish_reason`, razonamiento y uso).
-- Traduce errores HTTP a la jerarquía PSE:
+- Builds `POST {base_url}/chat/completions` with `Authorization: Bearer` and JSON.
+- Sends `model`, `messages`, `temperature`, `max_completion_tokens`, and
+  `reasoning_effort` when present.
+- Forwards `reasoning_content` from assistant messages if the caller provides it.
+- Normalizes the response to `ChatResponse` (content, model, `request_id`,
+  `finish_reason`, reasoning, and usage).
+- Translates HTTP errors into the PSE hierarchy:
   - 401/403 → `ProviderAuthenticationError`
-  - 429 → `ProviderRateLimitError` (con `Retry-After`)
-  - 4xx restantes → `ProviderRequestError`
+  - 429 → `ProviderRateLimitError` (with `Retry-After`)
+  - remaining 4xx → `ProviderRequestError`
   - 5xx → `ProviderResponseError`
-  - JSON inválido o sin `choices` → `ProviderResponseError`
-- Traduce timeout a `ProviderTimeoutError` y fallo de red a `ProviderNetworkError`.
-- Deja propagar `asyncio.CancelledError`.
-- No registra la clave, las cabeceras de autorización ni el contenido de los mensajes.
-- Acepta un `httpx.AsyncClient` inyectado para tests sin red (`httpx.MockTransport`).
+  - invalid JSON or missing `choices` → `ProviderResponseError`
+- Translates timeouts to `ProviderTimeoutError` and network failures to
+  `ProviderNetworkError`.
+- Lets `asyncio.CancelledError` propagate.
+- Does not log the key, authorization headers, or message content.
+- Accepts an injected `httpx.AsyncClient` for offline tests (`httpx.MockTransport`).
 
-Configuración: `PSE_AI_PROVIDER=reflection`, `PSE_AI_API_KEY=<clave>` (o clave guardada con `pse provider set` para el perfil Reflection); `PSE_AI_BASE_URL` y `PSE_AI_MODEL` tienen valores por defecto verificados y están sujetos a la validación común de URL. `PSE_AI_API_KEY` no se guarda en SQLite ni se registra. El adaptador Reflection no se ha modificado en 0.10.0 salvo la resolución común de la clave y la validación de URL de `Settings`.
+Configuration: `PSE_AI_PROVIDER=reflection`, `PSE_AI_API_KEY=<key>` (or a key
+saved with `pse provider set` for the Reflection profile); `PSE_AI_BASE_URL`
+and `PSE_AI_MODEL` have verified defaults and are subject to common URL
+validation. `PSE_AI_API_KEY` is not stored in SQLite or logged. The Reflection
+adapter has not been modified in 0.10.0 except for common key resolution and
+`Settings` URL validation.
 
-## Uso en la entrevista
+## Use in the interview
 
-`intelligence/interview_model.py` envía el prompt de sistema versionado (contrato JSON incluido) y el prompt de turno, y normaliza la respuesta a `InterviewModelResponse`. El JSON se valida con Pydantic en la aplicación; no se depende de structured outputs nativos del proveedor. Si el proveedor devuelve texto no-JSON, la aplicación intenta una reparación acotada y, si falla, conserva el turno del usuario para reintentar.
+`intelligence/interview_model.py` sends the versioned system prompt (including
+the JSON contract) and the turn prompt, and normalizes the response to
+`InterviewModelResponse`. JSON is validated with Pydantic in the application; it
+does not rely on the provider's native structured outputs. If the provider
+returns non-JSON text, the application attempts bounded repair and, if it fails,
+preserves the user's turn so it can be retried.
 
-No se envía el proyecto completo: solo idea inicial, especificación, dimensiones, preguntas/contradicciones abiertas e historial limitado. La sugerencia de suficiencia del modelo no decide el cierre.
+The full project is not sent: only the initial idea, specification, dimensions,
+open questions/contradictions, and limited history. The model's sufficiency
+suggestion does not decide closure.
 
-## Uso en generación y revisión de prompts
+## Use in prompt generation and review
 
-`intelligence/prompt_model.py` envía la plantilla de generación con la especificación (o la plantilla de revisión con la especificación y el prompt) y normaliza la respuesta a `PromptModelResponse`. La aplicación valida el JSON con Pydantic, repara como máximo `PSE_PROMPT_MAX_REPAIR_ATTEMPTS` veces y normaliza errores. No se usa `response_format` ni structured outputs nativos del proveedor. Los tests usan `fake` con respuestas derivadas de la especificación y guiones por escenario; no se ha probado con Beam real.
+`intelligence/prompt_model.py` sends the generation template with the
+specification (or the review template with the specification and the prompt) and
+normalizes the response to `PromptModelResponse`. The application validates the
+JSON with Pydantic, repairs at most `PSE_PROMPT_MAX_REPAIR_ATTEMPTS` times, and
+normalizes errors. No `response_format` or native structured outputs from the
+provider are used. Tests use `fake` with responses derived from the
+specification and per-scenario scripts; it has not been tested with real Beam.
 
-## Qué no está implementado / pendiente de verificar
+## What is not implemented / pending verification
 
-| Pendiente | Motivo |
+| Pending item | Reason |
 |---|---|
-| Llamada real a la API | No hay credenciales en el entorno de desarrollo; no se inventan resultados |
-| Verificación de la entrevista multi-turno con Beam | Depende de la llamada real y de reintentos/razonamiento del proveedor |
-| Verificación mínima de conectividad/estructura/errores | Implementada como `pse doctor --verify-provider` (también con `openai_compatible`); **no ejecutada** sin clave |
-| Verificación de generación/revisión con Beam | No hay clave; el flujo completo solo se probó con `fake` |
-| Structured outputs nativos | La entrevista usa JSON en el prompt + validación Pydantic; no se usa `response_format` del proveedor |
-| Streaming SSE | Documentado por Reflection (`stream: true`, `data: [DONE]`), fuera del alcance de Fase 1 |
-| Tool calling | Documentado; se implementará cuando un caso de uso lo requiera |
-| Structured outputs / JSON Schema | Documentado; pendiente |
-| Listar/consultar modelos | Documentado (`GET /openai/v1/models`); pendiente para validar el modelo disponible de la organización |
-| Reintentos con backoff y `Retry-After` | El adaptador expone el dato, pero no reintenta automáticamente |
-| `Reflection-Missing-Reasoning-Strategy` | Hay que decidir si se usa `auto` para historiales sin razonamiento o si se rechaza explícitamente |
-| `x-session-affinity` / `x-session-id` | Útil para caché de prompt; no implementado |
-| Retención de datos | La cabecera `reflection-data-retention` no se propaga a la UI |
-| Límites reales de la organización | Dependen de la cuenta y el plan; deben verificarse con una clave real |
-| Endpoint Anthropic-compatible | No se usa; el proyecto eligió OpenAI-compatible |
-| Imágenes | Beam solo texto; no se admite |
+| Real API call | No credentials in the development environment; results are not invented |
+| Multi-turn interview verification with Beam | Depends on the real call and on provider retries/reasoning |
+| Minimal connectivity/structure/error verification | Implemented as `pse doctor --verify-provider` (also with `openai_compatible`); **not executed** without a key |
+| Generation/review verification with Beam | No key; the full flow was only tested with `fake` |
+| Native structured outputs | The interview uses JSON in the prompt + Pydantic validation; the provider's `response_format` is not used |
+| SSE streaming | Documented by Reflection (`stream: true`, `data: [DONE]`), out of scope for the adapter |
+| Tool calling | Documented; will be implemented when a use case requires it |
+| Structured outputs / JSON Schema | Documented; pending |
+| List/query models | Documented (`GET /openai/v1/models`); pending to validate the organization's available model |
+| Retries with backoff and `Retry-After` | The adapter exposes the data, but does not retry automatically |
+| `Reflection-Missing-Reasoning-Strategy` | Need to decide whether to use `auto` for histories without reasoning or reject explicitly |
+| `x-session-affinity` / `x-session-id` | Useful for prompt caching; not implemented |
+| Data retention | The `reflection-data-retention` header is not propagated to the UI |
+| Real organization limits | Depend on the account and plan; must be verified with a real key |
+| Anthropic-compatible endpoint | Not used; the project chose OpenAI-compatible |
+| Images | Beam is text-only; not supported |
 
-## Verificación opt-in
+## Opt-in verification
 
-Con una clave real en el entorno:
+With a real key in the environment:
 
 ```powershell
 $env:PSE_AI_PROVIDER = "reflection"
-$env:PSE_AI_API_KEY = "<clave>"
-pse --data-dir <datos> doctor --verify-provider
+$env:PSE_AI_API_KEY = "<key>"
+pse --data-dir <data> doctor --verify-provider
 ```
 
-El comando hace tres peticiones mínimas: conectividad/autenticación (respuesta
-"OK"), generación estructurada validada contra un esquema Pydantic y una petición
-con modelo inválido para comprobar el mapeo de errores. Informa latencia, tokens
-y `request_id`; nunca muestra la clave ni el contenido. No forma parte de la
-suite de tests y no se ejecuta al arrancar la aplicación.
+The command makes three minimal requests: connectivity/authentication (response
+"OK"), structured generation validated against a Pydantic schema, and a request
+with an invalid model to check error mapping. It reports latency, tokens, and
+`request_id`; it never shows the key or the content. It is not part of the test
+suite and is not run at application startup.
 
-## Criterio de seguridad
+## Security criterion
 
-- No se envía contexto de proyecto de forma automática.
-- El proveedor se construye al arrancar, pero no se hace ninguna petición hasta que el usuario inicia o responde una entrevista, genera/revisa un prompt o analiza una skill importada.
-- El contexto enviado está acotado y visible en la documentación del motor.
-- Cualquier envío debe ser explícito, acotado y trazable por turno/generación.
-- Los errores muestran mensajes seguros; el detalle técnico queda en el log redactado.
+- Project context is not sent automatically.
+- The provider is constructed at startup, but no request is made until the user
+  starts or answers an interview, generates/reviews a prompt, or analyzes an
+  imported skill.
+- The sent context is bounded and visible in the engine documentation.
+- Any send must be explicit, bounded, and traceable per turn/generation.
+- Errors show safe messages; technical detail remains in the redacted log.

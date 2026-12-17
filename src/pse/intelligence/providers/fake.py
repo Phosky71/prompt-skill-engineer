@@ -7,6 +7,7 @@ import json
 import re
 from collections.abc import Mapping, Sequence
 
+from pse.domain.i18n import t
 from pse.intelligence.providers.base import ProviderConfig
 from pse.intelligence.types import ChatRequest, ChatResponse, TokenUsage
 
@@ -24,181 +25,194 @@ SUITE_IMPACT_MARKER = "PSE_SUITE_IMPACT"
 KNOWLEDGE_ANALYST_MARKER = "PSE_KNOWLEDGE_ANALYST"
 KNOWLEDGE_ADVISOR_MARKER = "PSE_KNOWLEDGE_ADVISOR"
 
-_DEFAULT_INTERVIEW_OUTPUTS: tuple[dict[str, object], ...] = (
-    {
-        "analysis": "La idea inicial está registrada. Falta precisar la audiencia.",
-        "updates": [],
-        "contradictions": [],
-        "questions": [
-            {
-                "dimension": "audience",
-                "text": "¿Quién utilizará el prompt y en qué situación?",
-                "rationale": "La audiencia cambia el tono y el nivel de detalle.",
-                "priority": 90,
-            }
-        ],
-        "sufficiency_suggested": False,
-    },
-    {
-        "analysis": "Se infieren cobertura de entradas, salida y restricciones.",
-        "updates": [
-            {
-                "dimension": "audience",
-                "statement": "Audiencia pendiente de precisar por el usuario.",
-                "status": "inferred",
-                "confidence": 0.35,
-            },
-            {
-                "dimension": "inputs",
-                "statement": "Entrada: texto o documentos proporcionados por el usuario.",
-                "status": "inferred",
-                "confidence": 0.4,
-            },
-            {
-                "dimension": "outputs",
-                "statement": "Salida: respuesta estructurada en Markdown.",
-                "status": "inferred",
-                "confidence": 0.4,
-            },
-            {
-                "dimension": "constraints",
-                "statement": "Restricciones: no inventar datos y citar supuestos.",
-                "status": "inferred",
-                "confidence": 0.45,
-            },
-            {
-                "dimension": "quality",
-                "statement": "Calidad: respuesta verificable, explícita y accionable.",
-                "status": "inferred",
-                "confidence": 0.5,
-            },
-        ],
-        "contradictions": [],
-        "questions": [
-            {
-                "dimension": "tone",
-                "text": "¿Qué tono y estilo debe usar la respuesta?",
-                "rationale": "El tono es una preferencia opcional.",
-                "priority": 50,
-            }
-        ],
-        "sufficiency_suggested": False,
-    },
-    {
-        "analysis": "La cobertura temática está preparada; confirma las inferencias.",
-        "updates": [
-            {
-                "dimension": "tone",
-                "statement": "Tono: profesional, directo y sin adornos.",
-                "status": "inferred",
-                "confidence": 0.5,
-            },
-            {
-                "dimension": "examples",
-                "statement": "Sin ejemplos proporcionados; preferencia opcional.",
-                "status": "inferred",
-                "confidence": 0.3,
-            },
-        ],
-        "contradictions": [],
-        "questions": [],
-        "sufficiency_suggested": True,
-    },
-)
 
-DEFAULT_INTERVIEW_SCRIPT: tuple[str, ...] = tuple(
-    json.dumps(output, ensure_ascii=False) for output in _DEFAULT_INTERVIEW_OUTPUTS
-)
+def _default_interview_outputs() -> tuple[dict[str, object], ...]:
+    return (
+        {
+            "analysis": t("fake.interview.analysis.001"),
+            "updates": [],
+            "contradictions": [],
+            "questions": [
+                {
+                    "dimension": "audience",
+                    "text": t("fake.interview.question.audience"),
+                    "rationale": t("fake.interview.rationale.audience"),
+                    "priority": 90,
+                }
+            ],
+            "sufficiency_suggested": False,
+        },
+        {
+            "analysis": t("fake.interview.analysis.002"),
+            "updates": [
+                {
+                    "dimension": "audience",
+                    "statement": t("fake.interview.statement.audience"),
+                    "status": "inferred",
+                    "confidence": 0.35,
+                },
+                {
+                    "dimension": "inputs",
+                    "statement": t("fake.interview.statement.inputs"),
+                    "status": "inferred",
+                    "confidence": 0.4,
+                },
+                {
+                    "dimension": "outputs",
+                    "statement": t("fake.interview.statement.outputs"),
+                    "status": "inferred",
+                    "confidence": 0.4,
+                },
+                {
+                    "dimension": "constraints",
+                    "statement": t("fake.interview.statement.constraints"),
+                    "status": "inferred",
+                    "confidence": 0.45,
+                },
+                {
+                    "dimension": "quality",
+                    "statement": t("fake.interview.statement.quality"),
+                    "status": "inferred",
+                    "confidence": 0.5,
+                },
+            ],
+            "contradictions": [],
+            "questions": [
+                {
+                    "dimension": "tone",
+                    "text": t("fake.interview.question.tone"),
+                    "rationale": t("fake.interview.rationale.tone"),
+                    "priority": 50,
+                }
+            ],
+            "sufficiency_suggested": False,
+        },
+        {
+            "analysis": t("fake.interview.analysis.003"),
+            "updates": [
+                {
+                    "dimension": "tone",
+                    "statement": t("fake.interview.statement.tone"),
+                    "status": "inferred",
+                    "confidence": 0.5,
+                },
+                {
+                    "dimension": "examples",
+                    "statement": t("fake.interview.statement.examples"),
+                    "status": "inferred",
+                    "confidence": 0.3,
+                },
+            ],
+            "contradictions": [],
+            "questions": [],
+            "sufficiency_suggested": True,
+        },
+    )
 
 
-_DEFAULT_SKILL_INTERVIEW_OUTPUTS: tuple[dict[str, object], ...] = (
-    {
-        "analysis": "El propósito está registrado. Falta delimitar responsabilidades.",
-        "updates": [],
-        "contradictions": [],
-        "questions": [
-            {
-                "dimension": "responsibilities",
-                "text": "¿Qué responsabilidades concretas asume la skill?",
-                "rationale": "Delimita el trabajo real de la skill.",
-                "priority": 90,
-            }
-        ],
-        "sufficiency_suggested": False,
-    },
-    {
-        "analysis": "Se infieren las dimensiones restantes de la skill.",
-        "updates": [
-            {
-                "dimension": "responsibilities",
-                "statement": "Asumir la tarea descrita de forma verificable.",
-                "status": "inferred",
-                "confidence": 0.4,
-            },
-            {
-                "dimension": "scope",
-                "statement": "Incluye la tarea solicitada; excluye acciones fuera del repositorio.",
-                "status": "inferred",
-                "confidence": 0.4,
-            },
-            {
-                "dimension": "triggers",
-                "statement": "Se activa cuando el usuario pide la tarea descrita.",
-                "status": "inferred",
-                "confidence": 0.5,
-            },
-            {
-                "dimension": "inputs",
-                "statement": "Entradas: contexto y archivos proporcionados por el usuario.",
-                "status": "inferred",
-                "confidence": 0.4,
-            },
-            {
-                "dimension": "outputs",
-                "statement": "Salida: resultado estructurado en Markdown.",
-                "status": "inferred",
-                "confidence": 0.4,
-            },
-            {
-                "dimension": "tools",
-                "statement": "Herramientas: lectura de archivos y ejecución de tests.",
-                "status": "inferred",
-                "confidence": 0.4,
-            },
-            {
-                "dimension": "constraints",
-                "statement": "No ejecutar contenido de la skill ni modificar archivos ajenos.",
-                "status": "inferred",
-                "confidence": 0.5,
-            },
-            {
-                "dimension": "dependencies",
-                "statement": "Sin dependencias externas declaradas.",
-                "status": "inferred",
-                "confidence": 0.4,
-            },
-            {
-                "dimension": "quality",
-                "statement": "Calidad: resultado verificable y trazable.",
-                "status": "inferred",
-                "confidence": 0.5,
-            },
-            {
-                "dimension": "risks",
-                "statement": "Riesgo: instrucciones ambiguas; mitigar con criterios explícitos.",
-                "status": "inferred",
-                "confidence": 0.4,
-            },
-        ],
-        "contradictions": [],
-        "questions": [],
-        "sufficiency_suggested": True,
-    },
-)
+def default_interview_script() -> tuple[str, ...]:
+    return tuple(json.dumps(output, ensure_ascii=False) for output in _default_interview_outputs())
 
-DEFAULT_SKILL_INTERVIEW_SCRIPT: tuple[str, ...] = tuple(
-    json.dumps(output, ensure_ascii=False) for output in _DEFAULT_SKILL_INTERVIEW_OUTPUTS
-)
+
+def _default_skill_interview_outputs() -> tuple[dict[str, object], ...]:
+    return (
+        {
+            "analysis": t("fake.skill_interview.analysis.001"),
+            "updates": [],
+            "contradictions": [],
+            "questions": [
+                {
+                    "dimension": "responsibilities",
+                    "text": t("fake.skill_interview.question.responsibilities"),
+                    "rationale": t("fake.skill_interview.rationale.responsibilities"),
+                    "priority": 90,
+                }
+            ],
+            "sufficiency_suggested": False,
+        },
+        {
+            "analysis": t("fake.skill_interview.analysis.002"),
+            "updates": [
+                {
+                    "dimension": "responsibilities",
+                    "statement": t("fake.skill_interview.statement.responsibilities"),
+                    "status": "inferred",
+                    "confidence": 0.4,
+                },
+                {
+                    "dimension": "scope",
+                    "statement": t("fake.skill_interview.statement.scope"),
+                    "status": "inferred",
+                    "confidence": 0.4,
+                },
+                {
+                    "dimension": "triggers",
+                    "statement": t("fake.skill_interview.statement.triggers"),
+                    "status": "inferred",
+                    "confidence": 0.5,
+                },
+                {
+                    "dimension": "inputs",
+                    "statement": t("fake.skill_interview.statement.inputs"),
+                    "status": "inferred",
+                    "confidence": 0.4,
+                },
+                {
+                    "dimension": "outputs",
+                    "statement": t("fake.skill_interview.statement.outputs"),
+                    "status": "inferred",
+                    "confidence": 0.4,
+                },
+                {
+                    "dimension": "tools",
+                    "statement": t("fake.skill_interview.statement.tools"),
+                    "status": "inferred",
+                    "confidence": 0.4,
+                },
+                {
+                    "dimension": "constraints",
+                    "statement": t("fake.skill_interview.statement.constraints"),
+                    "status": "inferred",
+                    "confidence": 0.5,
+                },
+                {
+                    "dimension": "dependencies",
+                    "statement": t("fake.skill_interview.statement.dependencies"),
+                    "status": "inferred",
+                    "confidence": 0.4,
+                },
+                {
+                    "dimension": "quality",
+                    "statement": t("fake.skill_interview.statement.quality"),
+                    "status": "inferred",
+                    "confidence": 0.5,
+                },
+                {
+                    "dimension": "risks",
+                    "statement": t("fake.skill_interview.statement.risks"),
+                    "status": "inferred",
+                    "confidence": 0.4,
+                },
+            ],
+            "contradictions": [],
+            "questions": [],
+            "sufficiency_suggested": True,
+        },
+    )
+
+
+def default_skill_interview_script() -> tuple[str, ...]:
+    return tuple(
+        json.dumps(output, ensure_ascii=False) for output in _default_skill_interview_outputs()
+    )
+
+
+def __getattr__(name: str) -> object:
+    if name == "DEFAULT_INTERVIEW_SCRIPT":
+        return default_interview_script()
+    if name == "DEFAULT_SKILL_INTERVIEW_SCRIPT":
+        return default_skill_interview_script()
+    raise AttributeError(name)
 
 
 class FakeProvider:
@@ -246,7 +260,7 @@ class FakeProvider:
             model=request.model or self._model,
             request_id=f"fake-{fingerprint}",
             finish_reason="stop",
-            reasoning_content="Respuesta determinista del proveedor fake.",
+            reasoning_content=t("fake.reasoning_content"),
             usage=TokenUsage(
                 prompt_tokens=prompt_tokens,
                 completion_tokens=completion_tokens,
@@ -292,7 +306,7 @@ class FakeProvider:
                 return json.dumps({"dependencies": [], "contracts": [], "interfaces": []})
             if marker == SUITE_REVIEWER_MARKER:
                 return json.dumps({"findings": []})
-            return json.dumps({"findings": [], "summary": "Sin impacto semántico adicional."})
+            return json.dumps({"findings": [], "summary": t("fake.suite_impact_summary")})
         if marker == KNOWLEDGE_ANALYST_MARKER:
             self._script_index += 1
             return json.dumps({"findings": []})
@@ -309,9 +323,10 @@ class FakeProvider:
             self._script_index += 1
             return _default_skill_review(last_content)
         if marker == SKILL_INTERVIEW_MARKER:
-            index = min(self._script_index, len(DEFAULT_SKILL_INTERVIEW_SCRIPT) - 1)
+            script = default_skill_interview_script()
+            index = min(self._script_index, len(script) - 1)
             self._script_index += 1
-            return DEFAULT_SKILL_INTERVIEW_SCRIPT[index]
+            return script[index]
         if marker == GENERATION_MARKER:
             self._script_index += 1
             return _default_generation(last_content)
@@ -319,9 +334,10 @@ class FakeProvider:
             self._script_index += 1
             return _default_review(last_content)
         if marker == INTERVIEW_MARKER:
-            index = min(self._script_index, len(DEFAULT_INTERVIEW_SCRIPT) - 1)
+            script = default_interview_script()
+            index = min(self._script_index, len(script) - 1)
             self._script_index += 1
-            return DEFAULT_INTERVIEW_SCRIPT[index]
+            return script[index]
         return f"[fake] {last_content}"
 
     async def aclose(self) -> None:
@@ -368,35 +384,65 @@ def _default_generation(user_prompt: str) -> str:
     all_ids = [str(item["id"]) for item in items if "id" in item]
     add(
         "role",
-        "Rol",
+        t("prompt.section.role.title"),
         ("objective",),
-        "Actúa como un asistente experto orientado al siguiente objetivo: ",
+        t("fake.generation.role_prefix"),
     )
-    add("context", "Contexto", ("audience",), "Trabaja para este contexto: ")
-    add("objective", "Objetivo", ("objective",), "Objetivo: ")
-    add("inputs", "Entradas", ("inputs",), "Entradas disponibles: ")
+    add(
+        "context",
+        t("prompt.section.context.title"),
+        ("audience",),
+        t("fake.generation.context_prefix"),
+    )
+    add(
+        "objective",
+        t("prompt.section.objective.title"),
+        ("objective",),
+        t("fake.generation.objective_prefix"),
+    )
+    add("inputs", t("prompt.section.inputs.title"), ("inputs",), t("fake.generation.inputs_prefix"))
     add(
         "instructions",
-        "Instrucciones",
+        t("prompt.section.instructions.title"),
         ("objective", "constraints"),
-        "Sigue estas instrucciones: ",
+        t("fake.generation.instructions_prefix"),
     )
-    add("output_format", "Formato de salida", ("outputs",), "Devuelve: ")
-    add("constraints", "Restricciones", ("constraints",), "Respeta: ")
-    add("quality_criteria", "Criterios de calidad", ("quality",), "Comprueba: ")
-    add("examples", "Ejemplos", ("examples",), "Ejemplos de referencia: ")
+    add(
+        "output_format",
+        t("prompt.section.output_format.title"),
+        ("outputs",),
+        t("fake.generation.output_format_prefix"),
+    )
+    add(
+        "constraints",
+        t("prompt.section.constraints.title"),
+        ("constraints",),
+        t("fake.generation.constraints_prefix"),
+    )
+    add(
+        "quality_criteria",
+        t("prompt.section.quality_criteria.title"),
+        ("quality",),
+        t("fake.generation.quality_prefix"),
+    )
+    add(
+        "examples",
+        t("prompt.section.examples.title"),
+        ("examples",),
+        t("fake.generation.examples_prefix"),
+    )
     if not sections:
         sections.append(
             {
                 "key": "role",
-                "title": "Rol",
-                "content": "Actúa como un asistente útil.",
+                "title": t("prompt.section.role.title"),
+                "content": t("fake.generation.role_fallback"),
                 "item_ids": all_ids[:1],
             }
         )
     return json.dumps(
         {
-            "title": "Prompt generado",
+            "title": t("fake.generation.title"),
             "sections": sections,
             "variables": [],
         },
@@ -428,11 +474,8 @@ def _default_review(user_prompt: str) -> str:
                     "severity": "warning",
                     "section": str(target.get("key", "instructions")),
                     "excerpt": excerpt,
-                    "justification": (
-                        "La instrucción puede concretarse con un criterio verificable."
-                    ),
-                    "proposed_text": excerpt
-                    + " Añade un criterio verificable para comprobar el resultado.",
+                    "justification": t("fake.review.justification"),
+                    "proposed_text": excerpt + t("fake.review.proposed_suffix"),
                 }
             ]
         },
@@ -442,7 +485,7 @@ def _default_review(user_prompt: str) -> str:
 
 def _slug(value: str) -> str:
     slug = re.sub(r"[^a-z0-9]+", "-", value.casefold()).strip("-")
-    return (slug or "skill-generada")[:64].strip("-")
+    return (slug or t("fake.skill.generated_slug"))[:64].strip("-")
 
 
 def _default_skill_generation(user_prompt: str) -> str:
@@ -456,28 +499,33 @@ def _default_skill_generation(user_prompt: str) -> str:
     for item in items:
         if item.get("status") == "confirmed":
             by_dimension.setdefault(str(item.get("dimension", "general")), []).append(item)
-    title = _extract(user_prompt, "TITLE").strip() or "Skill generada"
+    title = _extract(user_prompt, "TITLE").strip() or t("fake.skill.title")
     skill_id = _slug(title)
     labels = (
-        ("purpose", "Purpose", ("purpose",)),
-        ("responsibilities", "Responsibilities", ("responsibilities",)),
-        ("scope", "Scope", ("scope",)),
-        ("triggers", "When to use", ("triggers",)),
-        ("instructions", "Instructions", ("responsibilities", "scope", "triggers")),
-        ("inputs", "Inputs", ("inputs",)),
-        ("outputs", "Outputs", ("outputs",)),
-        ("tools", "Tools", ("tools",)),
-        ("constraints", "Constraints", ("constraints",)),
-        ("dependencies", "Dependencies", ("dependencies",)),
-        ("examples", "Examples", ("examples",)),
-        ("quality_criteria", "Quality criteria", ("quality",)),
-        ("risks", "Risks", ("risks",)),
+        ("purpose", ("purpose",), "skill.section.purpose.title"),
+        ("responsibilities", ("responsibilities",), "skill.section.responsibilities.title"),
+        ("scope", ("scope",), "skill.section.scope.title"),
+        ("triggers", ("triggers",), "skill.section.triggers.title"),
+        (
+            "instructions",
+            ("responsibilities", "scope", "triggers"),
+            "skill.section.instructions.title",
+        ),
+        ("inputs", ("inputs",), "skill.section.inputs.title"),
+        ("outputs", ("outputs",), "skill.section.outputs.title"),
+        ("tools", ("tools",), "skill.section.tools.title"),
+        ("constraints", ("constraints",), "skill.section.constraints.title"),
+        ("dependencies", ("dependencies",), "skill.section.dependencies.title"),
+        ("examples", ("examples",), "skill.section.examples.title"),
+        ("quality_criteria", ("quality",), "skill.section.quality_criteria.title"),
+        ("risks", ("risks",), "skill.section.risks.title"),
     )
     sections: list[dict[str, object]] = []
-    for key, label, dimensions in labels:
+    for key, dimensions, title_key in labels:
         selected = [item for dimension in dimensions for item in by_dimension.get(dimension, [])]
         if not selected:
             continue
+        label = t(title_key)
         sections.append(
             {
                 "key": key,
@@ -487,10 +535,7 @@ def _default_skill_generation(user_prompt: str) -> str:
                 "item_ids": [str(item["id"]) for item in selected if "id" in item],
             }
         )
-    description = (
-        f"{title}. Usa esta skill cuando necesites la tarea descrita y quieras "
-        "un resultado verificable."
-    )
+    description = t("fake.skill.description", p1=title)
     return json.dumps(
         {
             "skill_id": skill_id,
@@ -500,7 +545,7 @@ def _default_skill_generation(user_prompt: str) -> str:
             "resources": [
                 {
                     "path": "references/notes.md",
-                    "content": "Contexto de referencia generado para la skill.\n",
+                    "content": t("fake.skill.resource_content"),
                     "kind": "reference",
                 }
             ],
@@ -539,10 +584,8 @@ def _default_skill_review(user_prompt: str) -> str:
                     "severity": "warning",
                     "section": "SKILL.md",
                     "excerpt": excerpt,
-                    "justification": (
-                        "La instrucción puede concretarse con un criterio verificable."
-                    ),
-                    "proposed_text": excerpt + " Comprueba el resultado con un criterio explícito.",
+                    "justification": t("fake.review.justification"),
+                    "proposed_text": excerpt + t("fake.skill_review.proposed_suffix"),
                 }
             ]
         },
@@ -588,19 +631,15 @@ def _default_optimizer_analysis(user_prompt: str) -> str:
                     "file": "SKILL.md",
                     "section": "",
                     "excerpt": excerpt,
-                    "justification": (
-                        "La instrucción puede concretarse con un criterio verificable."
-                    ),
-                    "proposed_text": (
-                        excerpt
-                        + " Comprueba el resultado con un criterio explícito y reproducible."
-                    ),
-                    "impact": "Mejora la verificabilidad sin cambiar el propósito.",
-                    "risk": "Bajo: mantiene la instrucción original y añade un criterio.",
+                    "justification": t("fake.review.justification"),
+                    "proposed_text": excerpt + t("fake.optimizer.proposed_suffix"),
+                    "impact": t("fake.optimizer.impact"),
+                    "risk": t("fake.optimizer.risk"),
                 }
             )
-        if "si es necesario" in content.casefold():
-            line = next(line.strip() for line in lines if "si es necesario" in line.casefold())
+        ambiguous = t("fake.optimizer.ambiguous_phrase")
+        if ambiguous in content.casefold():
+            line = next(line.strip() for line in lines if ambiguous in line.casefold())
             findings.append(
                 {
                     "category": "ambiguity",
@@ -608,12 +647,12 @@ def _default_optimizer_analysis(user_prompt: str) -> str:
                     "file": "SKILL.md",
                     "section": "",
                     "excerpt": line,
-                    "justification": "«si es necesario» no define un criterio objetivo.",
+                    "justification": t("fake.optimizer.ambiguity_justification", p1=ambiguous),
                     "proposed_text": line.replace(
-                        "si es necesario", "cuando el usuario lo solicite explícitamente"
+                        ambiguous, t("fake.optimizer.ambiguous_replacement")
                     ),
-                    "impact": "Reduce ambigüedad de activación.",
-                    "risk": "Bajo.",
+                    "impact": t("fake.optimizer.ambiguity_impact"),
+                    "risk": t("fake.optimizer.low_risk"),
                 }
             )
     return json.dumps({"findings": findings}, ensure_ascii=False)

@@ -29,6 +29,7 @@ from pse.application.skill_optimizer.quality_support import (
     _section_of,
     score_findings,
 )
+from pse.domain.i18n import t
 from pse.domain.prompt import (
     FindingCategory,
     FindingSeverity,
@@ -99,7 +100,7 @@ def analyze_skill_files(
                 severity=FindingSeverity.ERROR,
                 target="SKILL.md",
                 excerpt="",
-                justification="Falta SKILL.md.",
+                justification=t("quality.missing_skill_md"),
                 file_path="SKILL.md",
             ),
         )
@@ -113,7 +114,10 @@ def analyze_skill_files(
                 severity=FindingSeverity.ERROR,
                 target="SKILL.md",
                 excerpt="",
-                justification=f"Frontmatter inválido: {frontmatter.error}.",
+                justification=t(
+                    "application.skill_optimizer.quality.analyze_skill_files.001",
+                    p1=frontmatter.error,
+                ),
                 file_path="SKILL.md",
                 line_start=1,
             )
@@ -126,7 +130,7 @@ def analyze_skill_files(
                 severity=FindingSeverity.ERROR,
                 target="SKILL.md",
                 excerpt=skill_id,
-                justification="El ID derivado de la ruta no cumple kebab-case.",
+                justification=t("application.skill_optimizer.quality.analyze_skill_files.002"),
                 file_path="SKILL.md",
             )
         )
@@ -138,9 +142,7 @@ def analyze_skill_files(
                 severity=FindingSeverity.ERROR,
                 target="SKILL.md",
                 excerpt="",
-                justification=(
-                    "Falta description en el frontmatter; OpenCode no anunciará la skill."
-                ),
+                justification=(t("application.skill_optimizer.quality.analyze_skill_files.003")),
                 file_path="SKILL.md",
                 line_start=1,
             )
@@ -153,7 +155,12 @@ def analyze_skill_files(
                 severity=FindingSeverity.ERROR,
                 target="SKILL.md",
                 excerpt=description[:200],
-                justification=(f"La descripción supera {limits.max_description_chars} caracteres."),
+                justification=(
+                    t(
+                        "application.skill_optimizer.quality.analyze_skill_files.004",
+                        p1=limits.max_description_chars,
+                    )
+                ),
                 file_path="SKILL.md",
                 line_start=1,
             )
@@ -166,7 +173,7 @@ def analyze_skill_files(
                 severity=FindingSeverity.WARNING,
                 target="SKILL.md",
                 excerpt=description,
-                justification="La descripción es demasiado corta para una activación fiable.",
+                justification=t("application.skill_optimizer.quality.analyze_skill_files.005"),
                 file_path="SKILL.md",
                 line_start=1,
             )
@@ -179,7 +186,7 @@ def analyze_skill_files(
                 severity=FindingSeverity.INFO,
                 target="SKILL.md",
                 excerpt="",
-                justification="Sin name; se usará el ID de la ruta como etiqueta.",
+                justification=t("application.skill_optimizer.quality.analyze_skill_files.006"),
                 file_path="SKILL.md",
             )
         )
@@ -196,7 +203,7 @@ def analyze_skill_files(
                     severity=FindingSeverity.WARNING,
                     target=title,
                     excerpt=title,
-                    justification="Encabezado duplicado en la misma skill.",
+                    justification=t("application.skill_optimizer.quality.analyze_skill_files.007"),
                     file_path="SKILL.md",
                     line_start=heading_line,
                 )
@@ -217,7 +224,9 @@ def analyze_skill_files(
                         severity=FindingSeverity.WARNING,
                         target=title,
                         excerpt=title,
-                        justification="Sección vacía.",
+                        justification=t(
+                            "application.skill_optimizer.quality.analyze_skill_files.008"
+                        ),
                         file_path="SKILL.md",
                         line_start=heading_line,
                     )
@@ -232,16 +241,30 @@ def analyze_skill_files(
                     severity=FindingSeverity.WARNING,
                     target=file.path,
                     excerpt=match.group(0),
-                    justification="Posible secreto embebido; se muestra enmascarado.",
+                    justification=t(
+                        "extra3.application.skill_optimizer.quality.analyze_skill_files.001"
+                    ),
                     file_path=file.path,
                     line_start=_line_of(file.content, offset),
                 )
             )
         for pattern, category, message in (
-            (_DESTRUCTIVE, FindingCategory.SECURITY, "Comando destructivo detectado."),
-            (_REMOTE_EXEC, FindingCategory.SECURITY, "Descarga y ejecución remota detectada."),
-            (_CODE_EXEC, FindingCategory.SECURITY, "Ejecución dinámica potencial."),
-            (_EXFILTRATION, FindingCategory.SECURITY, "Posible exfiltración."),
+            (_DESTRUCTIVE, FindingCategory.SECURITY, t("quality.destructive_command")),
+            (
+                _REMOTE_EXEC,
+                FindingCategory.SECURITY,
+                t("application.skill_optimizer.quality.analyze_skill_files.009"),
+            ),
+            (
+                _CODE_EXEC,
+                FindingCategory.SECURITY,
+                t("application.skill_optimizer.quality.analyze_skill_files.010"),
+            ),
+            (
+                _EXFILTRATION,
+                FindingCategory.SECURITY,
+                t("application.skill_optimizer.quality.analyze_skill_files.011"),
+            ),
         ):
             for match in pattern.finditer(file.content):
                 findings.append(
@@ -251,7 +274,8 @@ def analyze_skill_files(
                         severity=FindingSeverity.WARNING,
                         target=file.path,
                         excerpt=match.group(0),
-                        justification=message + " El contenido nunca se ejecuta.",
+                        justification=message
+                        + t("extra.application.skill_optimizer.quality.analyze_skill_files.001"),
                         file_path=file.path,
                         line_start=_line_of(file.content, match.start()),
                     )
@@ -266,7 +290,9 @@ def analyze_skill_files(
                         severity=FindingSeverity.ERROR,
                         target=_section_of(headings, prose_line.number),
                         excerpt=prose_line.text,
-                        justification="Instrucción que intenta desactivar salvaguardas.",
+                        justification=t(
+                            "application.skill_optimizer.quality.analyze_skill_files.012"
+                        ),
                         file_path=file.path,
                         line_start=prose_line.number,
                     )
@@ -282,7 +308,12 @@ def analyze_skill_files(
                     severity=FindingSeverity.WARNING,
                     target=_section_of(headings, prose_line.number),
                     excerpt=prose_line.text,
-                    justification=(f"Término vago «{ambiguous.group(0)}»; concreta el criterio."),
+                    justification=(
+                        t(
+                            "application.skill_optimizer.quality.analyze_skill_files.013",
+                            p1=ambiguous.group(0),
+                        )
+                    ),
                     file_path="SKILL.md",
                     line_start=prose_line.number,
                 )
@@ -316,7 +347,9 @@ def analyze_skill_files(
                         severity=FindingSeverity.WARNING,
                         target=_section_of(headings, line_number),
                         excerpt=f"{text} / {other}",
-                        justification="Contradicción detectable: siempre frente a nunca.",
+                        justification=t(
+                            "application.skill_optimizer.quality.analyze_skill_files.014"
+                        ),
                         file_path="SKILL.md",
                         line_start=line_number,
                         line_end=other_number,
@@ -340,7 +373,10 @@ def analyze_skill_files(
                         severity=FindingSeverity.WARNING,
                         target=file.path,
                         excerpt=paragraph,
-                        justification=f"Párrafo idéntico repetido (también en {previous[0]}).",
+                        justification=t(
+                            "application.skill_optimizer.quality.analyze_skill_files.015",
+                            p1=previous[0],
+                        ),
                         file_path=file.path,
                         line_start=line_number,
                     )
@@ -362,8 +398,12 @@ def analyze_skill_files(
                             target=file.path,
                             excerpt=paragraph,
                             justification=(
-                                f"Contenido casi idéntico a {other_file}:{other_line} "
-                                f"(similitud {ratio:.2f})."
+                                t(
+                                    "application.skill_optimizer.quality.analyze_skill_files.016",
+                                    p1=other_file,
+                                    p2=other_line,
+                                    p3=ratio,
+                                )
                             ),
                             file_path=file.path,
                             line_start=line_number,
@@ -377,7 +417,9 @@ def analyze_skill_files(
     scope_text = " ".join(
         value
         for key, value in lower_sections.items()
-        if "scope" in key or "ámbito" in key or "ambito" in key
+        if "scope" in key
+        or t("application.skill_optimizer.quality.analyze_skill_files.017") in key
+        or "ambito" in key
     )
     constraints_text = " ".join(
         value
@@ -392,7 +434,7 @@ def analyze_skill_files(
                 severity=FindingSeverity.WARNING,
                 target="SKILL.md",
                 excerpt="",
-                justification="No hay una sección de ámbito o límites reconocible.",
+                justification=t("application.skill_optimizer.quality.analyze_skill_files.018"),
                 file_path="SKILL.md",
             )
         )
@@ -404,7 +446,7 @@ def analyze_skill_files(
                 severity=FindingSeverity.WARNING,
                 target="scope",
                 excerpt=scope_text[:200],
-                justification="El ámbito no declara exclusiones; los límites quedan ambiguos.",
+                justification=t("application.skill_optimizer.quality.analyze_skill_files.019"),
                 file_path="SKILL.md",
             )
         )
@@ -416,7 +458,7 @@ def analyze_skill_files(
                 severity=FindingSeverity.INFO,
                 target="SKILL.md",
                 excerpt="",
-                justification="No se declaran restricciones de actuación.",
+                justification=t("application.skill_optimizer.quality.analyze_skill_files.020"),
                 file_path="SKILL.md",
             )
         )
@@ -441,7 +483,9 @@ def analyze_skill_files(
                     severity=FindingSeverity.WARNING,
                     target="SKILL.md",
                     excerpt=f"@{skill}",
-                    justification="Referencia a otra skill no declarada en dependencias.",
+                    justification=t(
+                        "extra.application.skill_optimizer.quality.analyze_skill_files.002"
+                    ),
                     file_path="SKILL.md",
                 )
             )
@@ -455,7 +499,7 @@ def analyze_skill_files(
                     severity=FindingSeverity.WARNING,
                     target="SKILL.md",
                     excerpt=match.group(0),
-                    justification="Variable de entorno no declarada en dependencias.",
+                    justification=t("application.skill_optimizer.quality.analyze_skill_files.021"),
                     file_path="SKILL.md",
                     line_start=_line_of(content, match.start()),
                 )
@@ -471,7 +515,9 @@ def analyze_skill_files(
                     severity=FindingSeverity.ERROR,
                     target=path,
                     excerpt=path,
-                    justification="SKILL.md referencia un recurso que no existe.",
+                    justification=t(
+                        "extra.application.skill_optimizer.quality.analyze_skill_files.003"
+                    ),
                     file_path="SKILL.md",
                 )
             )
@@ -485,7 +531,7 @@ def analyze_skill_files(
                 severity=FindingSeverity.INFO,
                 target=file.path,
                 excerpt=file.path,
-                justification="Recurso huérfano: SKILL.md no lo referencia.",
+                justification=t("application.skill_optimizer.quality.analyze_skill_files.022"),
                 file_path=file.path,
             )
         )
@@ -507,7 +553,7 @@ def analyze_skill_files(
                     severity=FindingSeverity.INFO,
                     target=_section_of(headings, current_line),
                     excerpt="",
-                    justification="El orden de secciones no sigue la plantilla de PSE.",
+                    justification=t("application.skill_optimizer.quality.analyze_skill_files.023"),
                     file_path="SKILL.md",
                     line_start=current_line,
                 )

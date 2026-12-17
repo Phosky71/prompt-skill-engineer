@@ -9,6 +9,7 @@ from uuid import UUID
 from pse.application.knowledge.selection import tokens_for
 from pse.application.knowledge.service_base import KnowledgeServiceBase
 from pse.domain.errors import KnowledgeError, KnowledgeNotFoundError, KnowledgeValidationError
+from pse.domain.i18n import t
 from pse.domain.interview import Contradiction
 from pse.domain.knowledge import (
     KnowledgeContextStatus,
@@ -90,8 +91,10 @@ class KnowledgeIntegrationOperations(KnowledgeServiceBase):
                 confidence=0.5,
                 knowledge_entry_id=entry.id,
                 rationale=(
-                    f"Precargado desde conocimiento del proyecto «{entry.stable_key}»; "
-                    "confirma o rechaza."
+                    t(
+                        "application.knowledge.service_integration.KnowledgeIntegrationOperations.prefill_specification.001",
+                        p1=entry.stable_key,
+                    )
                 ),
                 created_at=now,
                 updated_at=now,
@@ -152,8 +155,9 @@ class KnowledgeIntegrationOperations(KnowledgeServiceBase):
                     item_ids=pair,
                     knowledge_entry_id=right.knowledge_entry_id,
                     description=(
-                        "El conocimiento confirmado del proyecto contradice un elemento "
-                        "de la especificación en curso."
+                        t(
+                            "application.knowledge.service_integration.KnowledgeIntegrationOperations.detect_contradictions.001"
+                        )
                     ),
                 )
                 await self._interview_repositories.contradictions.add(contradiction)
@@ -225,7 +229,9 @@ class KnowledgeIntegrationOperations(KnowledgeServiceBase):
                 content=item.statement,
                 details={"source_dimension": item.dimension},
                 justification=(
-                    "Propuesta derivada de un elemento confirmado de la especificación."
+                    t(
+                        "application.knowledge.service_integration.KnowledgeIntegrationOperations.propose_from_session.001"
+                    )
                 ),
                 diff=(
                     await self._diff_for_proposal(matching, item.statement)

@@ -10,6 +10,7 @@ from uuid import uuid4
 from pse.application.suite.config import SuiteConfig
 from pse.application.suite.graph import transitive
 from pse.application.suite.ports import SuiteSkillSnapshot
+from pse.domain.i18n import t
 from pse.domain.prompt import FindingCategory, FindingSeverity, FindingSource
 from pse.domain.suite import (
     SuiteContract,
@@ -82,7 +83,7 @@ def _contracts(
                         severity=FindingSeverity.ERROR,
                         member=producer,
                         contract=contract.name,
-                        justification="El productor del contrato no existe en la suite.",
+                        justification=t("application.suite.analysis_rules._contracts.001"),
                     )
                 )
         for consumer in contract.consumers:
@@ -93,7 +94,7 @@ def _contracts(
                         severity=FindingSeverity.ERROR,
                         member=consumer,
                         contract=contract.name,
-                        justification="El consumidor del contrato no existe en la suite.",
+                        justification=t("application.suite.analysis_rules._contracts.002"),
                     )
                 )
         if not contract.producers:
@@ -102,7 +103,7 @@ def _contracts(
                     category=FindingCategory.CONTRACT,
                     severity=FindingSeverity.WARNING,
                     contract=contract.name,
-                    justification="Contrato sin productor declarado.",
+                    justification=t("extra3.application.suite.analysis_rules._contracts.001"),
                 )
             )
         if not contract.consumers:
@@ -111,7 +112,7 @@ def _contracts(
                     category=FindingCategory.CONTRACT,
                     severity=FindingSeverity.WARNING,
                     contract=contract.name,
-                    justification="Contrato sin consumidor declarado.",
+                    justification=t("extra3.application.suite.analysis_rules._contracts.002"),
                 )
             )
         if contract.input_fields and contract.output_fields:
@@ -136,8 +137,10 @@ def _contracts(
                             member=consumer,
                             contract=contract.name,
                             justification=(
-                                "El consumidor espera campos que el productor no "
-                                f"declara: {', '.join(missing)}."
+                                t(
+                                    "application.suite.analysis_rules._contracts.003",
+                                    p1=", ".join(missing),
+                                )
                             ),
                         )
                     )
@@ -148,7 +151,7 @@ def _contracts(
                     category=FindingCategory.CONTRACT,
                     severity=FindingSeverity.ERROR,
                     contract=name,
-                    justification="Nombre de contrato duplicado.",
+                    justification=t("extra3.application.suite.analysis_rules._contracts.003"),
                 )
             )
     contract_names = {contract.name for contract in definition.contracts}
@@ -159,7 +162,7 @@ def _contracts(
                     category=FindingCategory.CONTRACT,
                     severity=FindingSeverity.ERROR,
                     member=interface.from_skill_id,
-                    justification="Interfaz con origen inexistente.",
+                    justification=t("extra3.application.suite.analysis_rules._contracts.004"),
                 )
             )
         if interface.to_skill_id not in snapshots:
@@ -168,7 +171,7 @@ def _contracts(
                     category=FindingCategory.CONTRACT,
                     severity=FindingSeverity.ERROR,
                     member=interface.to_skill_id,
-                    justification="Interfaz con destino inexistente.",
+                    justification=t("extra3.application.suite.analysis_rules._contracts.005"),
                 )
             )
         if interface.contract_name and interface.contract_name not in contract_names:
@@ -178,7 +181,7 @@ def _contracts(
                     severity=FindingSeverity.ERROR,
                     member=interface.from_skill_id,
                     contract=interface.contract_name,
-                    justification="La interfaz referencia un contrato inexistente.",
+                    justification=t("extra.application.suite.analysis_rules._contracts.001"),
                 )
             )
     for contract in definition.contracts:
@@ -188,7 +191,7 @@ def _contracts(
                     category=FindingCategory.CONTRACT,
                     severity=FindingSeverity.ERROR,
                     contract=contract.name,
-                    justification="Contrato consumido pero sin productor.",
+                    justification=t("application.suite.analysis_rules._contracts.004"),
                 )
             )
     return findings
@@ -204,7 +207,9 @@ def _responsibilities(definition: SuiteDefinition, config: SuiteConfig) -> list[
                     category=FindingCategory.RESPONSIBILITY,
                     severity=FindingSeverity.INFO,
                     member=member.skill_id,
-                    justification="Miembro sin responsabilidades declaradas.",
+                    justification=t(
+                        "extra3.application.suite.analysis_rules._responsibilities.001"
+                    ),
                 )
             )
     for index, first in enumerate(members):
@@ -220,8 +225,11 @@ def _responsibilities(definition: SuiteDefinition, config: SuiteConfig) -> list[
                                 member=second.skill_id,
                                 excerpt=right[:200],
                                 justification=(
-                                    f"Responsabilidad solapada con {first.skill_id} "
-                                    f"(similitud {ratio:.2f})."
+                                    t(
+                                        "extra3.application.suite.analysis_rules._responsibilities.002",
+                                        p1=first.skill_id,
+                                        p2=ratio,
+                                    )
                                 ),
                             )
                         )
@@ -244,7 +252,9 @@ def _conventions(
                             severity=convention.severity,
                             member=member.skill_id,
                             section=convention.key,
-                            justification="El ID no cumple kebab-case.",
+                            justification=t(
+                                "extra.application.suite.analysis_rules._conventions.001"
+                            ),
                         )
                     )
         elif rule == "language":
@@ -253,10 +263,10 @@ def _conventions(
                 words = set(re.findall(r"[a-záéíóúñ]+", text))
                 if convention.value.casefold().startswith("en"):
                     score = len(words & _ENGLISH)
-                    target = "inglés"
+                    target = t("application.suite.analysis_rules._conventions.001")
                 else:
                     score = len(words & _SPANISH)
-                    target = "español"
+                    target = t("application.suite.analysis_rules._conventions.002")
                 if score == 0 and words:
                     findings.append(
                         _finding(
@@ -264,7 +274,9 @@ def _conventions(
                             severity=convention.severity,
                             member=skill_id,
                             section=convention.key,
-                            justification=f"No se detecta el idioma {target}.",
+                            justification=t(
+                                "extra.application.suite.analysis_rules._conventions.002", p1=target
+                            ),
                         )
                     )
         elif rule == "output_format":
@@ -279,7 +291,10 @@ def _conventions(
                             member=skill_id,
                             section=convention.key,
                             justification=(
-                                f"El miembro no declara el formato de salida «{convention.value}»."
+                                t(
+                                    "application.suite.analysis_rules._conventions.003",
+                                    p1=convention.value,
+                                )
                             ),
                         )
                     )
@@ -301,7 +316,9 @@ def _conventions(
                             severity=convention.severity,
                             member=skill_id,
                             section=convention.key,
-                            justification=f"Falta la sección obligatoria «{item}».",
+                            justification=t(
+                                "application.suite.analysis_rules._conventions.004", p1=item
+                            ),
                         )
                     )
     return findings
@@ -327,7 +344,7 @@ def _dependencies_text(
                         member=skill_id,
                         excerpt=f"@{match}",
                         justification=(
-                            f"El contenido referencia a {match} sin dependencia declarada."
+                            t("application.suite.analysis_rules._dependencies_text.001", p1=match)
                         ),
                     )
                 )
@@ -340,7 +357,9 @@ def _dependencies_text(
                             severity=FindingSeverity.INFO,
                             member=skill_id,
                             excerpt=dependency.to_skill_id,
-                            justification="Dependencia declarada que no se usa en el texto.",
+                            justification=t(
+                                "application.suite.analysis_rules._dependencies_text.002"
+                            ),
                         )
                     )
     return findings
@@ -364,7 +383,9 @@ def _security_propagation(
                     category=FindingCategory.SECURITY,
                     severity=FindingSeverity.WARNING,
                     member=dependent,
-                    justification=(f"Depende de la skill de riesgo {member}; revisa la cadena."),
+                    justification=(
+                        t("application.suite.analysis_rules._security_propagation.001", p1=member)
+                    ),
                 )
             )
     return result

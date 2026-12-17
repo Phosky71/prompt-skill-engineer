@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import logging
+import os
 import sys
 from collections.abc import Sequence
 from dataclasses import replace
@@ -20,6 +21,12 @@ from pse import __version__
 from pse.application.context import DEFAULT_CONTEXT_LIMITS
 from pse.bootstrap import ApplicationContext, startup
 from pse.domain.errors import ConfigurationError, PersistenceError, PSEError
+from pse.domain.i18n import (
+    DEFAULT_LANGUAGE,
+    normalize_language,
+    set_language,
+    t,
+)
 from pse.infrastructure.backups import create_backup_async, restore_backup_async
 from pse.infrastructure.database.migrations import LATEST_SCHEMA_VERSION
 from pse.infrastructure.doctor import (
@@ -28,13 +35,19 @@ from pse.infrastructure.doctor import (
     repair_artifacts,
     verify_provider,
 )
-from pse.infrastructure.settings import Settings, load_settings
+from pse.infrastructure.provider_profile import load_provider_profile
+from pse.infrastructure.settings import Settings, default_data_dir, load_settings
 from pse.interface.cli_context import (
     non_empty_pattern,
     positive_int,
     run_context_command,
 )
+from pse.interface.cli_language import (
+    parse_language_argument,
+    run_language_command,
+)
 from pse.interface.cli_provider import run_provider_command
+from pse.interface.localized import localize_bindings
 from pse.interface.screens.error import ErrorScreen
 from pse.interface.screens.main_menu import MainMenuScreen
 from pse.interface.textual_compat import TextualErrorBoundary
@@ -46,14 +59,18 @@ class PSEApp(App[None]):
     """Local-first terminal application."""
 
     TITLE = "Prompt & Skill Engineer"
-    SUB_TITLE = "Fase 8 · conocimiento persistente por proyecto"
+    SUB_TITLE: str | None = None
     CSS_PATH = "app.tcss"
     BINDINGS = [
-        Binding("q", "quit", "Salir"),
-        Binding("escape", "go_back", "Volver"),
+        Binding("q", "quit", "binding.quit"),
+        Binding("escape", "go_back", "binding.back"),
     ]
 
     def __init__(self, settings: Settings) -> None:
+        self.SUB_TITLE = t("interface.app.PSEApp.subtitle")
+        localized = localize_bindings(self._merged_bindings)
+        if localized is not None:
+            self._merged_bindings = localized  # type: ignore[misc]
         super().__init__()
         self.settings = settings
         self.context: ApplicationContext | None = None
@@ -72,7 +89,7 @@ class PSEApp(App[None]):
         with Vertical(id="startup-panel"):
             yield Static("Prompt & Skill Engineer", id="startup-title", markup=False)
             yield Static(
-                "Iniciando configuración, logging y base de datos…",
+                t("interface.app.PSEApp.compose.001"),
                 id="startup-status",
                 markup=False,
             )
@@ -116,7 +133,7 @@ class PSEApp(App[None]):
         user_message = (
             error.user_message
             if isinstance(error, PSEError)
-            else "Ha ocurrido un error inesperado. Revisa el registro de PSE."
+            else t("extra.interface.app.PSEApp.handle_exception.001")
         )
         if self.context is not None:
             log_path = self.context.log_path
@@ -142,194 +159,305 @@ class _PSEArgumentParser(argparse.ArgumentParser):
 
     def error(self, message: str) -> NoReturn:
         if message.startswith("unrecognized arguments:"):
-            message = (
-                "unrecognized arguments (argumentos no reconocidos; la clave de API no se "
-                "acepta como argumento, usa la entrada oculta o --key-stdin)"
-            )
+            message = t("extra.interface.app._PSEArgumentParser.error.001")
         super().error(message)
+
+
+def _option_value(argv: Sequence[str], option: str) -> str | None:
+    value: str | None = None
+    index = 0
+    while index < len(argv):
+        item = argv[index]
+        if item == "--":
+            break
+        if item == option:
+            if index + 1 < len(argv):
+                value = argv[index + 1]
+                index += 2
+                continue
+            return None
+        if item.startswith(option + "="):
+            value = item.split("=", 1)[1]
+        index += 1
+    return value
+
+
+def _profile_data_dir(data_dir: Path | None) -> Path:
+    if data_dir is not None:
+        return data_dir.expanduser()
+    env_dir = os.environ.get("PSE_DATA_DIR", "").strip()
+    if env_dir:
+        return Path(env_dir).expanduser()
+    return default_data_dir()
+
+
+def _preselect_language(argv: Sequence[str]) -> None:
+    selected: str | None = None
+    cli_value = _option_value(argv, "--language")
+    if cli_value is not None:
+        try:
+            selected = normalize_language(cli_value)
+        except ValueError:
+            selected = None
+    if selected is None:
+        env_value = os.environ.get("PSE_LANGUAGE")
+        if env_value is not None and env_value.strip():
+            try:
+                selected = normalize_language(env_value)
+            except ValueError:
+                selected = None
+    if selected is None:
+        data_dir_value = _option_value(argv, "--data-dir")
+        data_dir = Path(data_dir_value) if data_dir_value is not None else _profile_data_dir(None)
+        try:
+            persisted = load_provider_profile(data_dir).language
+        except Exception:
+            persisted = None
+        if persisted is not None:
+            try:
+                selected = normalize_language(persisted)
+            except ValueError:
+                logger.warning(
+                    "Invalid persisted language; falling back to %s",
+                    DEFAULT_LANGUAGE,
+                )
+                selected = DEFAULT_LANGUAGE
+    set_language(selected or DEFAULT_LANGUAGE)
+
+
+def _context_language(data_dir: Path | None) -> str:
+    env_value = os.environ.get("PSE_LANGUAGE")
+    if env_value is not None and env_value.strip():
+        return normalize_language(env_value)
+    profile_dir = _profile_data_dir(data_dir)
+    try:
+        persisted = load_provider_profile(profile_dir).language
+    except Exception:
+        persisted = None
+    if persisted is not None:
+        try:
+            return normalize_language(persisted)
+        except ValueError:
+            logger.warning(
+                "Invalid persisted language; falling back to %s",
+                DEFAULT_LANGUAGE,
+            )
+    return DEFAULT_LANGUAGE
+
+
+def _add_language_option(
+    parser: argparse.ArgumentParser, *, suppress_default: bool = False
+) -> None:
+    parser.add_argument(
+        "--language",
+        dest="language",
+        type=parse_language_argument,
+        default=argparse.SUPPRESS if suppress_default else None,
+        metavar="{en,es}",
+        help=t("cli.language.option_help"),
+    )
 
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = _PSEArgumentParser(
         prog="pse",
-        description="Prompt & Skill Engineer, local terminal application.",
+        description=t("cli.description"),
     )
     parser.add_argument("--version", action="version", version=f"pse {__version__}")
+    _add_language_option(parser)
     parser.add_argument(
         "--data-dir",
         type=Path,
         default=None,
-        help="Directorio de datos alternativo para este proceso.",
+        help=t("interface.app._build_parser.001"),
     )
     commands = parser.add_subparsers(dest="command")
     doctor = commands.add_parser(
         "doctor",
-        help="Diagnóstico de solo lectura; no modifica datos.",
+        help=t("interface.app._build_parser.002"),
     )
+    _add_language_option(doctor, suppress_default=True)
     doctor.add_argument(
         "--repair",
         action="store_true",
-        help="Reconciliar artefactos pendientes (pide confirmación).",
+        help=t("interface.app._build_parser.003"),
     )
     doctor.add_argument(
         "--verify-provider",
         action="store_true",
-        help="Hacer tres peticiones mínimas al proveedor configurado.",
+        help=t("interface.app._build_parser.004"),
     )
-    backup = commands.add_parser("backup", help="Crear una copia de seguridad verificada.")
+    backup = commands.add_parser("backup", help=t("extra.interface.app._build_parser.001"))
+    _add_language_option(backup, suppress_default=True)
     backup.add_argument(
         "--db-only",
         action="store_true",
-        help="Respaldo parcial: solo la base de datos, sin artefactos.",
+        help=t("interface.app._build_parser.005"),
     )
-    restore = commands.add_parser("restore", help="Restaurar una copia de seguridad.")
+    restore = commands.add_parser("restore", help=t("extra.interface.app._build_parser.002"))
+    _add_language_option(restore, suppress_default=True)
     restore.add_argument("backup", type=Path)
     restore.add_argument(
         "--yes",
         action="store_true",
-        help="No pedir confirmación interactiva.",
+        help=t("interface.app._build_parser.006"),
     )
     context = commands.add_parser(
         "context",
-        help="Genera contexto Markdown de solo lectura de un proyecto.",
-        description=(
-            "Lee un proyecto en modo solo lectura y escribe un contexto Markdown en "
-            "UTF-8 (árbol, archivos omitidos, secretos enmascarados y contenidos). "
-            "No ejecuta código del proyecto, no usa red y no llama a proveedores de IA."
-        ),
+        help=t("extra.interface.app._build_parser.003"),
+        description=(t("interface.app._build_parser.007")),
     )
+    _add_language_option(context, suppress_default=True)
     context.add_argument(
         "path",
         nargs="?",
         type=Path,
         default=Path("."),
-        metavar="RUTA",
-        help="Directorio del proyecto (por defecto: directorio actual).",
+        metavar=t("cli.metavar.path"),
+        help=t("extra.interface.app._build_parser.004"),
     )
     context.add_argument(
         "-o",
         "--output",
         type=Path,
         default=None,
-        metavar="ARCHIVO",
-        help="Escribe la salida en ARCHIVO (UTF-8); por defecto se imprime por stdout.",
+        metavar=t("cli.metavar.file"),
+        help=t("extra.interface.app._build_parser.005"),
     )
     context.add_argument(
         "--force",
         action="store_true",
-        help="Sobrescribe ARCHIVO si ya existe.",
+        help=t("extra3.interface.app._build_parser.001"),
     )
     context.add_argument(
         "--max-files",
         type=positive_int,
         default=DEFAULT_CONTEXT_LIMITS.max_files,
         metavar="N",
-        help=(f"Máximo de archivos incluidos (por defecto: {DEFAULT_CONTEXT_LIMITS.max_files})."),
+        help=(t("interface.app._build_parser.008", p1=DEFAULT_CONTEXT_LIMITS.max_files)),
     )
     context.add_argument(
         "--max-bytes",
         type=positive_int,
         default=DEFAULT_CONTEXT_LIMITS.max_total_bytes,
         metavar="N",
-        help=(
-            "Presupuesto total de bytes de contenido "
-            f"(por defecto: {DEFAULT_CONTEXT_LIMITS.max_total_bytes})."
-        ),
+        help=(t("interface.app._build_parser.009", p1=DEFAULT_CONTEXT_LIMITS.max_total_bytes)),
     )
     context.add_argument(
         "--max-file-bytes",
         type=positive_int,
         default=DEFAULT_CONTEXT_LIMITS.max_file_bytes,
         metavar="N",
-        help=(f"Tamaño máximo por archivo (por defecto: {DEFAULT_CONTEXT_LIMITS.max_file_bytes})."),
+        help=(t("interface.app._build_parser.010", p1=DEFAULT_CONTEXT_LIMITS.max_file_bytes)),
     )
     context.add_argument(
         "--max-depth",
         type=positive_int,
         default=DEFAULT_CONTEXT_LIMITS.max_depth,
         metavar="N",
-        help=(
-            "Profundidad máxima de directorios explorada "
-            f"(por defecto: {DEFAULT_CONTEXT_LIMITS.max_depth})."
-        ),
+        help=(t("interface.app._build_parser.011", p1=DEFAULT_CONTEXT_LIMITS.max_depth)),
     )
     context.add_argument(
         "--include",
         action="append",
         type=non_empty_pattern,
         default=None,
-        metavar="PATRÓN",
-        help="Incluye solo archivos que coincidan con PATRÓN (repetible).",
+        metavar=t("interface.app._build_parser.012"),
+        help=t("interface.app._build_parser.013"),
     )
     context.add_argument(
         "--exclude",
         action="append",
         type=non_empty_pattern,
         default=None,
-        metavar="PATRÓN",
-        help="Excluye archivos o directorios que coincidan con PATRÓN (repetible).",
+        metavar=t("interface.app._build_parser.014"),
+        help=t("interface.app._build_parser.015"),
     )
     mode = context.add_mutually_exclusive_group()
     mode.add_argument(
         "--tree-only",
         action="store_true",
-        help="Muestra solo cabecera, árbol y archivos omitidos (sin contenidos).",
+        help=t("interface.app._build_parser.016"),
     )
     mode.add_argument(
         "--no-tree",
         action="store_true",
-        help="Omite la sección del árbol de directorios.",
+        help=t("interface.app._build_parser.017"),
     )
     context.add_argument(
         "--no-date",
         action="store_true",
-        help="Omite la fecha de la cabecera para salida determinista.",
+        help=t("interface.app._build_parser.018"),
     )
     provider = commands.add_parser(
         "provider",
-        help="Configura proveedor, URL base, modelo y clave en el almacén seguro.",
+        help=t("interface.app._build_parser.019"),
     )
     provider_sub = provider.add_subparsers(dest="provider_command", required=True)
     provider_set = provider_sub.add_parser(
         "set",
-        help="Configura proveedor, URL base, modelo y clave (entrada oculta o --key-stdin).",
+        help=t("cli.provider.set.help"),
     )
+    _add_language_option(provider_set, suppress_default=True)
     provider_set.add_argument(
         "--provider",
         dest="provider_name",
         default=None,
-        metavar="NOMBRE",
-        help="Proveedor (fake, reflection u openai_compatible); si se omite, se pregunta.",
+        metavar=t("cli.metavar.name"),
+        help=t("extra3.interface.app._build_parser.002"),
     )
     provider_set.add_argument(
         "--base-url",
         default=None,
         metavar="URL",
-        help="URL base del proveedor; si se omite, se pregunta.",
+        help=t("extra.interface.app._build_parser.006"),
     )
     provider_set.add_argument(
         "--model",
         default=None,
-        metavar="MODELO",
-        help="Modelo del proveedor; si se omite, se pregunta.",
+        metavar=t("cli.metavar.model"),
+        help=t("extra.interface.app._build_parser.007"),
     )
     provider_set.add_argument(
         "--key-stdin",
         action="store_true",
-        help="Lee la clave de API desde stdin en lugar de entrada oculta.",
+        help=t("interface.app._build_parser.020"),
     )
-    provider_sub.add_parser(
+    provider_show = provider_sub.add_parser(
         "show",
-        help="Muestra proveedor, host de destino, modelo, origen de la clave y backend.",
+        help=t("interface.app._build_parser.021"),
     )
+    _add_language_option(provider_show, suppress_default=True)
     provider_clear = provider_sub.add_parser(
         "clear",
-        help="Borra la clave del almacén de credenciales (pide confirmación).",
+        help=t("interface.app._build_parser.022"),
     )
+    _add_language_option(provider_clear, suppress_default=True)
     provider_clear.add_argument(
         "--yes",
         action="store_true",
-        help="No pedir confirmación interactiva.",
+        help=t("interface.app._build_parser.023"),
+    )
+    language = commands.add_parser(
+        "language",
+        help=t("cli.language.command_help"),
+    )
+    language_sub = language.add_subparsers(dest="language_command", required=True)
+    language_show = language_sub.add_parser(
+        "show",
+        help=t("cli.language.show_help"),
+    )
+    _add_language_option(language_show, suppress_default=True)
+    language_set = language_sub.add_parser(
+        "set",
+        help=t("cli.language.set_help"),
+    )
+    _add_language_option(language_set, suppress_default=True)
+    language_set.add_argument(
+        "language_code",
+        type=parse_language_argument,
+        metavar="{en,es}",
+        help=t("cli.language.code_help"),
     )
     return parser
 
@@ -345,22 +473,22 @@ def _confirmed(prompt: str, expected: str) -> bool:
 async def _doctor(settings: Settings, *, repair: bool, verify: bool) -> int:
     if repair:
         if not _confirmed(
-            "Se reconciliarán artefactos pendientes. Escribe REPARAR para continuar: ",
-            "reparar",
+            t("interface.app._doctor.001"),
+            t("cli.confirm.repair_token"),
         ):
-            print("Reparación cancelada.", file=sys.stderr)
+            print(t("interface.app._doctor.002"), file=sys.stderr)
             return 2
         try:
             print(await repair_artifacts(settings))
         except PSEError as exc:
-            print(f"No se pudo reparar: {exc.user_message}", file=sys.stderr)
+            print(t("extra.interface.app._doctor.001", p1=exc.user_message), file=sys.stderr)
             return 1
     report = await collect_report(settings)
     if verify:
         try:
             verification = await verify_provider(settings)
         except PSEError as exc:
-            print(f"No se pudo verificar el proveedor: {exc.user_message}", file=sys.stderr)
+            print(t("extra.interface.app._doctor.002", p1=exc.user_message), file=sys.stderr)
             return 1
         report = replace(report, verification=verification)
     print(format_report(report))
@@ -373,46 +501,40 @@ async def _backup(settings: Settings, *, db_only: bool) -> int:
     try:
         path = await create_backup_async(settings, include_artifacts=not db_only)
     except PersistenceError as exc:
-        print(f"No se pudo crear la copia de seguridad: {exc.user_message}", file=sys.stderr)
+        print(t("interface.app._backup.001", p1=exc.user_message), file=sys.stderr)
         return 1
     if db_only:
-        print(
-            "Copia PARCIAL creada (solo base de datos, sin artefactos). "
-            f"Para un respaldo completo no uses --db-only: {path}"
-        )
+        print(t("extra.interface.app._backup.001", p1=path))
     else:
-        print(f"Copia de seguridad completa creada y verificada: {path}")
+        print(t("extra3.interface.app._backup.001", p1=path))
     return 0
 
 
 async def _restore(settings: Settings, backup: Path, *, assume_yes: bool) -> int:
     if not assume_yes and not _confirmed(
-        f"Se reemplazará {settings.database_path} con {backup}. Escribe RESTAURAR para continuar: ",
-        "restaurar",
+        t("interface.app._restore.001", p1=settings.database_path, p2=backup),
+        t("cli.confirm.restore_token"),
     ):
-        print("Restauración cancelada.", file=sys.stderr)
+        print(t("interface.app._restore.002"), file=sys.stderr)
         return 2
     try:
         result = await restore_backup_async(settings, backup)
     except PersistenceError as exc:
-        print(f"No se pudo restaurar: {exc.user_message}", file=sys.stderr)
+        print(t("extra.interface.app._restore.001", p1=exc.user_message), file=sys.stderr)
         return 1
-    print(f"Datos restaurados: {result.database}")
+    print(t("extra5.interface.app._restore.001", p1=result.database))
     if result.kind == "full":
-        print("Respaldo completo: base de datos y artefactos restaurados.")
+        print(t("extra3.interface.app._restore.001"))
     elif result.kind == "db-only":
-        print("Respaldo parcial (solo base de datos): los artefactos no se han restaurado.")
+        print(t("extra.interface.app._restore.002"))
     else:
-        print("Respaldo antiguo solo base de datos: los artefactos no se han restaurado.")
+        print(t("extra.interface.app._restore.003"))
     for warning in result.warnings:
-        print(f"AVISO: {warning}", file=sys.stderr)
+        print(t("cli.warning.prefix", p1=warning), file=sys.stderr)
     if result.migrated_from is not None:
-        print(
-            f"Esquema migrado desde la versión {result.migrated_from} "
-            f"hasta {LATEST_SCHEMA_VERSION}."
-        )
+        print(t("interface.app._restore.003", p1=result.migrated_from, p2=LATEST_SCHEMA_VERSION))
     if result.safety_backup is not None:
-        print(f"Copia de seguridad previa conservada: {result.safety_backup}")
+        print(t("extra3.interface.app._restore.002", p1=result.safety_backup))
     return 0
 
 
@@ -422,8 +544,7 @@ def _reject_key_arguments(raw_arguments: Sequence[str]) -> None:
         option = token.split("=", 1)[0].strip().lower()
         if option in forbidden or token.strip().lower().startswith("--key-stdin="):
             print(
-                "Error: la clave de API no se acepta como argumento de línea de comandos; "
-                "usa la entrada oculta o --key-stdin.",
+                t("interface.app._reject_key_arguments.001"),
                 file=sys.stderr,
             )
             raise SystemExit(2)
@@ -433,8 +554,20 @@ def main(argv: Sequence[str] | None = None) -> None:
     """CLI entry point."""
     raw_arguments = list(sys.argv[1:] if argv is None else argv)
     _reject_key_arguments(raw_arguments)
+    _preselect_language(raw_arguments)
     arguments = _build_parser().parse_args(raw_arguments)
+    if arguments.language is not None:
+        set_language(arguments.language)
     if arguments.command == "context":
+        if arguments.language is None:
+            try:
+                set_language(_context_language(arguments.data_dir))
+            except ValueError as exc:
+                print(
+                    t("cli.language.invalid", p1=os.environ.get("PSE_LANGUAGE", "")),
+                    file=sys.stderr,
+                )
+                raise SystemExit(2) from exc
         raise SystemExit(run_context_command(arguments))
     try:
         settings = (
@@ -443,9 +576,14 @@ def main(argv: Sequence[str] | None = None) -> None:
             else load_settings()
         )
     except ConfigurationError as exc:
-        print(f"Error de configuración: {exc}", file=sys.stderr)
+        print(t("interface.app.main.001", p1=exc), file=sys.stderr)
         raise SystemExit(2) from exc
+    if arguments.language is not None:
+        settings = settings.model_copy(update={"language": arguments.language})
+    set_language(settings.language)
 
+    if arguments.command == "language":
+        raise SystemExit(run_language_command(settings, arguments))
     if arguments.command == "provider":
         raise SystemExit(run_provider_command(settings, arguments))
     if arguments.command == "doctor":

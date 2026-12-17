@@ -21,6 +21,7 @@ from pse.domain.errors import (
     PromptValidationError,
     SkillImportError,
 )
+from pse.domain.i18n import t
 from pse.domain.models import Provenance, utc_now
 from pse.domain.prompt import (
     FindingCategory,
@@ -129,10 +130,18 @@ class SkillProposalOperations(SkillOptimizerBase):
         new_frontmatter = parse_frontmatter(after_skill)
         if old_frontmatter.name and old_frontmatter.name != new_frontmatter.name:
             behavior = True
-            reasons.append("cambia el nombre visible")
+            reasons.append(
+                t(
+                    "extra3.application.skill_optimizer.service_proposals.SkillProposalOperations._assess.001"
+                )
+            )
         if old_frontmatter.description != new_frontmatter.description:
             behavior = True
-            reasons.append("cambia la descripción de activación")
+            reasons.append(
+                t(
+                    "application.skill_optimizer.service_proposals.SkillProposalOperations._assess.001"
+                )
+            )
         old_safety = {
             line.strip()
             for line in before_skill.splitlines()
@@ -145,7 +154,11 @@ class SkillProposalOperations(SkillOptimizerBase):
         }
         if old_safety - new_safety:
             behavior = True
-            reasons.append("elimina o debilita una restricción de seguridad")
+            reasons.append(
+                t(
+                    "application.skill_optimizer.service_proposals.SkillProposalOperations._assess.002"
+                )
+            )
         for path, content in before.items():
             if path == "SKILL.md" or path not in after:
                 continue
@@ -153,19 +166,32 @@ class SkillProposalOperations(SkillOptimizerBase):
             new_lines = {line for line in after[path].splitlines() if _SAFETY.search(line)}
             if old_lines - new_lines:
                 behavior = True
-                reasons.append(f"debilita una restricción en {path}")
+                reasons.append(
+                    t(
+                        "application.skill_optimizer.service_proposals.SkillProposalOperations._assess.003",
+                        p1=path,
+                    )
+                )
         if finding.category is FindingCategory.SECURITY:
             behavior = True
-            reasons.append("propuesta originada por un riesgo de seguridad")
+            reasons.append(
+                t(
+                    "extra.application.skill_optimizer.service_proposals.SkillProposalOperations._assess.001"
+                )
+            )
         impact = finding.impact or (
             "Alto: " + "; ".join(reasons)
             if reasons
-            else "Medio: modifica instrucciones existentes."
+            else t(
+                "extra4.application.skill_optimizer.service_proposals.SkillProposalOperations._assess.001"
+            )
         )
         risk = finding.risk or (
-            "Cambio de comportamiento que requiere revisión explícita."
+            t("application.skill_optimizer.service_proposals.SkillProposalOperations._assess.004")
             if behavior
-            else "Riesgo bajo si se revisa el diff."
+            else t(
+                "extra.application.skill_optimizer.service_proposals.SkillProposalOperations._assess.002"
+            )
         )
         return (
             behavior or bool(finding.category is FindingCategory.SECURITY),
@@ -183,15 +209,24 @@ class SkillProposalOperations(SkillOptimizerBase):
     ) -> PromptProposal:
         proposal = await self._skill_repos.proposals.get(proposal_id)
         if proposal is None:
-            raise SkillImportError("La propuesta de optimización no existe")
+            raise SkillImportError(
+                t(
+                    "application.skill_optimizer.service_proposals.SkillProposalOperations.decide_proposal.001"
+                )
+            )
         if proposal.status not in {ProposalStatus.PROPOSED, ProposalStatus.ACCEPTED}:
-            raise SkillImportError("La propuesta ya no admite decisión")
+            raise SkillImportError(
+                t(
+                    "application.skill_optimizer.service_proposals.SkillProposalOperations.decide_proposal.002"
+                )
+            )
         if accept and proposal.requires_confirmation and not confirm_high_impact:
             raise SkillImportError(
                 "High-impact proposal requires explicit confirmation",
                 user_message=(
-                    "La propuesta cambia comportamiento o seguridad. "
-                    "Pulsa Ctrl+G para confirmarla explícitamente."
+                    t(
+                        "application.skill_optimizer.service_proposals.SkillProposalOperations.decide_proposal.003"
+                    )
                 ),
             )
         updated = proposal.model_copy(
@@ -223,7 +258,9 @@ class SkillProposalOperations(SkillOptimizerBase):
             raise SkillImportError(
                 "Some proposals require explicit confirmation",
                 user_message=(
-                    "Hay propuestas de alto impacto. Confírmalas individualmente con Ctrl+G."
+                    t(
+                        "application.skill_optimizer.service_proposals.SkillProposalOperations.decide_all.001"
+                    )
                 ),
             )
         return tuple(
@@ -240,7 +277,11 @@ class SkillProposalOperations(SkillOptimizerBase):
     async def preview_apply(self, generation_id: UUID) -> SkillOptimizationPreview:
         generation = await self._skill_repos.generations.get(generation_id)
         if generation is None or generation.artifact_id is None:
-            raise SkillImportError("La skill importada no tiene manifiesto")
+            raise SkillImportError(
+                t(
+                    "application.skill_optimizer.service_proposals.SkillProposalOperations.preview_apply.001"
+                )
+            )
         current = await self._current(generation)
         files, _ = parse_skill_manifest(current.content)
         generation = generation.model_copy(update={"files": files})
@@ -250,12 +291,20 @@ class SkillProposalOperations(SkillOptimizerBase):
             if proposal.status is ProposalStatus.ACCEPTED
         ]
         if not accepted:
-            raise SkillImportError("No hay propuestas aceptadas para aplicar")
+            raise SkillImportError(
+                t(
+                    "extra.application.skill_optimizer.service_proposals.SkillProposalOperations.preview_apply.001"
+                )
+            )
         for proposal in accepted:
             if proposal.requires_confirmation and not proposal.decision_confirmed:
                 raise SkillImportError(
                     "A high-impact proposal was not explicitly confirmed",
-                    user_message=("Hay una propuesta de alto impacto sin confirmación explícita."),
+                    user_message=(
+                        t(
+                            "application.skill_optimizer.service_proposals.SkillProposalOperations.preview_apply.002"
+                        )
+                    ),
                 )
             if (
                 proposal.base_content_hash is not None
@@ -270,8 +319,9 @@ class SkillProposalOperations(SkillOptimizerBase):
                 raise SkillImportError(
                     "A proposal was created against an older version",
                     user_message=(
-                        "Una propuesta quedó obsoleta porque la skill cambió. "
-                        "Ejecuta de nuevo la revisión."
+                        t(
+                            "application.skill_optimizer.service_proposals.SkillProposalOperations.preview_apply.003"
+                        )
                     ),
                 )
         self._ensure_no_overlap(accepted)
@@ -280,7 +330,9 @@ class SkillProposalOperations(SkillOptimizerBase):
         except Exception as error:
             raise SkillImportError(
                 f"Could not apply proposals: {type(error).__name__}",
-                user_message="Una propuesta quedó obsoleta o es ambigua.",
+                user_message=t(
+                    "application.skill_optimizer.service_proposals.SkillProposalOperations.preview_apply.004"
+                ),
             ) from error
         updated = generation.model_copy(update={"files": files, "sections": sections})
         current_findings = self._lint(generation)
@@ -312,7 +364,9 @@ class SkillProposalOperations(SkillOptimizerBase):
                     raise SkillImportError(
                         "Overlapping proposals target the same text",
                         user_message=(
-                            "Dos propuestas aceptadas se solapan; rechaza una antes de aplicar."
+                            t(
+                                "extra.application.skill_optimizer.service_proposals.SkillProposalOperations._ensure_no_overlap.001"
+                            )
                         ),
                     )
 
@@ -325,7 +379,11 @@ class SkillProposalOperations(SkillOptimizerBase):
     ) -> OptimizerApplyResult:
         generation = await self._skill_repos.generations.get(generation_id)
         if generation is None or generation.artifact_id is None:
-            raise SkillImportError("La skill importada no tiene manifiesto")
+            raise SkillImportError(
+                t(
+                    "application.skill_optimizer.service_proposals.SkillProposalOperations.apply_accepted.001"
+                )
+            )
         artifact_id = generation.artifact_id
         current = await self._current(generation)
         files, _ = parse_skill_manifest(current.content)
@@ -339,7 +397,11 @@ class SkillProposalOperations(SkillOptimizerBase):
                 if proposal.status is ProposalStatus.ACCEPTED and proposal.id in selected
             ]
             if not accepted:
-                raise SkillImportError("No hay propuestas aceptadas seleccionadas")
+                raise SkillImportError(
+                    t(
+                        "extra3.application.skill_optimizer.service_proposals.SkillProposalOperations.apply_accepted.001"
+                    )
+                )
             try:
                 files, sections = apply_skill_replacements(generation, accepted)
             except Exception as error:
@@ -369,19 +431,26 @@ class SkillProposalOperations(SkillOptimizerBase):
             raise SkillImportError(
                 "Revalidation would worsen the skill",
                 user_message=(
-                    "La revalidación detecta más problemas que antes. "
-                    "Pulsa Ctrl+Shift+S para confirmar y aplicar igualmente."
+                    t(
+                        "application.skill_optimizer.service_proposals.SkillProposalOperations.apply_accepted.002"
+                    )
                 ),
             )
         for proposal in accepted:
             if proposal.requires_confirmation and not proposal.decision_confirmed:
                 raise SkillImportError(
                     "Unconfirmed high-impact proposal",
-                    user_message="Confirma las propuestas de alto impacto antes de aplicar.",
+                    user_message=t(
+                        "application.skill_optimizer.service_proposals.SkillProposalOperations.apply_accepted.003"
+                    ),
                 )
         iterations = await self._skill_repos.iterations.list_for_generation(generation.id)
         if len(iterations) >= self._config.max_optimization_iterations:
-            raise SkillImportError("Se alcanzó el límite de iteraciones")
+            raise SkillImportError(
+                t(
+                    "application.skill_optimizer.service_proposals.SkillProposalOperations.apply_accepted.004"
+                )
+            )
         manifest = build_skill_manifest(
             generation.skill_id, generation.name, generation.description, preview.files
         )
@@ -398,7 +467,9 @@ class SkillProposalOperations(SkillOptimizerBase):
                 manifest,
                 author="PSE",
                 origin=Provenance.MODEL,
-                note="Optimización de skill importada.",
+                note=t(
+                    "application.skill_optimizer.service_proposals.SkillProposalOperations.apply_accepted.005"
+                ),
             )
         except Exception as error:
             await self._skill_repos.iterations.update(
@@ -407,7 +478,9 @@ class SkillProposalOperations(SkillOptimizerBase):
                 )
             )
             raise PromptArtifactEditedError(
-                "No se pudo guardar la nueva versión importada"
+                t(
+                    "application.skill_optimizer.service_proposals.SkillProposalOperations.apply_accepted.006"
+                )
             ) from error
         updated_generation = generation.model_copy(
             update={

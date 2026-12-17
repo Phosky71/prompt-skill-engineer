@@ -12,7 +12,6 @@ from rich.text import Text
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
-from textual.screen import Screen
 from textual.widgets import (
     Footer,
     Header,
@@ -27,7 +26,9 @@ from textual.worker import Worker
 
 from pse.application.skill_architect.ports import SkillWorkspace
 from pse.bootstrap import ApplicationContext
+from pse.domain.i18n import t
 from pse.domain.prompt import PromptProposal
+from pse.interface.localized import LocalizedScreen as Screen
 from pse.interface.screens.lifecycle import ResumeReloadMixin
 from pse.interface.screens.prompt_engineering import _provider_label
 from pse.interface.screens.workspace_common import diff_text, proposal_label, review_text
@@ -39,7 +40,7 @@ def _review_text(workspace: SkillWorkspace) -> Text:
     findings = workspace.review.findings if workspace.review is not None else ()
     text = review_text(
         findings,
-        empty_message="Sin informe de revisión. Pulsa V.",
+        empty_message=t("interface.screens.skill_workspace._review_text.001"),
     )
     if workspace.generation is not None:
         text.append("\nTRAZABILIDAD\n", style="bold")
@@ -50,8 +51,9 @@ def _review_text(workspace: SkillWorkspace) -> Text:
                 for item_id in section.item_ids
                 if item_id in items
             ]
-            text.append(f"  {section.key}: {', '.join(labels) or '(sin vínculos)'}\n")
-    text.append("\nARCHIVOS\n", style="bold")
+            missing_label = t("interface.screens.skill_workspace._review_text.002")
+            text.append(f"  {section.key}: {', '.join(labels) or missing_label}\n")
+    text.append(t("screen.skill_workspace.files_heading"), style="bold")
     for file in workspace.files:
         text.append(f"  {file.path} · {file.sha256[:12]}\n")
     return text
@@ -61,19 +63,19 @@ class SkillWorkspaceScreen(ResumeReloadMixin, Screen[None]):
     """Generate, review, optimize, export and inspect a portable skill."""
 
     BINDINGS = [
-        Binding("g", "generate", "Generar", priority=True),
-        Binding("v", "review", "Revisar IA", priority=True),
-        Binding("o", "propose", "Propuestas", priority=True),
-        Binding("a", "accept", "Aceptar", priority=True),
-        Binding("d", "reject", "Rechazar", priority=True),
-        Binding("ctrl+a", "accept_all", "Aceptar todas", priority=True),
-        Binding("ctrl+d", "reject_all", "Rechazar todas", priority=True),
-        Binding("ctrl+s", "apply", "Aplicar", priority=True),
-        Binding("ctrl+x", "cancel", "Cancelar", priority=True),
-        Binding("e", "export", "Exportar", priority=True),
-        Binding("ctrl+e", "export_overwrite", "Sobrescribir", priority=True),
-        Binding("m", "adopt", "Adoptar edición", priority=True),
-        Binding("h", "history", "Historial", priority=True),
+        Binding("g", "generate", "binding.generate", priority=True),
+        Binding("v", "review", "binding.review_ai", priority=True),
+        Binding("o", "propose", "binding.proposals", priority=True),
+        Binding("a", "accept", "binding.accept", priority=True),
+        Binding("d", "reject", "binding.reject", priority=True),
+        Binding("ctrl+a", "accept_all", "binding.accept_all", priority=True),
+        Binding("ctrl+d", "reject_all", "binding.reject_all", priority=True),
+        Binding("ctrl+s", "apply", "binding.apply", priority=True),
+        Binding("ctrl+x", "cancel", "binding.cancel", priority=True),
+        Binding("e", "export", "binding.export", priority=True),
+        Binding("ctrl+e", "export_overwrite", "binding.overwrite", priority=True),
+        Binding("m", "adopt", "binding.adopt_edit", priority=True),
+        Binding("h", "history", "binding.history", priority=True),
     ]
 
     def __init__(self, context: ApplicationContext, session_id: UUID) -> None:
@@ -90,11 +92,18 @@ class SkillWorkspaceScreen(ResumeReloadMixin, Screen[None]):
         with Vertical(id="prompt-workspace-panel"):
             yield Static("Skill Architect", id="prompt-workspace-title", markup=False)
             yield Static(
-                f"Proveedor activo: {_provider_label(self._app_context)}",
+                t(
+                    "extra5.interface.screens.skill_workspace.SkillWorkspaceScreen.compose.001",
+                    p1=_provider_label(self._app_context),
+                ),
                 id="prompt-workspace-provider",
                 markup=False,
             )
-            yield Static("Cargando skill.", id="prompt-workspace-status", markup=False)
+            yield Static(
+                t("extra4.interface.screens.skill_workspace.SkillWorkspaceScreen.compose.001"),
+                id="prompt-workspace-status",
+                markup=False,
+            )
             with Horizontal(id="prompt-workspace-layout"):
                 with VerticalScroll(id="prompt-view-scroll"):
                     yield Static("", id="prompt-view", markup=False)
@@ -104,16 +113,19 @@ class SkillWorkspaceScreen(ResumeReloadMixin, Screen[None]):
                 with VerticalScroll(id="proposal-original-scroll"):
                     yield Static("Original", id="proposal-original", markup=False)
                 with VerticalScroll(id="proposal-proposed-scroll"):
-                    yield Static("Propuesta", id="proposal-proposed", markup=False)
+                    yield Static(
+                        t("screen.diff.proposed_title"), id="proposal-proposed", markup=False
+                    )
             yield ListView(id="proposal-list")
             with VerticalScroll(id="proposal-diff-scroll"):
                 yield Static("", id="proposal-diff", markup=False)
-            yield Input(placeholder="Directorio de exportación (vacío = exports)", id="export-path")
+            yield Input(
+                placeholder=t("interface.screens.skill_workspace.SkillWorkspaceScreen.compose.001"),
+                id="export-path",
+            )
             yield LoadingIndicator(id="prompt-activity")
             yield Static(
-                "G Generar · V Revisar · O Propuestas · A/D Aceptar/Rechazar · "
-                "Ctrl+A/D Todas · Ctrl+S Aplicar · E Exportar · H Historial · "
-                "M Adoptar edición · Ctrl+X Cancelar · Esc Volver",
+                t("interface.screens.skill_workspace.SkillWorkspaceScreen.compose.002"),
                 id="key-hints",
                 markup=False,
             )
@@ -137,14 +149,17 @@ class SkillWorkspaceScreen(ResumeReloadMixin, Screen[None]):
             return
         self._workspace = workspace
         self._proposals = workspace.proposals
-        self.query_one("#prompt-view", Static).update(workspace.content or "Sin SKILL.md generado.")
+        self.query_one("#prompt-view", Static).update(
+            workspace.content
+            or t("extra3.interface.screens.skill_workspace.SkillWorkspaceScreen._load.001")
+        )
         review = _review_text(workspace)
         self.query_one("#review-view", Static).update(review)
         status = (
-            "El manifiesto fue editado fuera de la aplicación. Pulsa M para adoptarlo."
+            t("interface.screens.skill_workspace.SkillWorkspaceScreen._load.001")
             if workspace.external_edit
             else (
-                "Aún no hay skill generada."
+                t("interface.screens.skill_workspace.SkillWorkspaceScreen._load.002")
                 if workspace.generation is None
                 else f"Skill {workspace.generation.skill_id} · "
                 f"v{workspace.generation.artifact_version or '-'} · "
@@ -169,7 +184,11 @@ class SkillWorkspaceScreen(ResumeReloadMixin, Screen[None]):
 
     def _show_proposal(self, proposal: PromptProposal | None) -> None:
         self.query_one("#proposal-original", Static).update(
-            proposal.original_text if proposal else "Selecciona una propuesta."
+            proposal.original_text
+            if proposal
+            else t(
+                "extra4.interface.screens.skill_workspace.SkillWorkspaceScreen._show_proposal.001"
+            )
         )
         self.query_one("#proposal-proposed", Static).update(
             proposal.proposed_text if proposal else ""
@@ -193,7 +212,7 @@ class SkillWorkspaceScreen(ResumeReloadMixin, Screen[None]):
         self.query_one("#prompt-activity", LoadingIndicator).display = busy
         if busy:
             self.query_one("#prompt-workspace-status", Static).update(
-                "Trabajando… puedes cancelar con Ctrl+X."
+                t("extra3.interface.screens.skill_workspace.SkillWorkspaceScreen._set_busy.001")
             )
 
     def _start(self, coroutine: Coroutine[None, None, None]) -> None:
@@ -222,7 +241,7 @@ class SkillWorkspaceScreen(ResumeReloadMixin, Screen[None]):
             await self._load()
             await self._record_context_usage()
             self.query_one("#prompt-workspace-status", Static).update(
-                "Skill generada y validada. Pulsa V para revisar."
+                t("extra3.interface.screens.skill_workspace.SkillWorkspaceScreen._generate.001")
             )
         finally:
             self._set_busy(False)
@@ -243,7 +262,7 @@ class SkillWorkspaceScreen(ResumeReloadMixin, Screen[None]):
     async def _review(self) -> None:
         if self._workspace is None or self._workspace.generation is None:
             self.query_one("#prompt-workspace-status", Static).update(
-                "Genera la skill antes de revisarla."
+                t("interface.screens.skill_workspace.SkillWorkspaceScreen._review.001")
             )
             return
         self._set_busy(True)
@@ -254,7 +273,7 @@ class SkillWorkspaceScreen(ResumeReloadMixin, Screen[None]):
         else:
             await self._load()
             self.query_one("#prompt-workspace-status", Static).update(
-                "Revisión determinista + IA completada."
+                t("interface.screens.skill_workspace.SkillWorkspaceScreen._review.002")
             )
         finally:
             self._set_busy(False)
@@ -262,7 +281,7 @@ class SkillWorkspaceScreen(ResumeReloadMixin, Screen[None]):
     async def _propose(self) -> None:
         if self._workspace is None or self._workspace.review is None:
             self.query_one("#prompt-workspace-status", Static).update(
-                "Ejecuta la revisión antes de crear propuestas."
+                t("interface.screens.skill_workspace.SkillWorkspaceScreen._propose.001")
             )
             return
         self._set_busy(True)
@@ -275,7 +294,10 @@ class SkillWorkspaceScreen(ResumeReloadMixin, Screen[None]):
         else:
             await self._load()
             self.query_one("#prompt-workspace-status", Static).update(
-                f"{len(created)} propuesta(s) creadas."
+                t(
+                    "extra5.interface.screens.skill_workspace.SkillWorkspaceScreen._propose.001",
+                    p1=len(created),
+                )
             )
         finally:
             self._set_busy(False)
@@ -285,21 +307,29 @@ class SkillWorkspaceScreen(ResumeReloadMixin, Screen[None]):
         try:
             if all_items:
                 if self._workspace is None or self._workspace.review is None:
-                    raise RuntimeError("No hay informe de revisión")
+                    raise RuntimeError(
+                        t("interface.screens.skill_workspace.SkillWorkspaceScreen._decide.001")
+                    )
                 await self._app_context.skill_service.decide_all(
                     self._workspace.review.id, accept=accept
                 )
             else:
                 proposal = self._selected_proposal()
                 if proposal is None:
-                    raise RuntimeError("No hay una propuesta seleccionada")
+                    raise RuntimeError(
+                        t(
+                            "extra.interface.screens.skill_workspace.SkillWorkspaceScreen._decide.001"
+                        )
+                    )
                 await self._app_context.skill_service.decide_proposal(proposal.id, accept=accept)
         except Exception as error:
             self._report(error)
         else:
             await self._load()
             self.query_one("#prompt-workspace-status", Static).update(
-                "Propuesta aceptada." if accept else "Propuesta rechazada."
+                t("extra4.interface.screens.skill_workspace.SkillWorkspaceScreen._decide.001")
+                if accept
+                else t("extra4.interface.screens.skill_workspace.SkillWorkspaceScreen._decide.002")
             )
         finally:
             self._set_busy(False)
@@ -317,7 +347,10 @@ class SkillWorkspaceScreen(ResumeReloadMixin, Screen[None]):
         else:
             await self._load()
             self.query_one("#prompt-workspace-status", Static).update(
-                f"Nueva versión v{result.applied_version} creada y revalidada."
+                t(
+                    "interface.screens.skill_workspace.SkillWorkspaceScreen._apply.001",
+                    p1=result.applied_version,
+                )
             )
         finally:
             self._set_busy(False)
@@ -331,7 +364,7 @@ class SkillWorkspaceScreen(ResumeReloadMixin, Screen[None]):
         else:
             await self._load()
             self.query_one("#prompt-workspace-status", Static).update(
-                "Edición manual del manifiesto adoptada."
+                t("interface.screens.skill_workspace.SkillWorkspaceScreen._adopt.001")
             )
         finally:
             self._set_busy(False)
@@ -347,7 +380,10 @@ class SkillWorkspaceScreen(ResumeReloadMixin, Screen[None]):
             destination = exports / (generation.skill_id if generation else "skill")
         if destination.exists() and not overwrite:
             self.query_one("#prompt-workspace-status", Static).update(
-                f"{destination} ya existe. Pulsa Ctrl+E para confirmar la sobrescritura."
+                t(
+                    "extra.interface.screens.skill_workspace.SkillWorkspaceScreen._export.001",
+                    p1=destination,
+                )
             )
             return
         self._set_busy(True)
@@ -359,7 +395,11 @@ class SkillWorkspaceScreen(ResumeReloadMixin, Screen[None]):
             self._report(error)
         else:
             self.query_one("#prompt-workspace-status", Static).update(
-                f"Skill exportada a {result.destination} ({result.files_written} archivos)."
+                t(
+                    "screen.skill_workspace.exported",
+                    p1=result.destination,
+                    p2=result.files_written,
+                )
             )
         finally:
             self._set_busy(False)

@@ -1,191 +1,194 @@
-# Arquitectura
+# Architecture
 
-## Estilo
+**English** | [Español](es/ARCHITECTURE.md)
 
-Monolito modular local-first con arquitectura de puertos y adaptadores. UI, casos de uso, dominio, persistencia y proveedores de IA están separados. Las dependencias apuntan hacia el dominio.
 
-## Capas
+## Style
 
-| Capa | Responsabilidad | Dependencias permitidas |
+Local-first modular monolith with ports and adapters architecture. UI, use cases, domain, persistence, and AI providers are separated. Dependencies point toward the domain.
+
+## Layers
+
+| Layer | Responsibility | Allowed dependencies |
 |---|---|---|
-| `domain/` | Entidades, invariantes, enums, errores, rutas puras, redacción, dimensiones y reglas de suficiencia | Biblioteca estándar y Pydantic |
-| `application/` | Puertos, paginación, `ArtifactStore`, recuperación de sesiones, entrevista, prompts, skills y optimización de skills importadas | `domain` |
-| `intelligence/` | Contratos neutrales de IA, registro, adaptadores y puentes `InterviewModel`/`PromptModel` | `domain`, Pydantic, httpx en el adaptador |
-| `infrastructure/` | Configuración, logging, SQLite, migraciones y repositorios | `domain`, `application`, `intelligence` cuando corresponda |
-| `interface/` | Textual, pantallas, CLI y contenedor del hook de errores | Textual, `bootstrap`, dominio |
-| `bootstrap.py` | Raíz de composición: configuración, logging, BD, store, sesiones y UI | Todas las capas |
+| `domain/` | Entities, invariants, enums, errors, pure paths, redaction, dimensions, and sufficiency rules | Standard library and Pydantic |
+| `application/` | Ports, pagination, `ArtifactStore`, session recovery, interview, prompts, skills, and imported skill optimization | `domain` |
+| `intelligence/` | Neutral AI contracts, registry, adapters, and `InterviewModel`/`PromptModel` bridges | `domain`, Pydantic, httpx in the adapter |
+| `infrastructure/` | Configuration, logging, SQLite, migrations, and repositories | `domain`, `application`, `intelligence` where applicable |
+| `interface/` | Textual, screens, CLI, and error hook container | Textual, `bootstrap`, domain |
+| `bootstrap.py` | Composition root: configuration, logging, DB, store, sessions, and UI | All layers |
 
-Reglas verificadas en `tests/test_architecture.py`:
+Rules verified in `tests/test_architecture.py`:
 
-- `domain` no importa Textual, SQLite, `aiosqlite`, httpx, `pydantic-settings` ni capas externas.
-- `application` no importa infraestructura, UI, inteligencia ni SDKs.
-- `intelligence` no importa infraestructura ni UI.
-- La UI no contiene reglas de negocio ni acceso directo a SQLite.
+- `domain` does not import Textual, SQLite, `aiosqlite`, httpx, `pydantic-settings`, or external layers.
+- `application` does not import infrastructure, UI, intelligence, or SDKs.
+- `intelligence` does not import infrastructure or UI.
+- The UI contains no business rules or direct SQLite access.
 
-`ArtifactStore` usa `pathlib`, `hashlib`, `difflib`, `tempfile`, `os.replace` y JSON; no importa infraestructura. Recibe un `TransactionManager` implementado estructuralmente por `Database`.
+`ArtifactStore` uses `pathlib`, `hashlib`, `difflib`, `tempfile`, `os.replace`, and JSON; it does not import infrastructure. It receives a `TransactionManager` structurally implemented by `Database`.
 
-## Flujo de arranque
+## Startup flow
 
-1. `pse.interface.app.main` parsea `--version`, `--data-dir` y los subcomandos `doctor`, `backup`, `restore` y `context`. `context` se despacha antes de cargar `Settings` (no lee `PSE_*`, no usa proveedores ni red y no toca la base); el resto construye `Settings` y, si la configuración es inválida, imprime un error comprensible en `stderr` y termina con código 2.
-2. Se crea `PSEApp(settings)`; el error boundary de Textual se instala en un único módulo (`interface/textual_compat.py`).
-3. En `PSEApp.on_mount` se ejecuta `bootstrap.startup(settings)`:
-   - crea directorios;
-   - configura logging;
-   - abre SQLite con `foreign_keys=ON`, WAL, `synchronous=FULL`, `busy_timeout=5000` y `quick_check(1)`;
-   - si la base existente tiene un esquema anterior, crea un backup verificado antes de migrar;
-   - aplica migraciones hasta el esquema 8;
-   - construye repositorios;
-   - crea `ArtifactStore` y ejecuta `reconcile()`;
-   - crea `SessionRecoveryService`;
-   - construye los modelos de entrevista y prompt sobre el proveedor configurado (sin hacer peticiones);
-   - crea `InterviewService`, `PromptService`, `SkillArchitectService`, `SkillOptimizerService`, `SuiteArchitectService` y `ProjectKnowledgeService`, y ejecuta la reconciliación de prompts, skills, importaciones, suites y conocimiento;
-   - devuelve `ApplicationContext`.
-4. La pantalla `MainMenuScreen` muestra las siete secciones; todas son funcionales en la Fase 9.
-5. `PSEApp.on_unmount` cierra la conexión SQLite y los modelos de proveedor.
+1. `pse.interface.app.main` parses `--version`, `--data-dir`, and the `doctor`, `backup`, `restore`, and `context` subcommands. `context` is dispatched before loading `Settings` (it does not read `PSE_*`, does not use providers or network, and does not touch the database); the rest constructs `Settings` and, if the configuration is invalid, prints a comprehensible error to `stderr` and exits with code 2.
+2. `PSEApp(settings)` is created; the Textual error boundary is installed in a single module (`interface/textual_compat.py`).
+3. `PSEApp.on_mount` runs `bootstrap.startup(settings)`:
+   - creates directories;
+   - configures logging;
+   - opens SQLite with `foreign_keys=ON`, WAL, `synchronous=FULL`, `busy_timeout=5000`, and `quick_check(1)`;
+   - if the existing database has an older schema, creates a verified backup before migrating;
+   - applies migrations up to schema 8;
+   - builds repositories;
+   - creates `ArtifactStore` and runs `reconcile()`;
+   - creates `SessionRecoveryService`;
+   - builds the interview and prompt models over the configured provider (without making requests);
+   - creates `InterviewService`, `PromptService`, `SkillArchitectService`, `SkillOptimizerService`, `SuiteArchitectService`, and `ProjectKnowledgeService`, and runs reconciliation of prompts, skills, imports, suites, and knowledge;
+   - returns `ApplicationContext`.
+4. The `MainMenuScreen` screen shows the seven sections; all are functional.
+5. `PSEApp.on_unmount` closes the SQLite connection and the provider models.
 
-Si la inicialización falla, la TUI muestra `ErrorScreen` con un mensaje seguro y la ruta del log. Nunca se muestra un traceback en pantalla. El hook privado de Textual está encapsulado y tiene un test de contrato que falla explícitamente si cambia la API; si desaparece en runtime, se registra el problema y se usa el cierre por defecto de Textual como degradación.
+If initialization fails, the TUI shows `ErrorScreen` with a safe message and the log path. A traceback is never shown on screen. The private Textual hook is encapsulated and has a contract test that fails explicitly if the API changes; if it disappears at runtime, the issue is logged and Textual's default shutdown is used as a fallback.
 
-## Configuración y logging
+## Configuration and logging
 
-`Settings` es un `BaseSettings` de Pydantic Settings. Precedencia y variables están en [`CONFIGURATION.md`](CONFIGURATION.md). Rutas derivadas (`database_path`, `artifacts_dir`, `logs_dir`) se calculan desde `data_dir`.
+`Settings` is a Pydantic Settings `BaseSettings`. Precedence and variables are in [`CONFIGURATION.md`](CONFIGURATION.md). Derived paths (`database_path`, `artifacts_dir`, `logs_dir`) are computed from `data_dir`.
 
-El logger `pse` escribe en `logs_dir/pse.log` con rotación de 1 MB y 5 copias. La consola es opt-in (`stderr`). `RedactingFormatter` enmascara secretos conocidos y patrones habituales, incluidos tracebacks.
+The `pse` logger writes to `logs_dir/pse.log` with 1 MB rotation and 5 backups. Console output is opt-in (`stderr`). `RedactingFormatter` masks known secrets and common patterns, including tracebacks.
 
-## Persistencia
+## Persistence
 
-SQLite guarda metadatos y referencias. Los artefactos son archivos normales bajo `artifacts_dir`, con snapshots internos inmutables. Detalle en [`ARTIFACT_STORE.md`](ARTIFACT_STORE.md).
+SQLite stores metadata and references. Artifacts are regular files under `artifacts_dir`, with immutable internal snapshots. Details in [`ARTIFACT_STORE.md`](ARTIFACT_STORE.md).
 
-Esquema vigente (migración 8):
+Current schema (migration 8):
 
-| Tabla | Contenido |
+| Table | Contents |
 |---|---|
-| `schema_migrations` | Control de versiones del esquema |
-| `projects` | Proyecto: id, nombre, descripción, timestamps |
-| `sessions` | Sesión: proyecto, título, `kind`, `role`, estado, timestamps |
-| `artifacts` | Proyecto, sesión opcional, tipo, título, ruta canónica, `current_version` |
-| `artifact_versions` | Número, ruta de snapshot, SHA-256, tamaño, autor, origen, motivo, fecha |
-| `session_specifications` | Sesión, `SpecificationState` en JSON, actualización |
-| `interview_sessions` | Idea inicial, último turno, cierre y artefacto de especificación |
-| `interview_turns` | Turnos user/assistant, acción, estado, cambios y trazabilidad |
-| `interview_questions` | Preguntas por dimensión, prioridad y estado |
-| `interview_contradictions` | Ítems implicados, descripción, estado y resolución |
-| `prompt_generations` | Sesión, artefacto/versión, plantilla, proveedor, secciones, trazas y hashes |
-| `prompt_reviews` | Informe combinado determinista/IA en JSON |
-| `prompt_proposals` | Cambio propuesto, justificación, hallazgos y estado |
-| `prompt_iterations` | Iteración de optimización, propuestas aplicadas y hash esperado |
-| `skill_imports` | Importación: sesión, generación, artefacto, origen, hash e informe |
-| `skill_analyses` | Ejecución de análisis, proveedor/modelo, tokens e informe |
-| `skill_suites` | Definición de suite en JSON, versión, estado y fechas |
-| `skill_suite_versions` | Versiones inmutables de la definición completa |
-| `skill_suite_reviews` | Validaciones conjuntas, veredicto y hallazgos |
-| `skill_suite_impacts` | Informes de impacto y clasificación |
-| `skill_suite_changes` | Change sets coordinados, estado y error de rollback |
-| `knowledge_profiles` | Estado del proyecto y política de contexto |
-| `knowledge_types` | Tipos de conocimiento configurables |
-| `knowledge_entries` | Entradas, estado, vigencia, hashes y artefacto versionado |
-| `knowledge_entry_versions` | Metadatos históricos de cada edición |
-| `knowledge_links`, `knowledge_relations` | Enlaces validados y relaciones tipadas |
-| `knowledge_imports` | Trabajos de importación, informe y recuperación |
-| `knowledge_context_packages` | Paquetes, presupuesto, texto enmascarado y hashes |
-| `knowledge_sends`, `knowledge_usages` | Auditoría de envíos y trazabilidad de uso |
-| `knowledge_session_contexts` | Paquete adjunto a una sesión |
-| `knowledge_proposals`, `knowledge_analyses` | Propuestas y análisis revisables |
-| `knowledge_search` | Índice normal; FTS5 opcional |
+| `schema_migrations` | Schema version control |
+| `projects` | Project: id, name, description, timestamps |
+| `sessions` | Session: project, title, `kind`, `role`, status, timestamps |
+| `artifacts` | Project, optional session, type, title, canonical path, `current_version` |
+| `artifact_versions` | Number, snapshot path, SHA-256, size, author, origin, reason, date |
+| `session_specifications` | Session, `SpecificationState` as JSON, update |
+| `interview_sessions` | Initial idea, last turn, closure, and specification artifact |
+| `interview_turns` | User/assistant turns, action, status, changes, and traceability |
+| `interview_questions` | Questions by dimension, priority, and status |
+| `interview_contradictions` | Involved items, description, status, and resolution |
+| `prompt_generations` | Session, artifact/version, template, provider, sections, traces, and hashes |
+| `prompt_reviews` | Combined deterministic/AI report as JSON |
+| `prompt_proposals` | Proposed change, justification, findings, and status |
+| `prompt_iterations` | Optimization iteration, applied proposals, and expected hash |
+| `skill_imports` | Import: session, generation, artifact, origin, hash, and report |
+| `skill_analyses` | Analysis run, provider/model, tokens, and report |
+| `skill_suites` | Suite definition as JSON, version, status, and dates |
+| `skill_suite_versions` | Immutable versions of the complete definition |
+| `skill_suite_reviews` | Joint validations, verdict, and findings |
+| `skill_suite_impacts` | Impact reports and classification |
+| `skill_suite_changes` | Coordinated change sets, status, and rollback error |
+| `knowledge_profiles` | Project state and context policy |
+| `knowledge_types` | Configurable knowledge types |
+| `knowledge_entries` | Entries, status, validity, hashes, and versioned artifact |
+| `knowledge_entry_versions` | Historical metadata for each edit |
+| `knowledge_links`, `knowledge_relations` | Validated links and typed relationships |
+| `knowledge_imports` | Import jobs, report, and recovery |
+| `knowledge_context_packages` | Packages, budget, masked text, and hashes |
+| `knowledge_sends`, `knowledge_usages` | Send audit and usage traceability |
+| `knowledge_session_contexts` | Package attached to a session |
+| `knowledge_proposals`, `knowledge_analyses` | Reviewable proposals and analyses |
+| `knowledge_search` | Normal index; optional FTS5 |
 
-Reglas:
+Rules:
 
-- UUID en texto; timestamps ISO 8601 UTC.
-- Claves foráneas activas; cascadas de proyecto a sesiones/artefactos/versiones y de sesión a entrevista, turnos, preguntas y contradicciones; de generación a informes, propuestas e iteraciones.
-- `UNIQUE(project_id, relative_path)`, `UNIQUE(artifact_id, version_number)`, PK de especificación por sesión y `UNIQUE(session_id, sequence)` en turnos.
-- Repositorios con `add`, `get`, `update`, `delete/upsert` y listados paginados.
-- Las versiones son **append-only**: no se actualizan ni se borran desde los puertos. Esto protege el historial; el almacén no expone borrado de versiones.
-- Paginación con `Page[T]` (`items`, `total`, `limit`, `offset`, `has_more`); límite máximo 200. Listados no paginados no se usan en la UI.
+- UUIDs as text; ISO 8601 UTC timestamps.
+- Foreign keys enabled; cascades from project to sessions/artifacts/versions and from session to interview, turns, questions, and contradictions; from generation to reports, proposals, and iterations.
+- `UNIQUE(project_id, relative_path)`, `UNIQUE(artifact_id, version_number)`, specification PK by session, and `UNIQUE(session_id, sequence)` on turns.
+- Repositories with `add`, `get`, `update`, `delete/upsert`, and paginated listings.
+- Versions are **append-only**: they are not updated or deleted from the ports. This protects the history; the store does not expose version deletion.
+- Pagination with `Page[T]` (`items`, `total`, `limit`, `offset`, `has_more`); maximum limit 200. Non-paginated listings are not used in the UI.
 
-### Migraciones
+### Migrations
 
-`infrastructure/database/migrations.py` contiene una tupla ordenada. Las migraciones 1, 2 y 3 **no se modifican**. La migración 4 añade las tablas de generación, informes, propuestas e iteraciones; la 5 las de Skill Architect y `sessions.kind`; la 6 `sessions.role`, importaciones, análisis y columnas de preservación en propuestas. `apply_migrations`:
+`infrastructure/database/migrations.py` contains an ordered tuple. Migrations 1, 2, and 3 **are not modified**. Migration 4 adds the generation, report, proposal, and iteration tables; migration 5 adds the Skill Architect tables and `sessions.kind`; migration 6 adds `sessions.role`, imports, analyses, and preservation columns in proposals. `apply_migrations`:
 
-1. Abre `BEGIN IMMEDIATE`.
-2. Crea/lee `schema_migrations`.
-3. Comprueba contiguidad y que el esquema no sea más nuevo que el código.
-4. Ejecuta cada migración y registra su fila en la misma transacción.
-5. Hace commit; cualquier fallo revierte todo.
+1. Opens `BEGIN IMMEDIATE`.
+2. Creates/reads `schema_migrations`.
+3. Checks contiguity and that the schema is not newer than the code.
+4. Runs each migration and records its row in the same transaction.
+5. Commits; any failure rolls everything back.
 
-Tests cubren base vacía, repetición idempotente, rollback, huecos, esquema futuro, migración desde cada esquema 1–8 con datos, `integrity_check` y `foreign_key_check`, rechazo de bases más nuevas sin modificarlas y restauración tras un fallo de migración.
+Tests cover empty database, idempotent repetition, rollback, gaps, future schema, migration from each schema 1–8 with data, `integrity_check` and `foreign_key_check`, rejection of newer databases without modifying them, and restoration after a migration failure.
 
 
-## Mantenimiento y empaquetado
+## Maintenance and packaging
 
-`infrastructure/backups.py` usa la API online de SQLite para crear copias
-consistentes. Por defecto crea un ZIP portable con la base, los archivos
-actuales y snapshots de artefactos referenciados por la instantánea y un
-manifiesto con versión de formato/app/esquema, fecha, tamaños, SHA-256 y hashes
-registrados. La consistencia se comprueba archivo a archivo contra la base; si
-una escritura concurrente los separa, se reintenta de forma acotada y se falla
-sin publicar el respaldo. Los respaldos `--db-only` y los previos a migración
-son solo de base de datos (las migraciones no modifican archivos) y usan el
-formato `.sqlite3` heredado.
+`infrastructure/backups.py` uses SQLite's online API to create
+consistent copies. By default it creates a portable ZIP with the database,
+current files, and snapshots of artifacts referenced by the snapshot, plus a
+manifest with format/app/schema version, date, sizes, SHA-256, and recorded
+hashes. Consistency is checked file by file against the database; if a
+concurrent write separates them, it retries a bounded number of times and fails
+without publishing the backup. `--db-only` backups and pre-migration backups
+are database-only (migrations do not modify files) and use the legacy
+`.sqlite3` format.
 
-La restauración valida manifiesto, rutas, límites, hashes, integridad SQLite y
-coherencia base/artefactos antes de tocar nada; rechaza esquemas futuros; crea
-un `pre-restore` completo; sustituye con journal de recuperación
-(`.restore-journal.json`) que el arranque revierte si el proceso muere a mitad;
-migra esquemas anteriores con su copia previa y reconcilia `ArtifactStore`. Los
-ZIP se validan contra zip-slip, rutas absolutas, `..`, enlaces simbólicos,
-nombres reservados de Windows, entradas inesperadas y límites de tamaño/número
-de entradas.
+Restore validates the manifest, paths, limits, hashes, SQLite integrity, and
+database/artifact coherence before touching anything; rejects future schemas;
+creates a full `pre-restore` backup; replaces with a recovery journal
+(`.restore-journal.json`) that startup rolls back if the process dies halfway;
+migrates older schemas with their prior backup; and reconciles `ArtifactStore`.
+ZIPs are validated against zip-slip, absolute paths, `..`, symbolic links,
+Windows reserved names, unexpected entries, and size/entry-count limits.
 
-`infrastructure/doctor.py` abre la base con `mode=ro`, `query_only=ON` e `immutable=1` cuando no hay WAL pendiente, de modo que no crea `-wal`/`-shm`; comprueba
-integridad, claves foráneas, artefactos frente a sus hashes, journals pendientes,
-FTS5, proveedor, credenciales presentes (sin valor), logs, último backup (fecha,
-tipo completo/parcial y rotación), journal de restauración pendiente y tamaño de
-datos. `--repair` es la única acción de escritura y exige confirmación.
+`infrastructure/doctor.py` opens the database with `mode=ro`, `query_only=ON`,
+and `immutable=1` when there is no pending WAL, so it does not create
+`-wal`/`-shm`; it checks integrity, foreign keys, artifacts against their hashes,
+pending journals, FTS5, provider, present credentials (without value), logs,
+latest backup (date, full/partial type, and rotation), pending restore journal,
+and data size. `--repair` is the only write action and requires confirmation.
 
-El paquete se construye con Hatchling. La versión se lee de
-`src/pse/__init__.py`; las plantillas, `app.tcss` y `py.typed` viajan dentro del
-wheel y se cargan con `importlib.resources`. La licencia MIT se declara con
-PEP 639 (`license`/`license-files`) y viaja en `.dist-info/licenses/LICENSE` y
-en el sdist. `tests/test_packaging.py` construye wheel y
-sdist y verifica recursos, versión, entry point y ausencia de basura. La
-instalación limpia se prueba fuera del repositorio en Python 3.11–3.14 desde
-ambos artefactos con `scripts/smoke_installation.py`.
+The package is built with Hatchling. The version is read from
+`src/pse/__init__.py`; templates, `app.tcss`, and `py.typed` ship inside the
+wheel and are loaded with `importlib.resources`. The MIT license is declared
+with PEP 639 (`license`/`license-files`) and ships in `.dist-info/licenses/LICENSE`
+and in the sdist. `tests/test_packaging.py` builds the wheel and sdist and
+verifies resources, version, entry point, and absence of junk. Clean
+installation is tested outside the repository on Python 3.11–3.14 from both
+artifacts with `scripts/smoke_installation.py`.
 
-## Contexto de proyecto (`pse context`)
+## Project context (`pse context`)
 
-`application/context.py` implementa un escáner de solo lectura que recorre el
-proyecto sin seguir symlinks ni junctions, valida rutas y nombres (reutilizando
-`RESERVED_SEGMENTS` y `FORBIDDEN_CHARACTERS` de `domain.paths`), aplica límites
-de `ImportLimits`, excluye archivos sensibles, enmascara secretos con
-`redact_knowledge` y renderiza Markdown determinista con árbol, omitidos y
-contenidos priorizados. `interface/cli_context.py` traduce opciones, escribe
-UTF-8 por `stdout` o `--output` y mapea errores a los códigos 0/2/3/4/5/6/7. No
-importa inteligencia, infraestructura ni red; `resolve_inside_root` en
-`application/paths.py` se comparte con `ArtifactPathResolver`. Detalle de
-producto y opciones en [`CLI.md`](CLI.md) y ADR-049 en [`DECISIONS.md`](DECISIONS.md).
+`application/context.py` implements a read-only scanner that walks the project
+without following symlinks or junctions, validates paths and names (reusing
+`RESERVED_SEGMENTS` and `FORBIDDEN_CHARACTERS` from `domain.paths`), applies
+`ImportLimits` limits, excludes sensitive files, masks secrets with
+`redact_knowledge`, and renders deterministic Markdown with a tree, omissions,
+and prioritized contents. `interface/cli_context.py` translates options, writes
+UTF-8 to `stdout` or `--output`, and maps errors to codes 0/2/3/4/5/6/7. It does
+not import intelligence, infrastructure, or network; `resolve_inside_root` in
+`application/paths.py` is shared with `ArtifactPathResolver`. Product details
+and options are in [`CLI.md`](CLI.md) and ADR-049 in [`DECISIONS.md`](DECISIONS.md).
 
-## Modelo de dominio
+## Domain model
 
-Modelos Pydantic inmutables, `extra="forbid"`, timestamps UTC y UUID4. Están en [`DOMAIN_MODEL.md`](DOMAIN_MODEL.md). En Fase 2 se añaden `ArtifactVersion.size_bytes/author/origin` y `SessionSpecification`; en Fase 3 las entidades de entrevista; en Fase 4 las entidades de generación, informe, propuesta e iteración (`domain/prompt.py`); en Fase 5 `SessionKind` y las entidades de skill (`domain/skill.py`); en Fase 6 `SessionRole`, importaciones, análisis y comparación (`domain/skill_optimizer.py`); en Fase 7 las entidades de suite e impacto (`domain/suite.py`); en Fase 8 las entidades de conocimiento, contexto y auditoría (`domain/knowledge.py`).
+Immutable Pydantic models, `extra="forbid"`, UTC timestamps, and UUID4. They are in [`DOMAIN_MODEL.md`](DOMAIN_MODEL.md). The model includes `ArtifactVersion.size_bytes/author/origin` and `SessionSpecification`, interview entities, generation, report, proposal, and iteration entities (`domain/prompt.py`), `SessionKind` and skill entities (`domain/skill.py`), `SessionRole`, imports, analyses, and comparison (`domain/skill_optimizer.py`), suite and impact entities (`domain/suite.py`), and knowledge, context, and audit entities (`domain/knowledge.py`).
 
-El motor de entrevista se documenta en [`INTERVIEW_ENGINE.md`](INTERVIEW_ENGINE.md), el flujo de prompt en [`PROMPT_GENERATION.md`](PROMPT_GENERATION.md), el flujo de skill en [`SKILL_ARCHITECT.md`](SKILL_ARCHITECT.md), la optimización de skills importadas en [`SKILL_OPTIMIZER.md`](SKILL_OPTIMIZER.md) la composición de suites en [`SKILL_SUITE.md`](SKILL_SUITE.md) y el conocimiento persistente en [`PROJECT_KNOWLEDGE.md`](PROJECT_KNOWLEDGE.md).
+The interview engine is documented in [`INTERVIEW_ENGINE.md`](INTERVIEW_ENGINE.md), the prompt flow in [`PROMPT_GENERATION.md`](PROMPT_GENERATION.md), the skill flow in [`SKILL_ARCHITECT.md`](SKILL_ARCHITECT.md), imported skill optimization in [`SKILL_OPTIMIZER.md`](SKILL_OPTIMIZER.md), suite composition in [`SKILL_SUITE.md`](SKILL_SUITE.md), and persistent knowledge in [`PROJECT_KNOWLEDGE.md`](PROJECT_KNOWLEDGE.md).
 
-## Abstracción de proveedores
+## Provider abstraction
 
-`intelligence/types.py` define `ChatMessage`, `ChatRequest`, `ChatResponse`, `TokenUsage`; `AIProvider` es un `Protocol`. El registro incluye `fake` (determinista, offline) y `reflection` (HTTP, sin streaming). `ProviderInterviewModel` y `ProviderPromptModel` adaptan un `AIProvider` a los puertos de aplicación y normalizan contenido, proveedor, modelo, `request_id` y tokens.
+`intelligence/types.py` defines `ChatMessage`, `ChatRequest`, `ChatResponse`, `TokenUsage`; `AIProvider` is a `Protocol`. The registry includes `fake` (deterministic, offline) and `reflection` (HTTP, non-streaming). `ProviderInterviewModel` and `ProviderPromptModel` adapt an `AIProvider` to the application ports and normalize content, provider, model, `request_id`, and tokens.
 
-Los modelos se construyen al arrancar, pero **no se realiza ninguna petición** hasta que el usuario inicia una entrevista o el flujo de prompt. Si falta la clave de Reflection, el arranque sigue funcionando y la UI indica que el proveedor no está disponible. Errores y timeouts se normalizan; `CancelledError` se propaga. Detalle en [`REFLECTION_BEAM.md`](REFLECTION_BEAM.md).
+Models are constructed at startup, but **no request is made** until the user starts an interview or the prompt flow. If the Reflection key is missing, startup still works and the UI indicates that the provider is unavailable. Errors and timeouts are normalized; `CancelledError` is propagated. Details in [`REFLECTION_BEAM.md`](REFLECTION_BEAM.md).
 
-## Interfaz
+## Interface
 
-`PSEApp` es una `App[None]` de Textual. El menú usa `ListView`; Prompt Engineering encadena lista de entrevistas, creación, conversación, panel de especificación y workspace de prompt (generación, revisión, propuestas, diff, exportación e historial). History & Versions encadena listas paginadas de artefactos y versiones, visor de contenido y diff. No quedan secciones pendientes; `PendingScreen` solo se conserva como salvaguarda interna. `ErrorScreen` admite volver cuando el error se produce dentro de un flujo con estado.
+`PSEApp` is a Textual `App[None]`. The menu uses `ListView`; Prompt Engineering chains interview list, creation, conversation, specification panel, and prompt workspace (generation, review, proposals, diff, export, and history). History & Versions chains paginated lists of artifacts and versions, content viewer, and diff. No sections remain pending; `PendingScreen` is kept only as an internal safeguard. `ErrorScreen` supports going back when the error occurs inside a stateful flow.
 
-No hay frontend web ni servidor HTTP.
+There is no web frontend or HTTP server.
 
-## Seguridad y privacidad
+## Security and privacy
 
-- El contenido importado se trata como datos y nunca se ejecuta.
-- No se envía el proyecto completo a proveedores. La entrevista limita el contexto a idea, especificación, preguntas/contradicciones abiertas e historial acotado; la generación envía especificación y plantilla; la revisión envía especificación y prompt; el optimizador envía solo la skill importada, recortada y con secretos enmascarados.
-- Credenciales solo en entorno/`.env`; nunca en SQLite, logs o pantallas.
-- Los secretos se enmascaran en logs, UI y contexto enviado al proveedor; la copia importada local conserva el original para no perder identidad.
-- Las rutas de artefactos se resuelven dentro de la raíz y se rechazan symlinks que escapan.
-- Los archivos alterados externamente no se sobrescriben: se reportan como error de integridad.
+- Imported content is treated as data and never executed.
+- The entire project is not sent to providers. The interview limits context to the idea, specification, open questions/contradictions, and bounded history; generation sends specification and template; review sends specification and prompt; the optimizer sends only the imported skill, trimmed and with secrets masked.
+- Credentials only in environment/`.env`; never in SQLite, logs, or screens.
+- Secrets are masked in logs, UI, and context sent to the provider; the local imported copy keeps the original so identity is not lost.
+- Artifact paths are resolved inside the root and symlinks that escape are rejected.
+- Externally modified files are not overwritten: they are reported as an integrity error.

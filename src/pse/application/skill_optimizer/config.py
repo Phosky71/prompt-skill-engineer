@@ -10,7 +10,7 @@ from pse.application.skill_optimizer.quality import AnalysisLimits
 
 @dataclass(frozen=True, slots=True)
 class SkillOptimizerConfig:
-    language: str = "es"
+    language: str = "en"
     import_limits: ImportLimits = ImportLimits()
     analysis_limits: AnalysisLimits = AnalysisLimits()
     max_description_chars: int = 1_024

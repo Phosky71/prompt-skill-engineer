@@ -21,6 +21,7 @@ from pse.application.suite.config import SuiteConfig
 from pse.application.suite.ports import SuiteRepositories, SuiteSkillSnapshot
 from pse.application.suite.prompt_loader import SuiteTemplates
 from pse.domain.errors import PSEError, SuiteError
+from pse.domain.i18n import t
 from pse.domain.skill import SkillFile
 from pse.domain.suite import (
     SuiteChangeItem,
@@ -108,7 +109,9 @@ class SuiteServiceBase:
         if suite is None:
             raise SuiteError(
                 "The suite does not exist",
-                user_message="La suite solicitada no existe.",
+                user_message=t(
+                    "extra.application.suite.service_base.SuiteServiceBase.get_suite.001"
+                ),
             )
         return suite
 

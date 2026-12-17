@@ -36,6 +36,7 @@ from pse.domain.errors import (
     PromptStateError,
     PSEError,
 )
+from pse.domain.i18n import t
 from pse.domain.interview import InterviewSession
 from pse.domain.models import (
     Artifact,
@@ -94,9 +95,13 @@ class SkillServiceBase:
         session = await self._sessions.get(session_id)
         interview = await self._interviews.sessions.get(session_id)
         if session is None or interview is None:
-            raise PromptStateError("La sesión de skill no existe")
+            raise PromptStateError(
+                t("application.skill_architect.service_base.SkillServiceBase.workspace.001")
+            )
         if session.kind is not SessionKind.SKILL:
-            raise PromptStateError("La sesión no es una sesión de skill")
+            raise PromptStateError(
+                t("application.skill_architect.service_base.SkillServiceBase.workspace.002")
+            )
         specification = await self._specifications.get(session_id)
         state = specification.state if specification is not None else SpecificationState()
         generation = await self._repos.generations.latest_for_session(session_id)
@@ -154,11 +159,17 @@ class SkillServiceBase:
         session = await self._sessions.get(session_id)
         interview = await self._interviews.sessions.get(session_id)
         if session is None or interview is None:
-            raise PromptStateError("La sesión de skill no existe")
+            raise PromptStateError(
+                t("application.skill_architect.service_base.SkillServiceBase._load_closed.001")
+            )
         if session.kind is not SessionKind.SKILL:
-            raise PromptStateError("La sesión no es una sesión de skill")
+            raise PromptStateError(
+                t("application.skill_architect.service_base.SkillServiceBase._load_closed.002")
+            )
         if session.status is not SessionStatus.COMPLETED:
-            raise PromptStateError("La entrevista de skill debe estar cerrada")
+            raise PromptStateError(
+                t("application.skill_architect.service_base.SkillServiceBase._load_closed.003")
+            )
         specification = await self._specifications.get(session_id)
         state = specification.state if specification is not None else SpecificationState()
         return session, interview, state
@@ -172,14 +183,14 @@ class SkillServiceBase:
             current = await self._artifact_store.get_current(artifact_id)
         except ArtifactIntegrityError as error:
             raise PromptArtifactEditedError(
-                "El manifiesto de la skill fue editado fuera de la aplicación"
+                t("application.skill_architect.service_base.SkillServiceBase._current.001")
             ) from error
         if (
             generation.content_hash is not None
             and current.version.content_hash != generation.content_hash
         ):
             raise PromptArtifactEditedError(
-                "El manifiesto de la skill fue editado fuera de la aplicación"
+                t("application.skill_architect.service_base.SkillServiceBase._current.002")
             )
         return current
 

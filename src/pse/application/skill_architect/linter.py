@@ -10,6 +10,7 @@ from pse.application.skill_architect.config import (
     SKILL_SECTION_KEYS,
     SKILL_SECTIONS,
 )
+from pse.domain.i18n import t
 from pse.domain.models import SpecificationState, SpecificationStatus
 from pse.domain.prompt import (
     FindingCategory,
@@ -103,7 +104,7 @@ def lint_skill(
                 severity=FindingSeverity.ERROR,
                 target="SKILL.md",
                 excerpt=generation.skill_id,
-                justification="El identificador de skill no cumple kebab-case de 1–64 caracteres.",
+                justification=t("application.skill_architect.linter.lint_skill.001"),
             )
         )
     if not generation.description.strip():
@@ -114,7 +115,7 @@ def lint_skill(
                 severity=FindingSeverity.ERROR,
                 target="SKILL.md",
                 excerpt="",
-                justification="Falta la descripción de activación.",
+                justification=t("application.skill_architect.linter.lint_skill.002"),
             )
         )
     elif len(generation.description) > max_description_chars:
@@ -125,7 +126,9 @@ def lint_skill(
                 severity=FindingSeverity.ERROR,
                 target="SKILL.md",
                 excerpt=generation.description[:200],
-                justification=(f"La descripción supera {max_description_chars} caracteres."),
+                justification=(
+                    t("application.skill_architect.linter.lint_skill.003", p1=max_description_chars)
+                ),
             )
         )
     elif len(generation.description) < 20:
@@ -136,7 +139,7 @@ def lint_skill(
                 severity=FindingSeverity.WARNING,
                 target="SKILL.md",
                 excerpt=generation.description,
-                justification="La descripción es demasiado corta para activar la skill.",
+                justification=t("application.skill_architect.linter.lint_skill.004"),
             )
         )
 
@@ -149,7 +152,7 @@ def lint_skill(
                     severity=FindingSeverity.ERROR,
                     target=key,
                     excerpt="",
-                    justification=f"Falta la sección obligatoria `{key}` o está vacía.",
+                    justification=t("application.skill_architect.linter.lint_skill.005", p1=key),
                 )
             )
     for key, content in sections.items():
@@ -161,7 +164,7 @@ def lint_skill(
                     severity=FindingSeverity.WARNING,
                     target=key,
                     excerpt="",
-                    justification="La sección no está declarada en la plantilla.",
+                    justification=t("application.skill_architect.linter.lint_skill.006"),
                 )
             )
         if len(content) > max_section_chars:
@@ -172,7 +175,9 @@ def lint_skill(
                     severity=FindingSeverity.WARNING,
                     target=key,
                     excerpt=content[:200],
-                    justification=f"La sección supera {max_section_chars} caracteres.",
+                    justification=t(
+                        "application.skill_architect.linter.lint_skill.007", p1=max_section_chars
+                    ),
                 )
             )
     if len(skill_md) > max_chars:
@@ -183,7 +188,7 @@ def lint_skill(
                 severity=FindingSeverity.ERROR,
                 target="SKILL.md",
                 excerpt="",
-                justification=f"SKILL.md supera {max_chars} caracteres.",
+                justification=t("skill.linter.max_chars", p1=max_chars),
             )
         )
 
@@ -196,7 +201,7 @@ def lint_skill(
                     severity=FindingSeverity.ERROR,
                     target=file.path,
                     excerpt="",
-                    justification="Ruta de recurso insegura.",
+                    justification=t("extra3.application.skill_architect.linter.lint_skill.001"),
                 )
             )
         if file.path == "SKILL.md":
@@ -211,29 +216,29 @@ def lint_skill(
                     severity=FindingSeverity.WARNING,
                     target=file.path,
                     excerpt=secret.group(0),
-                    justification="Posible secreto con formato conocido.",
+                    justification=t("extra3.application.skill_architect.linter.lint_skill.002"),
                 )
             )
         for pattern, category, message in (
             (
                 _DESTRUCTIVE,
                 FindingCategory.SECURITY,
-                "Comando destructivo en un recurso; el contenido nunca se ejecuta.",
+                t("extra.application.skill_architect.linter.lint_skill.001"),
             ),
             (
                 _REMOTE_EXEC,
                 FindingCategory.SECURITY,
-                "Descarga y ejecución remota detectada; el contenido nunca se ejecuta.",
+                t("application.skill_architect.linter.lint_skill.008"),
             ),
             (
                 _CODE_EXEC,
                 FindingCategory.SECURITY,
-                "Ejecución dinámica potencial en un script; el contenido nunca se ejecuta.",
+                t("application.skill_architect.linter.lint_skill.009"),
             ),
             (
                 _EXFILTRATION,
                 FindingCategory.SECURITY,
-                "Posible exfiltración o acceso a secretos en un recurso.",
+                t("application.skill_architect.linter.lint_skill.010"),
             ),
         ):
             for match in pattern.finditer(text):
@@ -258,7 +263,7 @@ def lint_skill(
                     severity=FindingSeverity.ERROR,
                     target=path,
                     excerpt=path,
-                    justification="SKILL.md referencia un recurso inexistente.",
+                    justification=t("skill.linter.missing_resource"),
                 )
             )
 
@@ -277,7 +282,7 @@ def lint_skill(
                     severity=FindingSeverity.WARNING,
                     target=keys[1],
                     excerpt=paragraph[:200],
-                    justification="Párrafo duplicado en varias secciones.",
+                    justification=t("application.skill_architect.linter.lint_skill.011"),
                 )
             )
 
@@ -289,7 +294,7 @@ def lint_skill(
                 severity=FindingSeverity.ERROR,
                 target="SKILL.md",
                 excerpt=match.group(0),
-                justification="Marcador o variable sin resolver.",
+                justification=t("extra3.application.skill_architect.linter.lint_skill.003"),
             )
         )
     for match in _SENTINEL.finditer(skill_md):
@@ -300,7 +305,7 @@ def lint_skill(
                 severity=FindingSeverity.WARNING,
                 target="SKILL.md",
                 excerpt=match.group(0),
-                justification="Marcador de trabajo sin resolver.",
+                justification=t("application.skill_architect.linter.lint_skill.012"),
             )
         )
 
@@ -318,7 +323,7 @@ def lint_skill(
                         severity=FindingSeverity.ERROR,
                         target=section.key,
                         excerpt="",
-                        justification="La sección referencia un elemento inexistente.",
+                        justification=t("application.skill_architect.linter.lint_skill.013"),
                     )
                 )
             elif item.status is SpecificationStatus.PENDING:
@@ -329,7 +334,7 @@ def lint_skill(
                         severity=FindingSeverity.ERROR,
                         target=section.key,
                         excerpt=item.statement[:200],
-                        justification="La skill usa un elemento pendiente como hecho.",
+                        justification=t("application.skill_architect.linter.lint_skill.014"),
                     )
                 )
             elif item.status is SpecificationStatus.INFERRED:
@@ -340,10 +345,7 @@ def lint_skill(
                         severity=FindingSeverity.WARNING,
                         target=section.key,
                         excerpt=item.statement[:200],
-                        justification=(
-                            "La skill se apoya en información inferida; requiere "
-                            "confirmación o revisión."
-                        ),
+                        justification=(t("application.skill_architect.linter.lint_skill.015")),
                     )
                 )
     for item in state.items:
@@ -359,7 +361,7 @@ def lint_skill(
                     ),
                     target=section_key_for_dimension(item.dimension),
                     excerpt=item.statement[:200],
-                    justification="Elemento confirmado sin reflejo trazable en la skill.",
+                    justification=t("application.skill_architect.linter.lint_skill.016"),
                 )
             )
     return tuple(findings)

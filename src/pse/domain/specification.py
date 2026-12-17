@@ -4,123 +4,140 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 
+from pse.domain.i18n import t
 from pse.domain.models import SpecificationState, SpecificationStatus
 
 DIMENSION_KEY = "general"
 
 
 class DimensionDefinition(BaseModel):
-    """Data describing one interview topic; the engine contains no hardcoded topic list."""
+    """Data describing one interview topic with localized labels."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     key: str = Field(min_length=1, max_length=80, pattern=r"^[a-z][a-z0-9_]*$")
-    label: str = Field(min_length=1, max_length=120)
-    description: str = Field(min_length=1, max_length=2_000)
-    question_hint: str = Field(min_length=1, max_length=500)
+    label_key: str = Field(exclude=True)
+    description_key: str = Field(exclude=True)
+    question_hint_key: str = Field(exclude=True)
+    namespace: str = Field(default="prompt", exclude=True)
     required: bool = True
     critical: bool = True
     order: int = Field(default=0, ge=0)
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def label(self) -> str:
+        return t(self.label_key)
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def description(self) -> str:
+        return t(self.description_key)
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def question_hint(self) -> str:
+        return t(self.question_hint_key)
 
 
 DEFAULT_DIMENSIONS: tuple[DimensionDefinition, ...] = (
     DimensionDefinition(
         key="objective",
-        label="Objetivo",
-        description="Qué debe conseguir el prompt y para qué se usará.",
-        question_hint="¿Cuál es el objetivo principal y qué resultado debe producir el prompt?",
+        label_key="domain.dimension.prompt.objective.label",
+        description_key="domain.dimension.prompt.objective.description",
+        question_hint_key="domain.dimension.prompt.objective.question_hint",
         required=True,
         critical=True,
         order=10,
     ),
     DimensionDefinition(
         key="audience",
-        label="Audiencia y contexto",
-        description="Quién usará el prompt y en qué contexto.",
-        question_hint="¿Quién utilizará el prompt y en qué situación?",
+        label_key="domain.dimension.prompt.audience.label",
+        description_key="domain.dimension.prompt.audience.description",
+        question_hint_key="domain.dimension.prompt.audience.question_hint",
         required=True,
         critical=True,
         order=20,
     ),
     DimensionDefinition(
         key="inputs",
-        label="Entradas",
-        description="Datos, documentos o variables que recibirá el prompt.",
-        question_hint="¿Qué información de entrada recibirá el prompt?",
+        label_key="domain.dimension.prompt.inputs.label",
+        description_key="domain.dimension.prompt.inputs.description",
+        question_hint_key="domain.dimension.prompt.inputs.question_hint",
         required=True,
         critical=True,
         order=30,
     ),
     DimensionDefinition(
         key="outputs",
-        label="Salidas y formato",
-        description="Formato, estructura y longitud esperados de la respuesta.",
-        question_hint="¿Qué formato y estructura debe tener la salida?",
+        label_key="domain.dimension.prompt.outputs.label",
+        description_key="domain.dimension.prompt.outputs.description",
+        question_hint_key="domain.dimension.prompt.outputs.question_hint",
         required=True,
         critical=True,
         order=40,
     ),
     DimensionDefinition(
         key="constraints",
-        label="Restricciones",
-        description="Límites, prohibiciones y condiciones obligatorias.",
-        question_hint="¿Qué restricciones o límites debe respetar el prompt?",
+        label_key="domain.dimension.prompt.constraints.label",
+        description_key="domain.dimension.prompt.constraints.description",
+        question_hint_key="domain.dimension.prompt.constraints.question_hint",
         required=True,
         critical=True,
         order=50,
     ),
     DimensionDefinition(
         key="quality",
-        label="Criterios de calidad",
-        description="Cómo se comprobará que la salida es correcta y útil.",
-        question_hint="¿Cómo sabrás que la respuesta es correcta y útil?",
+        label_key="domain.dimension.prompt.quality.label",
+        description_key="domain.dimension.prompt.quality.description",
+        question_hint_key="domain.dimension.prompt.quality.question_hint",
         required=True,
         critical=True,
         order=60,
     ),
     DimensionDefinition(
         key="tone",
-        label="Tono y estilo",
-        description="Registro, voz y convenciones de comunicación.",
-        question_hint="¿Qué tono y estilo debe usar la respuesta?",
+        label_key="domain.dimension.prompt.tone.label",
+        description_key="domain.dimension.prompt.tone.description",
+        question_hint_key="domain.dimension.prompt.tone.question_hint",
         required=False,
         critical=False,
         order=70,
     ),
     DimensionDefinition(
         key="examples",
-        label="Ejemplos",
-        description="Ejemplos positivos, negativos o deseables.",
-        question_hint="¿Hay ejemplos que deba imitar o evitar?",
+        label_key="domain.dimension.prompt.examples.label",
+        description_key="domain.dimension.prompt.examples.description",
+        question_hint_key="domain.dimension.prompt.examples.question_hint",
         required=False,
         critical=False,
         order=80,
     ),
     DimensionDefinition(
         key="tools",
-        label="Herramientas y entorno",
-        description="Herramientas disponibles, modelo destino o entorno de ejecución.",
-        question_hint="¿Qué herramientas o entorno tendrá disponibles el prompt?",
+        label_key="domain.dimension.prompt.tools.label",
+        description_key="domain.dimension.prompt.tools.description",
+        question_hint_key="domain.dimension.prompt.tools.question_hint",
         required=False,
         critical=False,
         order=90,
     ),
     DimensionDefinition(
         key="risks",
-        label="Riesgos",
-        description="Riesgos, fallos esperables y mitigaciones.",
-        question_hint="¿Qué riesgos o fallos debería anticipar el prompt?",
+        label_key="domain.dimension.prompt.risks.label",
+        description_key="domain.dimension.prompt.risks.description",
+        question_hint_key="domain.dimension.prompt.risks.question_hint",
         required=False,
         critical=False,
         order=100,
     ),
     DimensionDefinition(
-        key=DIMENSION_KEY,
-        label="General",
-        description="Información que no encaja todavía en una dimensión específica.",
-        question_hint="¿Hay algún contexto adicional relevante?",
+        key="general",
+        label_key="domain.dimension.prompt.general.label",
+        description_key="domain.dimension.prompt.general.description",
+        question_hint_key="domain.dimension.prompt.general.question_hint",
         required=False,
         critical=False,
         order=110,

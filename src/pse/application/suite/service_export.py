@@ -11,6 +11,7 @@ from uuid import UUID, uuid4
 
 from pse.application.suite.service_base import SuiteServiceBase
 from pse.domain.errors import SuiteError
+from pse.domain.i18n import t
 from pse.domain.suite import SuiteExportResult
 
 
@@ -36,7 +37,9 @@ class SuiteExportOperations(SuiteServiceBase):
         if target.exists() and not overwrite:
             raise SuiteError(
                 "Suite destination already exists",
-                user_message="El destino ya existe. Confirma la sobrescritura.",
+                user_message=t(
+                    "application.suite.service_export.SuiteExportOperations.export_suite.001"
+                ),
             )
         if not target.parent.is_dir():
             raise SuiteError("Suite destination parent does not exist")

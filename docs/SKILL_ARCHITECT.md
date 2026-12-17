@@ -1,166 +1,168 @@
-# Skill Architect (Fase 5)
+# Skill Architect
 
-Skill Architect crea skills portables desde una entrevista propia, las valida,
-las revisa, propone mejoras y las exporta como archivos editables. No comparte
-el modelo de datos del prompt final: reutiliza la maquinaria de aplicación
-(entrevista, proveedor, artefactos, propuestas y UI) y mantiene un modelo
-interno de skill independiente del formato de destino.
+**English** | [Español](es/SKILL_ARCHITECT.md)
 
-## Flujo
+
+Skill Architect creates portable skills from its own interview, validates them,
+reviews them, proposes improvements, and exports them as editable files. It
+does not share the final prompt data model: it reuses the application machinery
+(interview, provider, artifacts, proposals, and UI) and maintains an internal
+skill model independent of the destination format.
+
+## Flow
 
 ```text
-Entrevista de skill
-  -> especificación suficiente y consecuencias confirmadas
-  -> generación estructurada validada
-  -> linter determinista + revisión IA
-  -> propuestas con diff
-  -> aplicación atómica de una nueva versión
-  -> exportación a SKILL.md + recursos
+Skill interview
+  -> sufficient specification and confirmed consequences
+  -> validated structured generation
+  -> deterministic linter + AI review
+  -> proposals with diff
+  -> atomic application of a new version
+  -> export to SKILL.md + resources
 ```
 
-La sesión se marca con `SessionKind.SKILL`. Las sesiones antiguas siguen
-siendo `SessionKind.PROMPT`, por lo que Prompt Engineering no cambia de
-comportamiento. Los listados, repositorios y pantallas filtran por tipo.
+The session is marked with `SessionKind.SKILL`. Legacy sessions remain
+`SessionKind.PROMPT`, so Prompt Engineering does not change behavior. Listings,
+repositories, and screens filter by type.
 
-## Entrevista
+## Interview
 
-Las dimensiones de skill viven en `application/skill_architect/config.py`:
+Skill dimensions live in `application/skill_architect/config.py`:
 
-| Dimensión | Sección generada | Obligatoria |
+| Dimension | Generated section | Required |
 | --- | --- | --- |
-| `purpose` | Purpose | Sí |
-| `responsibilities` | Responsibilities | Sí |
-| `scope` | Scope | Sí |
-| `triggers` | When to use | Sí |
-| `inputs` | Inputs | Sí |
-| `outputs` | Outputs | Sí |
-| `tools` | Tools | Sí |
-| `constraints` | Constraints | Sí |
-| `dependencies` | Dependencies | Sí |
+| `purpose` | Purpose | Yes |
+| `responsibilities` | Responsibilities | Yes |
+| `scope` | Scope | Yes |
+| `triggers` | When to use | Yes |
+| `inputs` | Inputs | Yes |
+| `outputs` | Outputs | Yes |
+| `tools` | Tools | Yes |
+| `constraints` | Constraints | Yes |
+| `dependencies` | Dependencies | Yes |
 | `examples` | Examples | No |
-| `quality` | Quality criteria | Sí |
-| `risks` | Risks | Sí |
+| `quality` | Quality criteria | Yes |
+| `risks` | Risks | Yes |
 
-`instructions` se exige siempre como sección de síntesis, pero no tiene una
-dimensión propia: se construye a partir de responsabilidades, ámbito y
-activación.
+`instructions` is always required as a synthesis section, but has no
+dimension of its own: it is built from responsibilities, scope, and
+activation.
 
-La suficiencia es determinista y la decide la aplicación, no el modelo. El
-cierre exige cobertura de dimensiones obligatorias, sin contradicciones
-abiertas y sin pendientes críticos. La entrevista persiste cada turno y puede
-cerrarse con pendientes de forma explícita; en ese caso la generación requiere
-la opción `allow_pending`.
+Sufficiency is deterministic and decided by the application, not the model.
+Closure requires coverage of mandatory dimensions, no open contradictions, and
+no critical pending items. The interview persists every turn and can be closed
+with pending items explicitly; in that case generation requires the
+`allow_pending` option.
 
-## Generación
+## Generation
 
-El modelo devuelve JSON estricto (`SkillGenerationOutput`):
+The model returns strict JSON (`SkillGenerationOutput`):
 
 - `skill_id`, `name`, `description`.
-- `sections[]` con `key`, `title`, `content` e `item_ids`.
-- `resources[]` con `path`, `content` y `kind`.
+- `sections[]` with `key`, `title`, `content`, and `item_ids`.
+- `resources[]` with `path`, `content`, and `kind`.
 
-Validaciones principales:
+Main validations:
 
-- El `skill_id` debe ser kebab-case.
-- No se permiten secciones inventadas ni repetidas.
-- Cada sección debe referenciar elementos existentes y confirmados.
-- Todo elemento confirmado de una dimensión utilizada debe quedar cubierto.
-- Los recursos solo pueden vivir en `references/`, `templates/` o `scripts/`.
-- Las rutas se validan con `ArtifactPath`; no hay traversal.
-- Los scripts se fuerzan a `kind=script`.
+- `skill_id` must be kebab-case.
+- Invented or repeated sections are not allowed.
+- Each section must reference existing, confirmed items.
+- Every confirmed item of a used dimension must be covered.
+- Resources may only live in `references/`, `templates/`, or `scripts/`.
+- Paths are validated with `ArtifactPath`; there is no traversal.
+- Scripts are forced to `kind=script`.
 
-Si el JSON o la validación fallan, se reintenta hasta
-`skill_max_repair_attempts` veces con un mensaje de reparación acotado. La
-generación guarda la instantánea de la especificación (`spec_snapshot_hash`) y
-el manifiesto versionado con hashes por archivo.
+If the JSON or validation fails, it is retried up to `skill_max_repair_attempts`
+times with a bounded repair message. Generation saves the specification
+snapshot (`spec_snapshot_hash`) and the versioned manifest with per-file hashes.
 
 ## Linter
 
-`application/skill_architect/linter.py` es determinista y no ejecuta nada.
-Detecta:
+`application/skill_architect/linter.py` is deterministic and executes nothing.
+It detects:
 
-- Estructura: frontmatter, secciones obligatorias, secciones desconocidas,
-  longitudes, `description` vacía o excesiva.
-- Cobertura y trazabilidad: elementos pendientes o inferidos usados como
-  hechos, elementos confirmados sin cobertura.
-- Riesgos en recursos: secretos, comandos destructivos, ejecución remota,
-  `eval`/`exec`, exfiltración y referencias a recursos inexistentes.
-- Duplicación de párrafos entre secciones, placeholders y centinelas
+- Structure: frontmatter, required sections, unknown sections, lengths,
+  empty or excessive `description`.
+- Coverage and traceability: pending or inferred items used as facts,
+  confirmed items without coverage.
+- Resource risks: secrets, destructive commands, remote execution,
+  `eval`/`exec`, exfiltration, and references to nonexistent resources.
+- Duplicate paragraphs across sections, placeholders, and sentinels
   (`TODO`, `TBD`, `FIXME`, `PENDIENTE`).
 
-Los scripts son inertes: se escriben como texto y nunca se ejecutan.
+Scripts are inert: they are written as text and never executed.
 
-## Revisión, propuestas e iteraciones
+## Review, proposals, and iterations
 
-La revisión combina hallazgos deterministas y hallazgos de IA. Los hallazgos
-de IA se descartan si apuntan a una sección o recurso inexistente; si proponen
-un texto idéntico al original, se convierten en informativos sin propuesta.
+Review combines deterministic findings and AI findings. AI findings are
+discarded if they point to a nonexistent section or resource; if they propose
+text identical to the original, they become informational without a proposal.
 
-Las propuestas se guardan con `PromptProposal` y se muestran con diff. Antes
-de aplicar:
+Proposals are saved with `PromptProposal` and shown with a diff. Before
+applying:
 
-- Se comprueba que el texto original siga existiendo exactamente una vez.
-- Se detectan propuestas obsoletas o ambiguas.
-- Se respeta `skill_max_optimization_iterations`.
-- El manifiesto se guarda como una versión nueva y atómica.
-- Si el artefacto fue editado fuera de la aplicación, se bloquea con
+- The original text is checked to still exist exactly once.
+- Obsolete or ambiguous proposals are detected.
+- `skill_max_optimization_iterations` is respected.
+- The manifest is saved as a new, atomic version.
+- If the artifact was edited outside the application, it is blocked with
   `PromptArtifactEditedError`.
 
-La recuperación (`reconcile`) resuelve generaciones e iteraciones pendientes
-tras un cierre inesperado: confirma las que coinciden con el manifiesto actual
-y marca como fallidas las que no.
+Recovery (`reconcile`) resolves pending generations and iterations after an
+unexpected shutdown: it confirms those matching the current manifest and marks
+those that do not as failed.
 
-## Exportación
+## Export
 
-El servicio escribe `<destino>/SKILL.md` y los recursos con sus rutas
-relativas. Antes de mover el directorio temporal:
+The service writes `<destination>/SKILL.md` and the resources at their relative
+paths. Before moving the temporary directory:
 
-- Rechaza destinos que sean archivos o symlinks.
-- Exige que exista el directorio padre.
-- No sobrescribe un destino existente salvo `overwrite=True`.
-- Verifica la ruta resuelta y el hash de cada archivo.
-- Si algo falla, restaura el directorio anterior.
+- Rejects destinations that are files or symlinks.
+- Requires the parent directory to exist.
+- Does not overwrite an existing destination unless `overwrite=True`.
+- Verifies the resolved path and the hash of each file.
+- If anything fails, restores the previous directory.
 
-La interfaz pide confirmación (`Ctrl+E`) antes de sobrescribir. El formato y
-las rutas de OpenCode están documentados en
+The interface asks for confirmation (`Ctrl+E`) before overwriting. The OpenCode
+format and paths are documented in
 [`SKILL_FORMAT.md`](SKILL_FORMAT.md).
 
-## Persistencia
+## Persistence
 
-La migración 5 añade:
+Migration 5 adds:
 
-- `sessions.kind` (`prompt` o `skill`).
+- `sessions.kind` (`prompt` or `skill`).
 - `skill_generations`
 - `skill_reviews`
 - `skill_proposals`
 - `skill_iterations`
 
-Las migraciones 1–4 no se modifican. El manifiesto canónico se guarda en
-`skills/<session_id>/manifest.json` mediante `ArtifactStore`.
+Migrations 1–4 are not modified. The canonical manifest is saved at
+`skills/<session_id>/manifest.json` via `ArtifactStore`.
 
-## Interfaz
+## Interface
 
-- Menú principal → **Skill Creation**: lista sesiones de skill, permite crear
-  una entrevista nueva y reanudar.
-- `F5` en una entrevista de skill genera o abre el workspace.
+- Main menu → **Skill Creation**: lists skill sessions, allows creating a new
+  interview, and resuming.
+- `F5` in a skill interview generates or opens the workspace.
 - `SkillWorkspaceScreen`:
-  - `G`: generar o regenerar.
-  - `V`: revisar (determinista + IA).
-  - `O`: crear propuestas.
-  - `A` / `D`: aceptar o rechazar la propuesta seleccionada.
-  - `Ctrl+A` / `Ctrl+D`: aceptar o rechazar todas.
-  - `Ctrl+S`: aplicar propuestas aceptadas.
-  - `M`: adoptar una edición manual del manifiesto.
-  - `E`: exportar; `Ctrl+E`: confirmar sobrescritura.
-  - `H`: historial; `Ctrl+X`: cancelar la tarea en curso.
+  - `G`: generate or regenerate.
+  - `V`: review (deterministic + AI).
+  - `O`: create proposals.
+  - `A` / `D`: accept or reject the selected proposal.
+  - `Ctrl+A` / `Ctrl+D`: accept or reject all.
+  - `Ctrl+S`: apply accepted proposals.
+  - `M`: adopt a manual edit of the manifest.
+  - `E`: export; `Ctrl+E`: confirm overwrite.
+  - `H`: history; `Ctrl+X`: cancel the current task.
 
-## Estado de la fase
+## Status
 
-Skill Architect está implementado y probado con proveedor fake determinista,
-sin red por defecto. Skill Optimization se implementó en la Fase 6 sobre una
-copia importada; consulta [`SKILL_OPTIMIZER.md`](SKILL_OPTIMIZER.md).
+Skill Architect is implemented and tested with a deterministic fake provider,
+with no network by default. Skill Optimization works on an
+imported copy; see [`SKILL_OPTIMIZER.md`](SKILL_OPTIMIZER.md).
 
-La verificación con Reflection Beam real queda pendiente de una clave
-`PSE_AI_API_KEY`/`REFLECTION_API_KEY`; no bloquea el flujo local.
+Verification with the real Reflection Beam is pending a
+`PSE_AI_API_KEY`/`REFLECTION_API_KEY` key; it does not block the local flow.
 
-Pendientes de fases posteriores: Skill Suite y Project Knowledge.
+Pending in later phases: Skill Suite and Project Knowledge.

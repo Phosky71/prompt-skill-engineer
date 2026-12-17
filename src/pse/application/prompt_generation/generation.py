@@ -27,6 +27,7 @@ from pse.domain.errors import (
     PromptModelError,
     PromptValidationError,
 )
+from pse.domain.i18n import t
 from pse.domain.models import (
     Artifact,
     ArtifactKind,
@@ -54,8 +55,9 @@ class PromptGenerationOperations(PromptServiceBase):
         closed_pending = context.interview.closure_reason == "closed_with_pending"
         if not context.sufficiency.sufficient and not (allow_pending or closed_pending):
             raise PromptValidationError(
-                "La especificación no es suficiente; cierra la entrevista con "
-                "pendientes de forma explícita antes de generar el prompt"
+                t(
+                    "application.prompt_generation.generation.PromptGenerationOperations.generate.001"
+                )
             )
         artifact = await self._find_artifact(session_id)
         if artifact is not None:
@@ -209,24 +211,40 @@ class PromptGenerationOperations(PromptServiceBase):
         missing = required - set(keys)
         if missing:
             raise PromptValidationError(
-                f"faltan secciones obligatorias: {', '.join(sorted(missing))}"
+                t(
+                    "extra5.application.prompt_generation.generation.PromptGenerationOperations._validate_generation_output.001",
+                    p1=", ".join(sorted(missing)),
+                )
             )
         valid_ids = {item.id: item for item in context.state.items}
         covered: set[UUID] = set()
         sections: list[PromptSection] = []
         for draft in output.sections:
             if draft.key not in allowed:
-                raise PromptValidationError(f"sección no permitida: {draft.key}")
+                raise PromptValidationError(
+                    t(
+                        "application.prompt_generation.generation.PromptGenerationOperations._validate_generation_output.001",
+                        p1=draft.key,
+                    )
+                )
             unknown = [item_id for item_id in draft.item_ids if item_id not in valid_ids]
             if unknown:
-                raise PromptValidationError("una sección referencia elementos inexistentes")
+                raise PromptValidationError(
+                    t(
+                        "application.prompt_generation.generation.PromptGenerationOperations._validate_generation_output.002"
+                    )
+                )
             pending = [
                 item_id
                 for item_id in draft.item_ids
                 if valid_ids[item_id].status is SpecificationStatus.PENDING
             ]
             if pending:
-                raise PromptValidationError("una sección usa elementos pendientes como hechos")
+                raise PromptValidationError(
+                    t(
+                        "application.prompt_generation.generation.PromptGenerationOperations._validate_generation_output.003"
+                    )
+                )
             definition = SECTIONS_BY_KEY.get(draft.key)
             title = definition.title if definition is not None else draft.title
             sections.append(
@@ -245,11 +263,18 @@ class PromptGenerationOperations(PromptServiceBase):
                 continue
             if item.id not in covered:
                 raise PromptValidationError(
-                    f"elemento confirmado sin cobertura: {item.statement[:120]}"
+                    t(
+                        "extra3.application.prompt_generation.generation.PromptGenerationOperations._validate_generation_output.001",
+                        p1=item.statement[:120],
+                    )
                 )
         names = [variable.name for variable in output.variables]
         if len(names) != len(set(names)):
-            raise PromptValidationError("variables duplicadas")
+            raise PromptValidationError(
+                t(
+                    "extra4.application.prompt_generation.generation.PromptGenerationOperations._validate_generation_output.001"
+                )
+            )
         variables = tuple(
             PromptVariable(name=variable.name, description=variable.description)
             for variable in output.variables
@@ -274,14 +299,20 @@ class PromptGenerationOperations(PromptServiceBase):
                 content=content,
                 author="PSE",
                 origin=Provenance.MODEL,
-                note=f"Generado con plantilla v{self._templates.version}.",
+                note=t(
+                    "extra3.application.prompt_generation.generation.PromptGenerationOperations._persist_artifact.001",
+                    p1=self._templates.version,
+                ),
             )
         await self._artifact_store.save_version(
             artifact.id,
             content,
             author="PSE",
             origin=Provenance.MODEL,
-            note=f"Regenerado con plantilla v{self._templates.version}.",
+            note=t(
+                "extra3.application.prompt_generation.generation.PromptGenerationOperations._persist_artifact.002",
+                p1=self._templates.version,
+            ),
         )
         return await self._artifact_store.get_current(artifact.id)
 

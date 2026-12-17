@@ -8,7 +8,6 @@ from uuid import UUID
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Vertical, VerticalScroll
-from textual.screen import Screen
 from textual.widgets import (
     Footer,
     Header,
@@ -20,19 +19,21 @@ from textual.widgets import (
 )
 
 from pse.bootstrap import ApplicationContext
+from pse.domain.i18n import t
 from pse.domain.knowledge import (
     KnowledgeContextPackage,
     KnowledgeContextStatus,
     KnowledgeEntry,
 )
+from pse.interface.localized import LocalizedScreen as Screen
 
 
 class KnowledgeContextScreen(Screen[None]):
     BINDINGS = [
-        Binding("b", "build", "Construir vista previa", priority=True),
-        Binding("a", "approve", "Aprobar", priority=True),
-        Binding("s", "send", "Enviar y analizar", priority=True),
-        Binding("space", "include", "Incluir/quitar", priority=True),
+        Binding("b", "build", "binding.build_preview", priority=True),
+        Binding("a", "approve", "binding.approve", priority=True),
+        Binding("s", "send", "binding.send_and_analyze", priority=True),
+        Binding("space", "include", "binding.include_toggle", priority=True),
     ]
 
     def __init__(self, context: ApplicationContext, project_id: UUID) -> None:
@@ -47,24 +48,42 @@ class KnowledgeContextScreen(Screen[None]):
     def compose(self) -> ComposeResult:
         yield Header()
         with Vertical(id="prompt-workspace-panel"):
-            yield Static("Paquete de contexto", id="prompt-workspace-title", markup=False)
             yield Static(
-                f"Proveedor activo: {self._app_context.settings.ai_provider} · "
-                "la vista previa muestra exactamente lo aprobable.",
+                t("extra3.interface.screens.knowledge_context.KnowledgeContextScreen.compose.001"),
+                id="prompt-workspace-title",
+                markup=False,
+            )
+            yield Static(
+                t(
+                    "extra3.interface.screens.knowledge_context.KnowledgeContextScreen.compose.002",
+                    p1=self._app_context.settings.ai_provider,
+                ),
                 id="prompt-workspace-provider",
                 markup=False,
             )
-            yield Static("Cargando candidatos.", id="prompt-workspace-status", markup=False)
-            yield Input(placeholder="Tarea o idea para seleccionar contexto", id="knowledge-task")
+            yield Static(
+                t("extra4.interface.screens.knowledge_context.KnowledgeContextScreen.compose.001"),
+                id="prompt-workspace-status",
+                markup=False,
+            )
             yield Input(
-                value="12000", placeholder="Presupuesto de caracteres", id="knowledge-budget"
+                placeholder=t(
+                    "extra3.interface.screens.knowledge_context.KnowledgeContextScreen.compose.003"
+                ),
+                id="knowledge-task",
+            )
+            yield Input(
+                value="12000",
+                placeholder=t(
+                    "extra3.interface.screens.knowledge_context.KnowledgeContextScreen.compose.004"
+                ),
+                id="knowledge-budget",
             )
             yield ListView(id="knowledge-candidates")
             with VerticalScroll(id="knowledge-preview-scroll"):
                 yield Static("", id="knowledge-preview", markup=False)
             yield Static(
-                "Espacio Incluir/quitar · B Construir · A Aprobar · S Enviar y analizar · "
-                "Esc Volver",
+                t("extra4.interface.screens.knowledge_context.KnowledgeContextScreen.compose.002"),
                 id="key-hints",
                 markup=False,
             )
@@ -104,7 +123,11 @@ class KnowledgeContextScreen(Screen[None]):
         if self._entries:
             list_view.index = min(index or 0, len(self._entries) - 1)
         self.query_one("#prompt-workspace-status", Static).update(
-            f"{len(self._selected)}/{len(self._entries)} entrada(s) incluidas."
+            t(
+                "extra5.interface.screens.knowledge_context.KnowledgeContextScreen._render_list.001",
+                p1=len(self._selected),
+                p2=len(self._entries),
+            )
         )
 
     def action_include(self) -> None:
@@ -125,14 +148,14 @@ class KnowledgeContextScreen(Screen[None]):
         task = self.query_one("#knowledge-task", Input).value.strip()
         if not task:
             self.query_one("#prompt-workspace-status", Static).update(
-                "Escribe una tarea antes de construir el paquete."
+                t("interface.screens.knowledge_context.KnowledgeContextScreen.action_build.001")
             )
             return
         try:
             budget = int(self.query_one("#knowledge-budget", Input).value)
         except ValueError:
             self.query_one("#prompt-workspace-status", Static).update(
-                "El presupuesto debe ser un número entero."
+                t("interface.screens.knowledge_context.KnowledgeContextScreen.action_build.002")
             )
             return
         self.run_worker(self._build(task, budget), exclusive=True, exit_on_error=False)
@@ -154,23 +177,33 @@ class KnowledgeContextScreen(Screen[None]):
         else:
             self._package = package
             lines = [
-                f"Paquete {package.id} · {len(package.items)} entrada(s) · "
-                f"{package.content_chars} caracteres · ~{package.estimated_tokens} tokens",
-                f"Hash de vista previa: {package.rendered_hash}",
+                t(
+                    "screen.knowledge_context.package_summary",
+                    p1=package.id,
+                    p2=len(package.items),
+                    p3=package.content_chars,
+                    p4=package.estimated_tokens,
+                ),
+                t(
+                    "extra3.interface.screens.knowledge_context.KnowledgeContextScreen._build.001",
+                    p1=package.rendered_hash,
+                ),
                 "",
                 package.rendered_text,
             ]
             if package.omitted_summary:
-                lines.extend(["", f"OMITIDO: {package.omitted_summary}"])
+                lines.extend(["", t("status.omitted_label", p1=package.omitted_summary)])
             self.query_one("#knowledge-preview", Static).update("\n".join(lines))
             self.query_one("#prompt-workspace-status", Static).update(
-                "Vista previa creada. Revisa el texto y pulsa A para aprobar."
+                t("extra3.interface.screens.knowledge_context.KnowledgeContextScreen._build.002")
             )
 
     def action_approve(self) -> None:
         if self._package is None:
             self.query_one("#prompt-workspace-status", Static).update(
-                "Construye una vista previa antes de aprobar."
+                t(
+                    "extra.interface.screens.knowledge_context.KnowledgeContextScreen.action_approve.001"
+                )
             )
             return
         self.run_worker(self._approve(), exclusive=True, exit_on_error=False)
@@ -184,13 +217,13 @@ class KnowledgeContextScreen(Screen[None]):
         else:
             self._package = approved
             self.query_one("#prompt-workspace-status", Static).update(
-                "Paquete aprobado. Pulsa S para enviarlo al proveedor y analizarlo."
+                t("extra3.interface.screens.knowledge_context.KnowledgeContextScreen._approve.001")
             )
 
     def action_send(self) -> None:
         if self._package is None or self._package.status is not KnowledgeContextStatus.APPROVED:
             self.query_one("#prompt-workspace-status", Static).update(
-                "El paquete debe estar aprobado antes de enviarse."
+                t("interface.screens.knowledge_context.KnowledgeContextScreen.action_send.001")
             )
             return
         self.run_worker(self._send(), exclusive=True, exit_on_error=False)
@@ -198,7 +231,7 @@ class KnowledgeContextScreen(Screen[None]):
     async def _send(self) -> None:
         assert self._package is not None
         self.query_one("#prompt-workspace-status", Static).update(
-            "Enviando paquete aprobado y analizando…"
+            t("extra4.interface.screens.knowledge_context.KnowledgeContextScreen._send.001")
         )
         try:
             analysis = await self._app_context.knowledge_service.analyze(
@@ -210,7 +243,12 @@ class KnowledgeContextScreen(Screen[None]):
         except Exception as error:
             self._report(error)
         else:
-            lines = [f"Análisis: {analysis.score}/100"]
+            lines = [
+                t(
+                    "interface.screens.knowledge_context.KnowledgeContextScreen._send.001",
+                    p1=analysis.score,
+                )
+            ]
             for finding in analysis.findings:
                 lines.append(
                     f"[{finding.source.value}/{finding.severity.value}] "
@@ -218,7 +256,7 @@ class KnowledgeContextScreen(Screen[None]):
                 )
             self.query_one("#knowledge-preview", Static).update("\n".join(lines))
             self.query_one("#prompt-workspace-status", Static).update(
-                "Paquete enviado y registrado en el historial de envíos."
+                t("interface.screens.knowledge_context.KnowledgeContextScreen._send.002")
             )
 
     def _report(self, error: Exception) -> None:

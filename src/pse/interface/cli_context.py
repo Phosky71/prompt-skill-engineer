@@ -21,6 +21,7 @@ from pse.domain.errors import (
     ContextPathNotFoundError,
     ContextPermissionError,
 )
+from pse.domain.i18n import t
 
 EXIT_OK = 0
 EXIT_USAGE = 2
@@ -36,16 +37,16 @@ def positive_int(value: str) -> int:
     try:
         number = int(value)
     except ValueError as exc:
-        raise argparse.ArgumentTypeError("debe ser un entero positivo") from exc
+        raise argparse.ArgumentTypeError(t("extra.interface.cli_context.positive_int.001")) from exc
     if number < 1:
-        raise argparse.ArgumentTypeError("debe ser un entero positivo")
+        raise argparse.ArgumentTypeError(t("extra.interface.cli_context.positive_int.002"))
     return number
 
 
 def non_empty_pattern(value: str) -> str:
     """Argparse type for include/exclude patterns."""
     if not value.strip():
-        raise argparse.ArgumentTypeError("el patrón no puede estar vacío")
+        raise argparse.ArgumentTypeError(t("interface.cli_context.non_empty_pattern.001"))
     return value
 
 
@@ -113,10 +114,10 @@ def run_context_command(arguments: argparse.Namespace) -> int:
         print(f"Error: {error.user_message}", file=sys.stderr)
         return _exit_code_for(error)
     except ValueError as error:
-        print(f"Error: opciones no válidas: {error}", file=sys.stderr)
+        print(t("interface.cli_context.run_context_command.001", p1=error), file=sys.stderr)
         return EXIT_USAGE
     except OSError as error:
-        print(f"Error de E/S: {error}", file=sys.stderr)
+        print(t("extra3.interface.cli_context.run_context_command.001", p1=error), file=sys.stderr)
         return EXIT_IO_ERROR
 
 

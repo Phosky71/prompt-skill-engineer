@@ -56,6 +56,8 @@ def test_wheel_contains_every_runtime_resource(tmp_path: Path) -> None:
     missing = _expected_resources() - packaged
     assert missing == set(), f"resources missing from the wheel: {sorted(missing)}"
     assert "pse/py.typed" in names
+    assert "pse/locales/en.json" in names
+    assert "pse/locales/es.json" in names
     assert not [name for name in names if _forbidden(name)]
     assert f"Version: {pse.__version__}" in metadata
     assert "Requires-Python: >=3.11" in metadata
@@ -80,11 +82,15 @@ def test_sdist_contains_sources_and_no_build_junk(tmp_path: Path) -> None:
         assert f"src/pse/{resource}" in relative
     assert "pyproject.toml" in relative
     assert "README.md" in relative
+    assert "README.es.md" in relative
     assert "LICENSE" in relative
     assert ".gitea/workflows/ci.yml" in relative
     assert "docs/CLI.md" in relative
-    assert "docs/GUIA_USO.md" in relative
+    assert "docs/USAGE_GUIDE.md" in relative
     assert "docs/PROVIDERS.md" in relative
+    assert "docs/RELEASE_NOTES_0.11.0.md" in relative
+    assert "docs/es/USAGE_GUIDE.md" in relative
+    assert "docs/es/CLI.md" in relative
     assert "MIT License" in (PROJECT_ROOT / "LICENSE").read_text(encoding="utf-8")
     assert not [name for name in names if _forbidden(name)]
     assert "dist/" not in relative
@@ -96,7 +102,7 @@ def test_version_has_a_single_source() -> None:
     assert project["dynamic"] == ["version"]
     assert "version" not in project
     assert pyproject["tool"]["hatch"]["version"]["path"] == "src/pse/__init__.py"
-    assert pse.__version__ == "0.10.0"
+    assert pse.__version__ == "0.11.0"
 
 
 def test_package_metadata_matches_runtime_version() -> None:

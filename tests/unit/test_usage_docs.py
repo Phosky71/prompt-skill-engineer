@@ -5,12 +5,17 @@ import re
 import shlex
 from pathlib import Path
 
+import pytest
+
 from pse.interface import app as app_module
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-USAGE_GUIDE = PROJECT_ROOT / "docs" / "GUIA_USO.md"
+USAGE_GUIDE = PROJECT_ROOT / "docs" / "USAGE_GUIDE.md"
+SPANISH_USAGE_GUIDE = PROJECT_ROOT / "docs" / "es" / "USAGE_GUIDE.md"
 CLI_DOC = PROJECT_ROOT / "docs" / "CLI.md"
+SPANISH_CLI_DOC = PROJECT_ROOT / "docs" / "es" / "CLI.md"
 README = PROJECT_ROOT / "README.md"
+README_ES = PROJECT_ROOT / "README.es.md"
 
 
 def _subcommands(parser: argparse.ArgumentParser) -> dict[str, argparse.ArgumentParser]:
@@ -38,8 +43,9 @@ def _parser_metadata() -> tuple[
     return commands, options
 
 
-def test_usage_guide_lists_every_subcommand_and_cli_option() -> None:
-    text = USAGE_GUIDE.read_text(encoding="utf-8")
+@pytest.mark.parametrize("guide", [USAGE_GUIDE, SPANISH_USAGE_GUIDE], ids=["en", "es"])
+def test_usage_guide_lists_every_subcommand_and_cli_option(guide: Path) -> None:
+    text = guide.read_text(encoding="utf-8")
     commands, options = _parser_metadata()
     assert {"doctor", "backup", "restore", "context", "provider"}.issubset(commands)
 
@@ -61,8 +67,9 @@ def test_usage_guide_lists_every_subcommand_and_cli_option() -> None:
             )
 
 
-def test_usage_guide_command_blocks_only_use_existing_options() -> None:
-    text = USAGE_GUIDE.read_text(encoding="utf-8")
+@pytest.mark.parametrize("guide", [USAGE_GUIDE, SPANISH_USAGE_GUIDE], ids=["en", "es"])
+def test_usage_guide_command_blocks_only_use_existing_options(guide: Path) -> None:
+    text = guide.read_text(encoding="utf-8")
     commands, options = _parser_metadata()
     blocks = re.findall(
         r"^[ \t]*```(?:bat|cmd|powershell|ps1|pwsh)\n(.*?)^[ \t]*```$",
@@ -100,7 +107,7 @@ def test_usage_guide_command_blocks_only_use_existing_options() -> None:
                 if token == "--":
                     index += 1
                     continue
-                if token == "--data-dir":
+                if token in {"--data-dir", "--language"}:
                     index += 2
                     continue
                 if token.startswith("-"):
@@ -145,7 +152,23 @@ def test_usage_guide_command_blocks_only_use_existing_options() -> None:
 
 
 def test_usage_guide_is_linked_from_readme_and_cli_docs() -> None:
-    for path in (README, CLI_DOC):
+    for path, target in (
+        (README, "USAGE_GUIDE.md"),
+        (CLI_DOC, "USAGE_GUIDE.md"),
+        (README_ES, "USAGE_GUIDE.md"),
+        (SPANISH_CLI_DOC, "USAGE_GUIDE.md"),
+    ):
         text = path.read_text(encoding="utf-8")
-        assert "GUIA_USO.md" in text, f"{path.name} must link to docs/GUIA_USO.md"
+        assert target in text, f"{path} must link to {target}"
     assert "CLI.md" in USAGE_GUIDE.read_text(encoding="utf-8")
+    assert "CLI.md" in SPANISH_USAGE_GUIDE.read_text(encoding="utf-8")
+    assert not (PROJECT_ROOT / "docs" / "GUIA_USO.md").exists()
+
+
+@pytest.mark.parametrize("guide", [USAGE_GUIDE, SPANISH_USAGE_GUIDE], ids=["en", "es"])
+def test_usage_guide_documents_language_workflow(guide: Path) -> None:
+    text = guide.read_text(encoding="utf-8")
+    assert "pse language show" in text
+    assert "pse language set" in text
+    assert "--language" in text
+    assert "PSE_LANGUAGE" in text

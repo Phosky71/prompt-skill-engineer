@@ -17,6 +17,7 @@ from pse.domain.errors import (
     KnowledgeValidationError,
     PSEError,
 )
+from pse.domain.i18n import t
 from pse.domain.knowledge import (
     KnowledgeEntry,
     KnowledgeEntryState,
@@ -447,7 +448,9 @@ class KnowledgeEntryOperations(KnowledgeServiceBase):
             freshness, reason = mark_possibly_obsolete(
                 entry.freshness,
                 source_changed=source_hash != entry.source_hash,
-                reason="La fuente cambió desde la última revisión.",
+                reason=t(
+                    "application.knowledge.service_entries.KnowledgeEntryOperations.check_freshness.001"
+                ),
             )
             if freshness is entry.freshness:
                 continue

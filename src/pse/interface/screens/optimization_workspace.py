@@ -12,7 +12,6 @@ from rich.text import Text
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
-from textual.screen import Screen
 from textual.widgets import (
     Footer,
     Header,
@@ -28,6 +27,7 @@ from textual.worker import Worker
 from pse.application.skill_optimizer.ports import OptimizerWorkspace
 from pse.bootstrap import ApplicationContext
 from pse.domain.errors import PSEError, SkillImportError
+from pse.domain.i18n import t
 from pse.domain.prompt import (
     FindingCategory,
     FindingSeverity,
@@ -35,6 +35,7 @@ from pse.domain.prompt import (
     PromptProposal,
 )
 from pse.domain.redaction import redact_text
+from pse.interface.localized import LocalizedScreen as Screen
 from pse.interface.screens.lifecycle import ResumeReloadMixin
 from pse.interface.screens.prompt_engineering import _provider_label
 from pse.interface.screens.workspace_common import (
@@ -47,7 +48,7 @@ from pse.interface.screens.workspace_common import (
 def _optimizer_provider_label(context: ApplicationContext) -> str:
     label = _provider_label(context)
     if context.settings.ai_provider != "fake" and context.skill_model is None:
-        label += " · no disponible; solo análisis determinista"
+        label += t("interface.screens.optimization_workspace._optimizer_provider_label.001")
     return label
 
 
@@ -58,25 +59,25 @@ class OptimizationWorkspaceScreen(ResumeReloadMixin, Screen[None]):
     """Workspace for an imported skill copy."""
 
     BINDINGS = [
-        Binding("v", "analyze", "Analizar", priority=True),
-        Binding("o", "propose", "Propuestas", priority=True),
-        Binding("a", "accept", "Aceptar", priority=True),
-        Binding("d", "reject", "Rechazar", priority=True),
-        Binding("ctrl+a", "accept_all", "Aceptar todas", priority=True),
-        Binding("ctrl+d", "reject_all", "Rechazar todas", priority=True),
-        Binding("ctrl+g", "accept_high_impact", "Confirmar alto impacto", priority=True),
-        Binding("ctrl+s", "apply", "Aplicar", priority=True),
-        Binding("ctrl+r", "apply_regression", "Aplicar con regresión", priority=True),
-        Binding("ctrl+x", "cancel", "Cancelar", priority=True),
-        Binding("e", "export", "Exportar", priority=True),
-        Binding("ctrl+e", "export_overwrite", "Sobrescribir", priority=True),
-        Binding("ctrl+o", "export_original", "Exportar al original", priority=True),
-        Binding("m", "adopt", "Adoptar edición", priority=True),
-        Binding("t", "compare", "Comparar", priority=True),
-        Binding("f", "filter_severity", "Severidad", priority=True),
-        Binding("c", "filter_category", "Categoría", priority=True),
-        Binding("l", "filter_file", "Archivo", priority=True),
-        Binding("h", "history", "Historial", priority=True),
+        Binding("v", "analyze", "binding.analyze", priority=True),
+        Binding("o", "propose", "binding.proposals", priority=True),
+        Binding("a", "accept", "binding.accept", priority=True),
+        Binding("d", "reject", "binding.reject", priority=True),
+        Binding("ctrl+a", "accept_all", "binding.accept_all", priority=True),
+        Binding("ctrl+d", "reject_all", "binding.reject_all", priority=True),
+        Binding("ctrl+g", "accept_high_impact", "binding.confirm_high_impact", priority=True),
+        Binding("ctrl+s", "apply", "binding.apply", priority=True),
+        Binding("ctrl+r", "apply_regression", "binding.apply_with_regression", priority=True),
+        Binding("ctrl+x", "cancel", "binding.cancel", priority=True),
+        Binding("e", "export", "binding.export", priority=True),
+        Binding("ctrl+e", "export_overwrite", "binding.overwrite", priority=True),
+        Binding("ctrl+o", "export_original", "binding.export_to_original", priority=True),
+        Binding("m", "adopt", "binding.adopt_edit", priority=True),
+        Binding("t", "compare", "binding.compare", priority=True),
+        Binding("f", "filter_severity", "binding.severity", priority=True),
+        Binding("c", "filter_category", "binding.category", priority=True),
+        Binding("l", "filter_file", "binding.file", priority=True),
+        Binding("h", "history", "binding.history", priority=True),
     ]
 
     def __init__(self, context: ApplicationContext, session_id: UUID) -> None:
@@ -97,12 +98,20 @@ class OptimizationWorkspaceScreen(ResumeReloadMixin, Screen[None]):
         with Vertical(id="prompt-workspace-panel"):
             yield Static("Skill Optimization", id="prompt-workspace-title", markup=False)
             yield Static(
-                f"Proveedor activo: {_optimizer_provider_label(self._app_context)} · "
-                "al analizar se envía solo la skill importada, con secretos enmascarados.",
+                t(
+                    "interface.screens.optimization_workspace.OptimizationWorkspaceScreen.compose.001",
+                    p1=_optimizer_provider_label(self._app_context),
+                ),
                 id="prompt-workspace-provider",
                 markup=False,
             )
-            yield Static("Cargando skill importada.", id="prompt-workspace-status", markup=False)
+            yield Static(
+                t(
+                    "extra4.interface.screens.optimization_workspace.OptimizationWorkspaceScreen.compose.001"
+                ),
+                id="prompt-workspace-status",
+                markup=False,
+            )
             with Horizontal(id="prompt-workspace-layout"):
                 with VerticalScroll(id="prompt-view-scroll"):
                     yield Static("", id="prompt-view", markup=False)
@@ -112,18 +121,23 @@ class OptimizationWorkspaceScreen(ResumeReloadMixin, Screen[None]):
                 with VerticalScroll(id="proposal-original-scroll"):
                     yield Static("Original", id="proposal-original", markup=False)
                 with VerticalScroll(id="proposal-proposed-scroll"):
-                    yield Static("Propuesta", id="proposal-proposed", markup=False)
+                    yield Static(
+                        t("screen.diff.proposed_title"), id="proposal-proposed", markup=False
+                    )
             yield ListView(id="proposal-list")
             with VerticalScroll(id="proposal-diff-scroll"):
                 yield Static("", id="proposal-diff", markup=False)
-            yield Input(placeholder="Directorio de exportación (vacío = exports)", id="export-path")
+            yield Input(
+                placeholder=t(
+                    "interface.screens.optimization_workspace.OptimizationWorkspaceScreen.compose.002"
+                ),
+                id="export-path",
+            )
             yield LoadingIndicator(id="prompt-activity")
             yield Static(
-                "V Analizar · O Propuestas · A/D Aceptar/Rechazar · Ctrl+A/D Todas · "
-                "Ctrl+G Confirmar alto impacto · Ctrl+S Aplicar · Ctrl+R Aplicar con regresión · "
-                "T Comparar · E Exportar · Ctrl+E Sobrescribir · "
-                "Ctrl+O Exportar al original · M Adoptar · "
-                "F/C/L Filtros · H Historial · Ctrl+X Cancelar · Esc Volver",
+                t(
+                    "interface.screens.optimization_workspace.OptimizationWorkspaceScreen.compose.003"
+                ),
                 id="key-hints",
                 markup=False,
             )
@@ -149,7 +163,10 @@ class OptimizationWorkspaceScreen(ResumeReloadMixin, Screen[None]):
         self._proposals = workspace.proposals
         self._comparison = None
         self.query_one("#prompt-view", Static).update(
-            workspace.content or "Sin SKILL.md importado."
+            workspace.content
+            or t(
+                "extra3.interface.screens.optimization_workspace.OptimizationWorkspaceScreen._load.001"
+            )
         )
         self._render_review()
         status = (
@@ -159,7 +176,9 @@ class OptimizationWorkspaceScreen(ResumeReloadMixin, Screen[None]):
             f"{workspace.generation.provider or 'import'}"
         )
         if workspace.external_edit:
-            status = "El manifiesto fue editado fuera de PSE. Pulsa M para adoptarlo."
+            status = t(
+                "extra.interface.screens.optimization_workspace.OptimizationWorkspaceScreen._load.001"
+            )
         self.query_one("#prompt-workspace-status", Static).update(status)
         list_view = self.query_one("#proposal-list", ListView)
         await list_view.clear()
@@ -195,21 +214,47 @@ class OptimizationWorkspaceScreen(ResumeReloadMixin, Screen[None]):
             return
         text = review_text(
             self._findings(),
-            empty_message="Sin informe. Pulsa V para analizar la skill.",
+            empty_message=t(
+                "interface.screens.optimization_workspace.OptimizationWorkspaceScreen._render_review.001"
+            ),
         )
         if self._workspace is not None and self._workspace.analysis is not None:
             analysis = self._workspace.analysis
-            text.append("\nANÁLISIS\n", style="bold")
-            text.append(f"  estado: {analysis.status.value}\n")
+            text.append(
+                t(
+                    "interface.screens.optimization_workspace.OptimizationWorkspaceScreen._render_review.002"
+                ),
+                style="bold",
+            )
+            text.append(
+                t(
+                    "extra5.interface.screens.optimization_workspace.OptimizationWorkspaceScreen._render_review.001",
+                    p1=analysis.status.value,
+                )
+            )
             if analysis.provider or analysis.model:
-                text.append(f"  proveedor: {analysis.provider or '-'} / {analysis.model or '-'}\n")
+                text.append(
+                    t(
+                        "extra5.interface.screens.optimization_workspace.OptimizationWorkspaceScreen._render_review.002",
+                        p1=analysis.provider or "-",
+                        p2=analysis.model or "-",
+                    )
+                )
             if analysis.error_message:
-                text.append(f"  aviso: {analysis.error_message}\n", style="yellow")
+                text.append(
+                    t(
+                        "extra5.interface.screens.optimization_workspace.OptimizationWorkspaceScreen._render_review.003",
+                        p1=analysis.error_message,
+                    ),
+                    style="yellow",
+                )
         text.append(
-            "\nFILTROS · "
-            f"severidad={self._severity.value if self._severity else 'todas'} · "
-            f"categoría={self._category.value if self._category else 'todas'} · "
-            f"archivo={self._file_filter or 'todos'}\n",
+            t(
+                "interface.screens.optimization_workspace.OptimizationWorkspaceScreen._render_review.003",
+                p1=self._severity.value if self._severity else "todas",
+                p2=self._category.value if self._category else "todas",
+                p3=self._file_filter or "todos",
+            ),
             style="dim",
         )
         self.query_one("#review-view", Static).update(text)
@@ -222,7 +267,11 @@ class OptimizationWorkspaceScreen(ResumeReloadMixin, Screen[None]):
 
     def _show_proposal(self, proposal: PromptProposal | None) -> None:
         self.query_one("#proposal-original", Static).update(
-            redact_text(proposal.original_text) if proposal else "Selecciona una propuesta."
+            redact_text(proposal.original_text)
+            if proposal
+            else t(
+                "extra4.interface.screens.optimization_workspace.OptimizationWorkspaceScreen._show_proposal.001"
+            )
         )
         self.query_one("#proposal-proposed", Static).update(
             redact_text(proposal.proposed_text) if proposal else ""
@@ -240,7 +289,9 @@ class OptimizationWorkspaceScreen(ResumeReloadMixin, Screen[None]):
         self.query_one("#prompt-activity", LoadingIndicator).display = busy
         if busy:
             self.query_one("#prompt-workspace-status", Static).update(
-                "Trabajando… puedes cancelar con Ctrl+X."
+                t(
+                    "extra3.interface.screens.optimization_workspace.OptimizationWorkspaceScreen._set_busy.001"
+                )
             )
 
     def _start(self, coroutine: Coroutine[None, None, None]) -> None:
@@ -281,16 +332,26 @@ class OptimizationWorkspaceScreen(ResumeReloadMixin, Screen[None]):
             if analysis.status.value == "failed":
                 self._status(
                     analysis.error_message
-                    or "El análisis IA falló; se conservó el informe determinista."
+                    or t(
+                        "interface.screens.optimization_workspace.OptimizationWorkspaceScreen._analyze.001"
+                    )
                 )
             else:
-                self._status("Análisis determinista + IA completado.")
+                self._status(
+                    t(
+                        "interface.screens.optimization_workspace.OptimizationWorkspaceScreen._analyze.002"
+                    )
+                )
         finally:
             self._set_busy(False)
 
     async def _propose(self) -> None:
         if self._workspace is None or self._workspace.review is None:
-            self._status("Ejecuta el análisis antes de crear propuestas.")
+            self._status(
+                t(
+                    "interface.screens.optimization_workspace.OptimizationWorkspaceScreen._propose.001"
+                )
+            )
             return
         self._set_busy(True)
         try:
@@ -301,7 +362,12 @@ class OptimizationWorkspaceScreen(ResumeReloadMixin, Screen[None]):
             self._handle_action_error(error)
         else:
             await self._load()
-            self._status(f"{len(created)} propuesta(s) creadas.")
+            self._status(
+                t(
+                    "extra5.interface.screens.optimization_workspace.OptimizationWorkspaceScreen._propose.001",
+                    p1=len(created),
+                )
+            )
         finally:
             self._set_busy(False)
 
@@ -314,7 +380,9 @@ class OptimizationWorkspaceScreen(ResumeReloadMixin, Screen[None]):
                 if self._workspace is None or self._workspace.review is None:
                     raise SkillImportError(
                         "No review report",
-                        user_message="No hay informe de análisis. Ejecuta V primero.",
+                        user_message=t(
+                            "interface.screens.optimization_workspace.OptimizationWorkspaceScreen._decide.001"
+                        ),
                     )
                 await self._app_context.optimizer_service.decide_all(
                     self._workspace.review.id,
@@ -326,7 +394,9 @@ class OptimizationWorkspaceScreen(ResumeReloadMixin, Screen[None]):
                 if proposal is None:
                     raise SkillImportError(
                         "No selected proposal",
-                        user_message="No hay una propuesta seleccionada.",
+                        user_message=t(
+                            "extra.interface.screens.optimization_workspace.OptimizationWorkspaceScreen._decide.001"
+                        ),
                     )
                 await self._app_context.optimizer_service.decide_proposal(
                     proposal.id,
@@ -337,7 +407,15 @@ class OptimizationWorkspaceScreen(ResumeReloadMixin, Screen[None]):
             self._handle_action_error(error)
         else:
             await self._load()
-            self._status("Propuesta aceptada." if accept else "Propuesta rechazada.")
+            self._status(
+                t(
+                    "extra4.interface.screens.optimization_workspace.OptimizationWorkspaceScreen._decide.001"
+                )
+                if accept
+                else t(
+                    "extra4.interface.screens.optimization_workspace.OptimizationWorkspaceScreen._decide.002"
+                )
+            )
         finally:
             self._set_busy(False)
 
@@ -354,7 +432,12 @@ class OptimizationWorkspaceScreen(ResumeReloadMixin, Screen[None]):
             self._handle_action_error(error)
         else:
             await self._load()
-            self._status(f"Nueva versión v{result.applied_version} aplicada y revalidada.")
+            self._status(
+                t(
+                    "interface.screens.optimization_workspace.OptimizationWorkspaceScreen._apply.001",
+                    p1=result.applied_version,
+                )
+            )
         finally:
             self._set_busy(False)
 
@@ -373,7 +456,12 @@ class OptimizationWorkspaceScreen(ResumeReloadMixin, Screen[None]):
             generation = self._workspace.generation if self._workspace else None
             destination = exports / (generation.skill_id if generation else "skill")
         if destination.exists() and not overwrite:
-            self._status(f"{destination} ya existe. Pulsa Ctrl+E para confirmar la sobrescritura.")
+            self._status(
+                t(
+                    "extra.interface.screens.optimization_workspace.OptimizationWorkspaceScreen._export.001",
+                    p1=destination,
+                )
+            )
             return
         self._set_busy(True)
         try:
@@ -387,7 +475,11 @@ class OptimizationWorkspaceScreen(ResumeReloadMixin, Screen[None]):
             self._handle_action_error(error)
         else:
             self._status(
-                f"Skill exportada a {result.destination} ({result.files_written} archivos)."
+                t(
+                    "screen.skill_workspace.exported",
+                    p1=result.destination,
+                    p2=result.files_written,
+                )
             )
         finally:
             self._set_busy(False)
@@ -400,7 +492,9 @@ class OptimizationWorkspaceScreen(ResumeReloadMixin, Screen[None]):
             self._handle_action_error(error)
         else:
             await self._load()
-            self._status("Edición manual adoptada como versión nueva.")
+            self._status(
+                t("interface.screens.optimization_workspace.OptimizationWorkspaceScreen._adopt.001")
+            )
         finally:
             self._set_busy(False)
 
@@ -413,11 +507,17 @@ class OptimizationWorkspaceScreen(ResumeReloadMixin, Screen[None]):
         except Exception as error:
             self._handle_action_error(error)
         else:
-            self._comparison = comparison.diff or "La versión actual es idéntica al original."
+            self._comparison = comparison.diff or t(
+                "interface.screens.optimization_workspace.OptimizationWorkspaceScreen._compare.001"
+            )
             self._render_review()
             self._status(
-                f"Comparación v{comparison.original_version} → "
-                f"v{comparison.current_version} ({len(comparison.applied_proposals)} cambios)."
+                t(
+                    "interface.screens.optimization_workspace.OptimizationWorkspaceScreen._compare.002",
+                    p1=comparison.original_version,
+                    p2=comparison.current_version,
+                    p3=len(comparison.applied_proposals),
+                )
             )
         finally:
             self._set_busy(False)

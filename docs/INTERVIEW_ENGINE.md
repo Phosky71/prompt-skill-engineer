@@ -1,114 +1,117 @@
-# Motor de entrevista adaptativa
+# Adaptive Interview Engine
 
-## Alcance
+**English** | [Español](es/INTERVIEW_ENGINE.md)
 
-La Fase 3 implementa el **motor de entrevista del Prompt Architect**; la Fase 4 añade el flujo posterior de generación, revisión y optimización. La entrevista termina en una especificación viva y trazable; el prompt final se genera en el workspace de prompt.
 
-El motor es determinista en sus decisiones de negocio. El modelo de lenguaje **solo propone JSON**; la aplicación valida, normaliza y aplica cada propuesta. Una respuesta inválida nunca modifica la especificación.
+## Scope
 
-## Componentes
+PSE implements the **Prompt Architect interview engine**; the subsequent workspace handles generation, review, and optimization. The interview ends in a living, traceable specification; the final prompt is generated in the prompt workspace.
 
-| Ruta | Responsabilidad |
+The engine is deterministic in its business decisions. The language model **only proposes JSON**; the application validates, normalizes, and applies every proposal. An invalid response never modifies the specification.
+
+## Components
+
+| Path | Responsibility |
 |---|---|
-| `domain/specification.py` | Dimensiones como datos, reglas de transición y cálculo de suficiencia |
-| `domain/interview.py` | Sesión de entrevista, turnos, preguntas, contradicciones y cambios |
-| `application/interview/engine.py` | Fachada de `InterviewService` |
-| `application/interview/base.py` | Construcción, proyectos, carga y helpers compartidos |
-| `application/interview/validation.py` | Validación determinista de propuestas, preguntas y suficiencia |
-| `application/interview/prompting.py` | Renderizado de prompts con contexto acotado y escape de delimitadores |
-| `application/interview/turn_operations.py` | Inicio, respuesta y reintento de turnos |
-| `application/interview/state_operations.py` | Confirmaciones, cierre, resolución, reanudación y artefacto Markdown |
-| `application/interview/markdown.py` | Renderizado de la especificación |
-| `application/interview/schemas.py` | Contrato Pydantic `InterviewModelOutput` |
-| `application/interview/ports.py` | `InterviewModel`, `InterviewRepositories` y DTOs de petición/respuesta |
-| `application/interview/prompts/` | Plantillas versionadas `system_v1.md` y `turn_v1.md` incluidas como recursos del paquete |
-| `infrastructure/repositories/interview_sqlite.py` | Persistencia de turnos, preguntas, contradicciones y sesión de entrevista |
-| `intelligence/interview_model.py` | Adaptador de `InterviewModel` sobre el `AIProvider` existente |
-| `interface/screens/prompt_engineering.py` | Lista de sesiones, creación de entrevista y pantalla de conversación |
+| `domain/specification.py` | Dimensions as data, transition rules, and sufficiency calculation |
+| `domain/interview.py` | Interview session, turns, questions, contradictions, and changes |
+| `application/interview/engine.py` | `InterviewService` facade |
+| `application/interview/base.py` | Construction, projects, loading, and shared helpers |
+| `application/interview/validation.py` | Deterministic validation of proposals, questions, and sufficiency |
+| `application/interview/prompting.py` | Prompt rendering with bounded context and delimiter escaping |
+| `application/interview/turn_operations.py` | Starting, answering, and retrying turns |
+| `application/interview/state_operations.py` | Confirmations, closure, resolution, resumption, and Markdown artifact |
+| `application/interview/markdown.py` | Specification rendering |
+| `application/interview/schemas.py` | Pydantic `InterviewModelOutput` contract |
+| `application/interview/ports.py` | `InterviewModel`, `InterviewRepositories`, and request/response DTOs |
+| `application/interview/prompts/` | Versioned `system_v1.md` and `turn_v1.md` templates bundled as package resources |
+| `infrastructure/repositories/interview_sqlite.py` | Persistence of turns, questions, contradictions, and interview session |
+| `intelligence/interview_model.py` | `InterviewModel` adapter over the existing `AIProvider` |
+| `interface/screens/prompt_engineering.py` | Session list, interview creation, and conversation screen |
 
-La capa de aplicación depende de un puerto propio (`InterviewModel`) y no importa `intelligence`. El adaptador concreto se inyecta en `bootstrap`.
+The application layer depends on its own port (`InterviewModel`) and does not import `intelligence`. The concrete adapter is injected in `bootstrap`.
 
-## Flujo de un turno
+## Turn flow
 
-1. El usuario envía un mensaje multilínea. Se valida (no vacío, máximo 20.000 caracteres) y se persiste el turno de usuario junto con la actualización de preguntas abiertas.
-2. La aplicación construye un contexto mínimo: idea inicial, especificación completa, dimensiones, preguntas y contradicciones abiertas, y un historial acotado (`interview_history_limit`, por defecto 8 turnos). No se envía el proyecto completo, descripciones del proyecto ni datos ajenos a la entrevista.
-3. El modelo recibe las plantillas versionadas y devuelve JSON con `analysis`, `updates`, `contradictions`, `questions` y `sufficiency_suggested`.
-4. La aplicación valida el JSON con Pydantic y aplica reglas semánticas:
-   - solo referencias a ítems existentes de la misma sesión;
-   - una actualización por ítem y sin cambios de dimensión;
-   - un ítem confirmado no puede reescribirse ni degradarse;
-   - el modelo no puede confirmar ítems ni añadirlos como confirmados;
-   - las contradicciones referencian dos ítems distintos y no se duplican;
-   - las preguntas repetidas no se almacenan;
-   - la suficiencia la decide el dominio, no la sugerencia del modelo.
-5. Si la salida es inválida, se reintenta con un mensaje de reparación acotado (`interview_max_repair_attempts`, por defecto 1). Si se agota, el turno de usuario se conserva, se registra un turno `failed` seguro y la UI permite reintentar.
-6. Un turno válido se aplica en una única transacción: especificación, turno assistant con cambios, contradicciones, pregunta, sesión de entrevista y sesión. Después se evalúa la suficiencia.
+1. The user sends a multiline message. It is validated (non-empty, maximum 20,000 characters) and the user turn is persisted together with the update to open questions.
+2. The application builds a minimal context: initial idea, full specification, dimensions, open questions and contradictions, and a bounded history (`interview_history_limit`, default 8 turns). The full project, project descriptions, and data unrelated to the interview are not sent.
+3. The model receives the versioned templates and returns JSON with `analysis`, `updates`, `contradictions`, `questions`, and `sufficiency_suggested`.
+4. The application validates the JSON with Pydantic and applies semantic rules:
+   - only references to existing items of the same session;
+   - one update per item and no dimension changes;
+   - a confirmed item cannot be rewritten or downgraded;
+   - the model cannot confirm items or add them as confirmed;
+   - contradictions reference two distinct items and are not duplicated;
+   - repeated questions are not stored;
+   - sufficiency is decided by the domain, not by the model's suggestion.
+5. If the output is invalid, it is retried with a bounded repair message (`interview_max_repair_attempts`, default 1). If retries are exhausted, the user turn is preserved, a safe `failed` turn is recorded, and the UI allows retrying.
+6. A valid turn is applied in a single transaction: specification, assistant turn with changes, contradictions, question, interview session, and session. Sufficiency is then evaluated.
 
-## Entidades
+## Entities
 
-- `InterviewSession`: idea inicial, secuencia del último turno, motivo de cierre y referencia al artefacto de especificación.
-- `InterviewTurn`: rol (`user`/`assistant`), acción (`user_message`, `analysis`, `confirmation`, `rejection`, `resolution`, `forced_close`), estado (`completed`/`failed`), contenido, cambios y trazabilidad (`provider`, `model`, `request_id`, tokens).
-- `InterviewQuestion`: dimensión, texto, prioridad, estado (`open`, `asked`, `answered`, `discarded`) y turno de origen/respuesta.
-- `Contradiction`: dos o más ítems implicados, descripción, estado (`open`, `resolved`, `dismissed`) y resolución.
-- `SpecificationChange`: instantánea de cada cambio aplicado (`added`, `updated`, `confirmed`, `rejected`) con estado anterior y nuevo.
+- `InterviewSession`: initial idea, sequence of the last turn, closure reason, and reference to the specification artifact.
+- `InterviewTurn`: role (`user`/`assistant`), action (`user_message`, `analysis`, `confirmation`, `rejection`, `resolution`, `forced_close`), state (`completed`/`failed`), content, changes, and traceability (`provider`, `model`, `request_id`, tokens).
+- `InterviewQuestion`: dimension, text, priority, state (`open`, `asked`, `answered`, `discarded`), and originating/answering turn.
+- `Contradiction`: two or more items involved, description, state (`open`, `resolved`, `dismissed`), and resolution.
+- `SpecificationChange`: snapshot of each applied change (`added`, `updated`, `confirmed`, `rejected`) with previous and new state.
 
-Las tablas son `interview_sessions`, `interview_turns`, `interview_questions` y `interview_contradictions` (migración 3). Todas tienen FK y borrado en cascada desde la sesión/proyecto.
+The tables are `interview_sessions`, `interview_turns`, `interview_questions`, and `interview_contradictions` (migration 3). All have FKs and cascade deletion from the session/project.
 
-## Suficiencia y cierre
+## Sufficiency and closure
 
-La suficiencia es determinista y se calcula en `evaluate_sufficiency`:
+Sufficiency is deterministic and computed in `evaluate_sufficiency`:
 
-- todas las dimensiones obligatorias tienen al menos un ítem **confirmado**;
-- no hay contradicciones abiertas;
-- los ítems pendientes de dimensiones críticas no superan `interview_max_critical_pending` (0 por defecto).
+- every mandatory dimension has at least one **confirmed** item;
+- there are no open contradictions;
+- pending items in critical dimensions do not exceed `interview_max_critical_pending` (0 by default).
 
-`sufficiency_suggested` del modelo solo se muestra como información; no puede cerrar la entrevista. Cuando la suficiencia es verdadera, el servicio guarda la especificación como artefacto Markdown y marca la sesión como `completed` con `closure_reason="sufficient"`.
+The model's `sufficiency_suggested` is shown for information only; it cannot close the interview. When sufficiency is true, the service saves the specification as a Markdown artifact and marks the session as `completed` with `closure_reason="sufficient"`.
 
-El usuario puede cerrar antes con **F3**: se registra un turno `forced_close`, se guarda el artefacto y la sesión queda `completed` con `closure_reason="closed_with_pending"`. Una sesión cerrada no admite más turnos ni confirmaciones.
+The user can close early with **F3**: a `forced_close` turn is recorded, the artifact is saved, and the session becomes `completed` with `closure_reason="closed_with_pending"`. A closed session accepts no further turns or confirmations.
 
-## Artefacto de especificación
+## Specification artifact
 
-`save_specification` crea o versiona un artefacto `knowledge_note` en `specifications/<session_id>.md` mediante `ArtifactStore`:
+`save_specification` creates or versions a `knowledge_note` artifact at `specifications/<session_id>.md` via `ArtifactStore`:
 
-- secciones de confirmado, inferido, pendiente, contradicciones abiertas y preguntas abiertas;
-- cierre actual y datos de la sesión;
-- conserva el historial de versiones del almacén;
-- el título se limita a 200 caracteres.
+- sections for confirmed, inferred, pending, open contradictions, and open questions;
+- current closure and session data;
+- preserves the store's version history;
+- the title is limited to 200 characters.
 
-No se genera ningún prompt final. El artefacto es una especificación legible y editable, no una skill ejecutable.
+No final prompt is generated. The artifact is a readable and editable specification, not an executable skill.
 
-## Trazabilidad y privacidad
+## Traceability and privacy
 
-Cada turno assistant guarda proveedor, modelo, `request_id` y tokens cuando el adaptador los proporciona. No se guardan claves, cabeceras de autorización ni secretos. Los mensajes de error de la UI son seguros; el detalle técnico queda en el log redactado. Los valores introducidos por el usuario y el modelo se escapan para que no puedan cerrar los delimitadores estructurales del prompt; además, las instrucciones del sistema declaran explícitamente que todo ese contenido es DATA.
+Each assistant turn stores provider, model, `request_id`, and tokens when the adapter provides them. No keys, authorization headers, or secrets are stored. UI error messages are safe; technical detail remains in the redacted log. Values entered by the user and the model are escaped so they cannot close the structural delimiters of the prompt; in addition, the system instructions explicitly state that all such content is DATA.
 
-Con `ai_provider=fake`, la entrevista es completamente local y determinista. El script por defecto del proveedor fake tiene tres respuestas encadenadas y está pensado para tests y demostración; no simula un modelo inteligente. Si se agota, repite la última respuesta, por lo que una sesión de demo no debe alargarse indefinidamente.
+With `ai_provider=fake`, the interview is fully local and deterministic. The fake provider's default script has three chained responses and is intended for tests and demonstration; it does not simulate an intelligent model. If exhausted, it repeats the last response, so a demo session should not be extended indefinitely.
 
-## Interfaz
+## Interface
 
-**Prompt Engineering** está disponible en el menú. Incluye:
+**Prompt Engineering** is available in the menu. It includes:
 
-- lista de entrevistas recuperables con estado y fecha;
-- creación de entrevista con proyecto e idea inicial multilínea;
-- panel de conversación y panel de especificación en vivo;
-- progreso de suficiencia, pendientes y contradicciones;
-- confirmación/rechazo de inferencias, reintento, cancelación del turno en curso y cierre forzado;
-- indicador de actividad, proveedor activo visible y guardado manual de la especificación;
-- reanudación de sesiones cerradas en modo lectura;
-- `F5` abre el workspace de prompt para generar, revisar, optimizar, exportar y consultar el historial.
+- list of resumable interviews with status and date;
+- interview creation with project and multiline initial idea;
+- conversation panel and live specification panel;
+- sufficiency progress, pending items, and contradictions;
+- confirmation/rejection of inferences, retry, cancellation of the current turn, and forced closure;
+- activity indicator, visible active provider, and manual specification saving;
+- resumption of closed sessions in read-only mode;
+- `F5` opens the prompt workspace to generate, review, optimize, export, and view history.
 
-Todas las secciones del menú están disponibles desde la Fase 8. Prompt Engineering y Skill Creation aceptan un paquete de contexto aprobado: los elementos precargados entran como `inferred` con `knowledge_entry_id`, el usuario los confirma o rechaza y el motor registra contradicciones abiertas con el conocimiento confirmado. El paquete y las entradas usadas quedan trazados al generar el artefacto; ningún conocimiento se envía sin la aprobación descrita en [`PROJECT_KNOWLEDGE.md`](PROJECT_KNOWLEDGE.md).
+All menu sections are available. Prompt Engineering and Skill Creation accept an approved context package: preloaded items enter as `inferred` with `knowledge_entry_id`, the user confirms or rejects them, and the engine records open contradictions with confirmed knowledge. The package and the entries used are traced when generating the artifact; no knowledge is sent without the approval described in [`PROJECT_KNOWLEDGE.md`](PROJECT_KNOWLEDGE.md).
 
-## Configuración
+## Configuration
 
-| Variable | Por defecto | Efecto |
+| Variable | Default | Effect |
 |---|---|---|
-| `PSE_INTERVIEW_LANGUAGE` | `es` | Idioma solicitado en las plantillas |
-| `PSE_INTERVIEW_HISTORY_LIMIT` | `8` | Turnos previos incluidos en el contexto (2–50) |
-| `PSE_INTERVIEW_MAX_REPAIR_ATTEMPTS` | `1` | Reintentos de reparación por turno (0–3) |
-| `PSE_INTERVIEW_MAX_CRITICAL_PENDING` | `0` | Pendientes críticos tolerados para cerrar |
+| `PSE_INTERVIEW_LANGUAGE` | `es` | Language requested in the templates |
+| `PSE_INTERVIEW_HISTORY_LIMIT` | `8` | Previous turns included in context (2–50) |
+| `PSE_INTERVIEW_MAX_REPAIR_ATTEMPTS` | `1` | Repair retries per turn (0–3) |
+| `PSE_INTERVIEW_MAX_CRITICAL_PENDING` | `0` | Critical pending items tolerated for closure |
 
-## Verificación
+## Verification
 
-Los tests cubren reglas de dominio, migración 3 desde el esquema 2 con datos, repositorios, turnos multi-turno, reparación de JSON, referencias inválidas, intentos de degradar ítems confirmados, preguntas repetidas, inyección de instrucciones en el mensaje del usuario, cancelación, reanudación, cierre forzado y el flujo completo de la TUI en modo headless.
+Tests cover domain rules, migration 3 from schema 2 with data, repositories, multi-turn turns, JSON repair, invalid references, attempts to downgrade confirmed items, repeated questions, instruction injection in the user message, cancellation, resumption, forced closure, and the full TUI flow in headless mode.
 
-No se ha realizado una llamada real a Reflection Beam: no hay clave en el entorno. La integración queda **no verificada en vivo**.
+No real call to Reflection Beam has been made: there is no key in the environment. The integration remains **unverified live**.

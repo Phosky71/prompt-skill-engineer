@@ -11,7 +11,6 @@ from rich.text import Text
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
-from textual.screen import Screen
 from textual.widgets import (
     Footer,
     Header,
@@ -29,8 +28,10 @@ from pse.application.interview.engine import InterviewService
 from pse.application.interview.models import InterviewSnapshot
 from pse.application.pagination import Page
 from pse.bootstrap import ApplicationContext
+from pse.domain.i18n import t
 from pse.domain.interview import ContradictionStatus, QuestionStatus
 from pse.domain.models import Session, SessionKind, SpecificationStatus
+from pse.interface.localized import LocalizedScreen as Screen
 from pse.interface.screens.lifecycle import ResumeReloadMixin
 
 logger = logging.getLogger(__name__)
@@ -41,32 +42,44 @@ SESSION_PAGE_SIZE = 30
 def _provider_label(context: ApplicationContext) -> str:
     provider = context.settings.ai_provider
     if provider == "fake":
-        return "fake · determinista, sin red"
-    return f"{provider} · modelo {context.settings.ai_model}"
+        return t("extra3.interface.screens.prompt_engineering._provider_label.001")
+    return t(
+        "screen.prompt_engineering.provider_model",
+        p1=provider,
+        p2=context.settings.ai_model,
+    )
 
 
 def _status_text(snapshot: InterviewSnapshot) -> str:
     sufficiency = snapshot.sufficiency
     if snapshot.session.status.value == "completed":
-        return f"Cerrada · {snapshot.interview.closure_reason or 'sin motivo'} · 100 %"
-    return (
-        f"{sufficiency.progress_percent} % de dimensiones obligatorias confirmadas · "
-        f"{len(sufficiency.missing_required)} pendientes · "
-        f"{sufficiency.open_contradictions} contradicciones abiertas"
+        return t(
+            "screen.prompt_engineering.closed_status",
+            p1=snapshot.interview.closure_reason
+            or t("extra3.interface.screens.prompt_engineering._status_text.001"),
+        )
+    return t(
+        "extra3.interface.screens.prompt_engineering._status_text.002",
+        p1=sufficiency.progress_percent,
+        p2=len(sufficiency.missing_required),
+        p3=sufficiency.open_contradictions,
     )
 
 
 def _specification_text(snapshot: InterviewSnapshot) -> Text:
     text = Text()
     for title, status in (
-        ("CONFIRMADO", SpecificationStatus.CONFIRMED),
-        ("INFERIDO", SpecificationStatus.INFERRED),
-        ("PENDIENTE", SpecificationStatus.PENDING),
+        (t("status.confirmed_upper"), SpecificationStatus.CONFIRMED),
+        (t("status.inferred_upper"), SpecificationStatus.INFERRED),
+        (t("status.pending_upper"), SpecificationStatus.PENDING),
     ):
         items = [item for item in snapshot.specification.items if item.status is status]
         text.append(f"{title}\n", style="bold")
         if not items:
-            text.append("  (sin elementos)\n", style="dim")
+            text.append(
+                t("extra3.interface.screens.prompt_engineering._specification_text.001"),
+                style="dim",
+            )
         for item in items:
             text.append(f"  [{item.dimension}] {item.statement}\n")
         text.append("\n")
@@ -75,7 +88,9 @@ def _specification_text(snapshot: InterviewSnapshot) -> Text:
         item for item in snapshot.contradictions if item.status is ContradictionStatus.OPEN
     ]
     if not open_contradictions:
-        text.append("  (ninguna abierta)\n", style="dim")
+        text.append(
+            t("extra4.interface.screens.prompt_engineering._specification_text.001"), style="dim"
+        )
     for contradiction in open_contradictions:
         text.append(f"  {contradiction.dimension}: {contradiction.description}\n", style="italic")
     text.append("\nPREGUNTAS\n", style="bold")
@@ -85,14 +100,23 @@ def _specification_text(snapshot: InterviewSnapshot) -> Text:
         if item.status in {QuestionStatus.ASKED, QuestionStatus.OPEN}
     ]
     if not active:
-        text.append("  (ninguna abierta)\n", style="dim")
+        text.append(
+            t("extra4.interface.screens.prompt_engineering._specification_text.002"), style="dim"
+        )
     for question in active:
         text.append(f"  {question.dimension}: {question.text}\n")
     text.append("\nSUFICIENCIA\n", style="bold")
     text.append(f"  {_status_text(snapshot)}\n")
-    text.append(f"  modelo sugiere: {'sí' if snapshot.sufficiency.model_suggested else 'no'}\n")
+    text.append(
+        t(
+            "extra5.interface.screens.prompt_engineering._specification_text.001",
+            p1=t("interface.screens.prompt_engineering._specification_text.001")
+            if snapshot.sufficiency.model_suggested
+            else "no",
+        )
+    )
     if snapshot.interview.specification_artifact_id is not None:
-        text.append("  especificación guardada como artefacto\n", style="dim")
+        text.append(t("interface.screens.prompt_engineering._specification_text.002"), style="dim")
     return text
 
 
@@ -102,11 +126,15 @@ def _conversation_text(snapshot: InterviewSnapshot) -> Text:
         if turn.status.value == "failed":
             text.append(f"[{turn.action.value} error] {turn.content}\n", style="red")
             continue
-        prefix = "Tú" if turn.role.value == "user" else "Entrevistador"
+        prefix = (
+            t("interface.screens.prompt_engineering._conversation_text.001")
+            if turn.role.value == "user"
+            else t("screen.prompt_engineering.interviewer_label")
+        )
         text.append(f"{prefix} · {turn.action.value}\n", style="bold")
         text.append(f"{turn.content}\n\n")
     if not snapshot.turns.items:
-        text.append("Todavía no hay turnos.", style="dim")
+        text.append(t("interface.screens.prompt_engineering._conversation_text.002"), style="dim")
     return text
 
 
@@ -114,7 +142,7 @@ class PromptEngineeringScreen(ResumeReloadMixin, Screen[None]):
     """List recoverable interviews and start a new one."""
 
     BINDINGS = [
-        Binding("n", "new_interview", "Nueva entrevista"),
+        Binding("n", "new_interview", "binding.new_interview"),
     ]
 
     def __init__(
@@ -141,15 +169,22 @@ class PromptEngineeringScreen(ResumeReloadMixin, Screen[None]):
         with Vertical(id="pe-panel"):
             yield Static("Prompt Engineering", id="pe-title", markup=False)
             yield Static(
-                "Entrevista adaptativa para construir una especificación viva. "
-                "No se genera todavía el prompt final.",
+                t("interface.screens.prompt_engineering.PromptEngineeringScreen.compose.001"),
                 id="pe-subtitle",
                 markup=False,
             )
-            yield Static("Cargando sesiones…", id="pe-status", markup=False)
+            yield Static(
+                t(
+                    "extra4.interface.screens.prompt_engineering.PromptEngineeringScreen.compose.001"
+                ),
+                id="pe-status",
+                markup=False,
+            )
             yield ListView(id="pe-sessions")
             yield Static(
-                "↑/↓ Navegar · Enter Reanudar · N Nueva entrevista · Esc Volver · Q Salir",
+                t(
+                    "extra4.interface.screens.prompt_engineering.PromptEngineeringScreen.compose.002"
+                ),
                 id="key-hints",
                 markup=False,
             )
@@ -188,9 +223,12 @@ class PromptEngineeringScreen(ResumeReloadMixin, Screen[None]):
             list_view.index = 0
             list_view.focus()
         self.query_one("#pe-status", Static).update(
-            "No hay entrevistas todavía. Pulsa N para crear una."
+            t("interface.screens.prompt_engineering.PromptEngineeringScreen._load.001")
             if page.total == 0
-            else f"{page.total} entrevista(s) recuperable(s)."
+            else t(
+                "extra5.interface.screens.prompt_engineering.PromptEngineeringScreen._load.001",
+                p1=page.total,
+            )
         )
         self.ready.set()
 
@@ -225,7 +263,7 @@ class PromptEngineeringScreen(ResumeReloadMixin, Screen[None]):
 class NewInterviewScreen(Screen[None]):
     """Collect project, title and initial idea."""
 
-    BINDINGS = [Binding("ctrl+s", "start", "Iniciar", priority=True)]
+    BINDINGS = [Binding("ctrl+s", "start", "binding.start", priority=True)]
 
     def __init__(
         self,
@@ -244,24 +282,40 @@ class NewInterviewScreen(Screen[None]):
         yield Header()
         with Vertical(id="new-interview-panel"):
             yield Static(
-                "Nueva skill" if self._kind is SessionKind.SKILL else "Nueva entrevista",
+                t("extra4.interface.screens.prompt_engineering.NewInterviewScreen.compose.001")
+                if self._kind is SessionKind.SKILL
+                else t(
+                    "extra4.interface.screens.prompt_engineering.NewInterviewScreen.compose.002"
+                ),
                 id="pe-title",
                 markup=False,
             )
             yield Static(
-                f"Proveedor activo: {_provider_label(self._app_context)}",
+                t(
+                    "extra5.interface.screens.prompt_engineering.NewInterviewScreen.compose.001",
+                    p1=_provider_label(self._app_context),
+                ),
                 id="new-provider",
                 markup=False,
             )
             if self._app_context.interview_model_error:
                 yield Static(
-                    f"Proveedor no disponible: {self._app_context.interview_model_error}",
+                    t(
+                        "extra5.interface.screens.prompt_engineering.NewInterviewScreen.compose.002",
+                        p1=self._app_context.interview_model_error,
+                    ),
                     id="new-provider-error",
                     markup=False,
                 )
-            yield Static("Proyecto", classes="field-label", markup=False)
+            yield Static(
+                t("screen.prompt_engineering.project_label"), classes="field-label", markup=False
+            )
             yield Input(value="Prompt Engineering", id="project-name")
-            yield Static("Idea inicial (multilínea)", classes="field-label", markup=False)
+            yield Static(
+                t("interface.screens.prompt_engineering.NewInterviewScreen.compose.001"),
+                classes="field-label",
+                markup=False,
+            )
             yield TextArea(
                 "",
                 id="initial-idea",
@@ -269,18 +323,27 @@ class NewInterviewScreen(Screen[None]):
                 tab_behavior="focus",
             )
             yield Static(
-                "Contexto de proyecto (ID de paquete aprobado, opcional)",
+                t("interface.screens.prompt_engineering.NewInterviewScreen.compose.002"),
                 classes="field-label",
                 markup=False,
             )
-            yield Input(placeholder="ID de paquete aprobado", id="knowledge-package")
+            yield Input(
+                placeholder=t(
+                    "extra3.interface.screens.prompt_engineering.NewInterviewScreen.compose.001"
+                ),
+                id="knowledge-package",
+            )
             yield LoadingIndicator(id="new-activity")
             yield Static(
-                "Ctrl+S Iniciar · Esc Volver · Q Salir",
+                t("extra4.interface.screens.prompt_engineering.NewInterviewScreen.compose.003"),
                 id="new-status",
                 markup=False,
             )
-            yield Static("Ctrl+S Iniciar · Esc Volver · Q Salir", id="key-hints", markup=False)
+            yield Static(
+                t("extra4.interface.screens.prompt_engineering.NewInterviewScreen.compose.004"),
+                id="key-hints",
+                markup=False,
+            )
         yield Footer()
 
     def on_mount(self) -> None:
@@ -293,16 +356,22 @@ class NewInterviewScreen(Screen[None]):
         idea = self.query_one("#initial-idea", TextArea).text.strip()
         if not project_name or not idea:
             self.query_one("#new-status", Static).update(
-                "El proyecto y la idea inicial son obligatorios."
+                t("interface.screens.prompt_engineering.NewInterviewScreen.action_start.001")
             )
             return
         self._working = True
         self.query_one("#new-activity", LoadingIndicator).display = True
-        self.query_one("#new-status", Static).update("Creando sesión y consultando al proveedor…")
+        self.query_one("#new-status", Static).update(
+            t("interface.screens.prompt_engineering.NewInterviewScreen.action_start.002")
+        )
         try:
             project = await self._service.get_or_create_project(project_name)
             title = idea.splitlines()[0].strip()[:100] or (
-                "Entrevista de skill" if self._kind is SessionKind.SKILL else "Entrevista de prompt"
+                t("extra3.interface.screens.prompt_engineering.NewInterviewScreen.action_start.001")
+                if self._kind is SessionKind.SKILL
+                else t(
+                    "extra3.interface.screens.prompt_engineering.NewInterviewScreen.action_start.002"
+                )
             )
             result = await self._service.start_interview(
                 project_id=project.id,
@@ -328,18 +397,21 @@ class NewInterviewScreen(Screen[None]):
                     )
                 except Exception as error:
                     self._report(error)
-                    knowledge_note = "La sesión se creó, pero el contexto no se pudo adjuntar."
+                    knowledge_note = t(
+                        "interface.screens.prompt_engineering.NewInterviewScreen.action_start.003"
+                    )
                 else:
-                    knowledge_note = (
-                        f"Contexto de proyecto adjunto: {len(added)} inferencia(s), "
-                        f"{len(contradictions)} contradicción(es) abiertas."
+                    knowledge_note = t(
+                        "interface.screens.prompt_engineering.NewInterviewScreen.action_start.004",
+                        p1=len(added),
+                        p2=len(contradictions),
                     )
         except Exception as error:
             self._working = False
             self.query_one("#new-activity", LoadingIndicator).display = False
             self._report(error)
             self.query_one("#new-status", Static).update(
-                "No se pudo iniciar la entrevista. Revisa el error y vuelve a intentarlo."
+                t("extra.interface.screens.prompt_engineering.NewInterviewScreen.action_start.001")
             )
             return
         self._working = False
@@ -366,14 +438,14 @@ class InterviewScreen(ResumeReloadMixin, Screen[None]):
     """Conversation plus live specification panel."""
 
     BINDINGS = [
-        Binding("ctrl+s", "submit", "Enviar", priority=True),
-        Binding("ctrl+x", "cancel", "Cancelar", priority=True),
-        Binding("ctrl+g", "confirm_all", "Confirmar inferencias", priority=True),
-        Binding("ctrl+r", "reject_all", "Rechazar inferencias", priority=True),
-        Binding("ctrl+t", "retry", "Reintentar", priority=True),
-        Binding("f2", "save_specification", "Guardar especificación", priority=True),
-        Binding("f3", "force_close", "Cerrar con pendientes", priority=True),
-        Binding("f5", "prompt_workspace", "Generar prompt", priority=True),
+        Binding("ctrl+s", "submit", "binding.submit", priority=True),
+        Binding("ctrl+x", "cancel", "binding.cancel", priority=True),
+        Binding("ctrl+g", "confirm_all", "binding.confirm_inferences", priority=True),
+        Binding("ctrl+r", "reject_all", "binding.reject_inferences", priority=True),
+        Binding("ctrl+t", "retry", "binding.retry", priority=True),
+        Binding("f2", "save_specification", "binding.save_specification", priority=True),
+        Binding("f3", "force_close", "binding.close_with_pending", priority=True),
+        Binding("f5", "prompt_workspace", "binding.generate_prompt", priority=True),
     ]
 
     def __init__(
@@ -401,23 +473,40 @@ class InterviewScreen(ResumeReloadMixin, Screen[None]):
         yield Header()
         with Vertical(id="interview-panel"):
             yield Static(
-                "Entrevista de skill"
+                t("extra3.interface.screens.prompt_engineering.InterviewScreen.compose.001")
                 if self._kind is SessionKind.SKILL
-                else "Entrevista de prompt",
+                else t("extra3.interface.screens.prompt_engineering.InterviewScreen.compose.002"),
                 id="pe-title",
                 markup=False,
             )
             yield Static(
-                f"Proveedor activo: {_provider_label(self._app_context)}",
+                t(
+                    "extra5.interface.screens.prompt_engineering.InterviewScreen.compose.001",
+                    p1=_provider_label(self._app_context),
+                ),
                 id="interview-provider",
                 markup=False,
             )
-            yield Static("Contexto de proyecto: no adjunto", id="interview-knowledge", markup=False)
+            yield Static(
+                t("extra.interface.screens.prompt_engineering.InterviewScreen.compose.001"),
+                id="interview-knowledge",
+                markup=False,
+            )
             with Horizontal(id="interview-layout"):
                 with VerticalScroll(id="conversation-scroll"):
-                    yield Static("Cargando entrevista…", id="conversation", markup=False)
+                    yield Static(
+                        t(
+                            "extra4.interface.screens.prompt_engineering.InterviewScreen.compose.001"
+                        ),
+                        id="conversation",
+                        markup=False,
+                    )
                 with VerticalScroll(id="spec-scroll"):
-                    yield Static("Cargando especificación…", id="specification", markup=False)
+                    yield Static(
+                        t("interface.screens.prompt_engineering.InterviewScreen.compose.001"),
+                        id="specification",
+                        markup=False,
+                    )
             yield LoadingIndicator(id="interview-activity")
             yield TextArea(
                 "",
@@ -427,8 +516,7 @@ class InterviewScreen(ResumeReloadMixin, Screen[None]):
             )
             yield Static("", id="interview-status", markup=False)
             yield Static(
-                "Ctrl+S Enviar · Ctrl+G Confirmar · Ctrl+R Rechazar · Ctrl+T Reintentar · "
-                "F2 Guardar · F3 Cerrar · F5 Prompt · Ctrl+X Cancelar · Esc Volver · Q Salir",
+                t("hint.interview"),
                 id="key-hints",
                 markup=False,
             )
@@ -455,7 +543,10 @@ class InterviewScreen(ResumeReloadMixin, Screen[None]):
         self._apply(snapshot)
         if session_context is not None and session_context.package_id is not None:
             self.query_one("#interview-knowledge", Static).update(
-                f"Contexto de proyecto: paquete {session_context.package_id} adjunto."
+                t(
+                    "extra3.interface.screens.prompt_engineering.InterviewScreen._load.001",
+                    p1=session_context.package_id,
+                )
             )
         self.ready.set()
 
@@ -467,7 +558,10 @@ class InterviewScreen(ResumeReloadMixin, Screen[None]):
         if snapshot.session.status.value == "completed":
             self.query_one("#answer", TextArea).disabled = True
             self.query_one("#interview-status", Static).update(
-                f"{_status_text(snapshot)} · Sesión cerrada; usa F2 para guardar otra versión."
+                t(
+                    "interface.screens.prompt_engineering.InterviewScreen._apply.001",
+                    p1=_status_text(snapshot),
+                )
             )
         self.query_one("#answer", TextArea).focus()
 
@@ -487,7 +581,7 @@ class InterviewScreen(ResumeReloadMixin, Screen[None]):
         self.query_one("#answer", TextArea).disabled = busy or completed
         if busy:
             self.query_one("#interview-status", Static).update(
-                "Trabajando… puedes cancelar con Ctrl+X."
+                t("extra3.interface.screens.prompt_engineering.InterviewScreen._set_busy.001")
             )
 
     async def _submit(self) -> None:
@@ -496,7 +590,7 @@ class InterviewScreen(ResumeReloadMixin, Screen[None]):
         text = self.query_one("#answer", TextArea).text.strip()
         if not text:
             self.query_one("#interview-status", Static).update(
-                "Escribe una respuesta antes de enviar."
+                t("extra.interface.screens.prompt_engineering.InterviewScreen._submit.001")
             )
             return
         self._set_busy(True)
@@ -504,20 +598,21 @@ class InterviewScreen(ResumeReloadMixin, Screen[None]):
             result = await self._service.submit_answer(self._snapshot.session.id, text)
         except asyncio.CancelledError:
             self.query_one("#interview-status", Static).update(
-                "Turno cancelado; el usuario puede reintentarlo con Ctrl+T."
+                t("extra.interface.screens.prompt_engineering.InterviewScreen._submit.002")
             )
             return
         except Exception as error:
             self._report(error)
             self.query_one("#interview-status", Static).update(
-                "El turno quedó guardado. Pulsa Ctrl+T para reintentar."
+                t("interface.screens.prompt_engineering.InterviewScreen._submit.001")
             )
             return
         else:
             self._apply(result.snapshot)
             self.query_one("#answer", TextArea).text = ""
             self.query_one("#interview-status", Static).update(
-                "Turno aplicado. " + _status_text(result.snapshot)
+                t("extra4.interface.screens.prompt_engineering.InterviewScreen._submit.001")
+                + _status_text(result.snapshot)
             )
         finally:
             self._set_busy(False)
@@ -562,8 +657,11 @@ class InterviewScreen(ResumeReloadMixin, Screen[None]):
         else:
             await self._load()
             self.query_one("#interview-status", Static).update(
-                f"Especificación guardada como artefacto {artifact.id} "
-                f"(v{artifact.current_version})."
+                t(
+                    "interface.screens.prompt_engineering.InterviewScreen._save.001",
+                    p1=artifact.id,
+                    p2=artifact.current_version,
+                )
             )
         finally:
             self._set_busy(False)
@@ -575,7 +673,7 @@ class InterviewScreen(ResumeReloadMixin, Screen[None]):
         try:
             snapshot = await self._service.force_close(
                 self._snapshot.session.id,
-                reason="Cierre explícito del usuario; la especificación puede tener pendientes.",
+                reason=t("interface.screens.prompt_engineering.InterviewScreen._close.001"),
             )
         except Exception as error:
             self._report(error)
@@ -590,7 +688,9 @@ class InterviewScreen(ResumeReloadMixin, Screen[None]):
     def action_cancel(self) -> None:
         if self._worker is not None and self._worker.is_running:
             self._worker.cancel()
-            self.query_one("#interview-status", Static).update("Cancelando turno…")
+            self.query_one("#interview-status", Static).update(
+                t("extra4.interface.screens.prompt_engineering.InterviewScreen.action_cancel.001")
+            )
 
     def action_confirm_all(self) -> None:
         self._start_worker(self._confirm(confirm=True))
@@ -613,7 +713,9 @@ class InterviewScreen(ResumeReloadMixin, Screen[None]):
 
             if self._snapshot is None or self._snapshot.session.status.value != "completed":
                 self.query_one("#interview-status", Static).update(
-                    "Cierra la entrevista antes de generar la skill."
+                    t(
+                        "interface.screens.prompt_engineering.InterviewScreen.action_prompt_workspace.001"
+                    )
                 )
                 return
             self.app.push_screen(SkillWorkspaceScreen(self._app_context, self._session_id))
@@ -622,7 +724,9 @@ class InterviewScreen(ResumeReloadMixin, Screen[None]):
 
         if self._snapshot is None or self._snapshot.session.status.value != "completed":
             self.query_one("#interview-status", Static).update(
-                "Cierra la entrevista antes de generar el prompt."
+                t(
+                    "interface.screens.prompt_engineering.InterviewScreen.action_prompt_workspace.002"
+                )
             )
             return
         self.app.push_screen(PromptWorkspaceScreen(self._app_context, self._session_id))

@@ -9,7 +9,6 @@ from uuid import UUID
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Vertical, VerticalScroll
-from textual.screen import Screen
 from textual.widgets import (
     Footer,
     Header,
@@ -24,6 +23,7 @@ from textual.worker import Worker
 
 from pse.application.knowledge.security import redact_knowledge
 from pse.bootstrap import ApplicationContext
+from pse.domain.i18n import t
 from pse.domain.knowledge import (
     KnowledgeContextPolicy,
     KnowledgeEntry,
@@ -34,10 +34,11 @@ from pse.domain.knowledge import (
     KnowledgeOrigin,
     KnowledgeProposal,
 )
+from pse.interface.localized import LocalizedScreen as Screen
 
 
 class KnowledgeEntryEditorScreen(Screen[None]):
-    BINDINGS = [Binding("ctrl+s", "save", "Guardar", priority=True)]
+    BINDINGS = [Binding("ctrl+s", "save", "binding.save", priority=True)]
 
     def __init__(
         self, context: ApplicationContext, project_id: UUID, entry_id: UUID | None = None
@@ -56,25 +57,61 @@ class KnowledgeEntryEditorScreen(Screen[None]):
         yield Header()
         with VerticalScroll(id="new-interview-panel"):
             yield Static(
-                "Editar entrada de conocimiento" if self._entry_id else "Nueva entrada",
+                t(
+                    "extra3.interface.screens.knowledge_editors.KnowledgeEntryEditorScreen.compose.001"
+                )
+                if self._entry_id
+                else t(
+                    "extra4.interface.screens.knowledge_editors.KnowledgeEntryEditorScreen.compose.001"
+                ),
                 id="pe-title",
                 markup=False,
             )
-            yield Static("Clave estable (solo creación)", classes="field-label", markup=False)
+            yield Static(
+                t("interface.screens.knowledge_editors.KnowledgeEntryEditorScreen.compose.001"),
+                classes="field-label",
+                markup=False,
+            )
             yield Input(id="knowledge-stable-key")
-            yield Static("Título", classes="field-label", markup=False)
+            yield Static(
+                t("interface.screens.knowledge_editors.KnowledgeEntryEditorScreen.compose.002"),
+                classes="field-label",
+                markup=False,
+            )
             yield Input(id="knowledge-title")
-            yield Static("Tipo", classes="field-label", markup=False)
+            yield Static(
+                t("screen.knowledge.editor_type_label"), classes="field-label", markup=False
+            )
             yield Input(id="knowledge-type", value="objective")
-            yield Static("Estado (confirmed/inferred/pending)", classes="field-label", markup=False)
+            yield Static(
+                t(
+                    "extra4.interface.screens.knowledge_editors.KnowledgeEntryEditorScreen.compose.002"
+                ),
+                classes="field-label",
+                markup=False,
+            )
             yield Input(id="knowledge-state", value="inferred")
-            yield Static("Etiquetas separadas por comas", classes="field-label", markup=False)
+            yield Static(
+                t(
+                    "extra3.interface.screens.knowledge_editors.KnowledgeEntryEditorScreen.compose.002"
+                ),
+                classes="field-label",
+                markup=False,
+            )
             yield Input(id="knowledge-tags")
-            yield Static("Contenido", classes="field-label", markup=False)
+            yield Static(
+                t("screen.knowledge.editor_content_label"), classes="field-label", markup=False
+            )
             yield TextArea(id="knowledge-content", soft_wrap=True)
-            yield Static("Detalles JSON (opcional)", classes="field-label", markup=False)
+            yield Static(
+                t(
+                    "extra4.interface.screens.knowledge_editors.KnowledgeEntryEditorScreen.compose.003"
+                ),
+                classes="field-label",
+                markup=False,
+            )
             yield TextArea(id="knowledge-details", text="{}")
-            yield Static("Ctrl+S Guardar · Esc Volver", id="new-status", markup=False)
+            yield Static(t("hint.ctrl_s_save_esc_back"), id="new-status", markup=False)
         yield Footer()
 
     async def on_mount(self) -> None:
@@ -154,7 +191,11 @@ class KnowledgeEntryEditorScreen(Screen[None]):
                 )
         except Exception as error:
             self.query_one("#new-status", Static).update(
-                f"No se pudo guardar: {type(error).__name__}: {error}"
+                t(
+                    "extra.interface.screens.knowledge_editors.KnowledgeEntryEditorScreen._save.001",
+                    p1=type(error).__name__,
+                    p2=error,
+                )
             )
         else:
             self.app.pop_screen()
@@ -168,8 +209,8 @@ class KnowledgeEntryEditorScreen(Screen[None]):
 
 class KnowledgeHistoryScreen(Screen[None]):
     BINDINGS = [
-        Binding("d", "diff", "Diff", priority=True),
-        Binding("r", "revert", "Revertir", priority=True),
+        Binding("d", "diff", "binding.diff", priority=True),
+        Binding("r", "revert", "binding.revert", priority=True),
     ]
 
     def __init__(self, context: ApplicationContext, project_id: UUID, entry_id: UUID) -> None:
@@ -183,13 +224,21 @@ class KnowledgeHistoryScreen(Screen[None]):
     def compose(self) -> ComposeResult:
         yield Header()
         with Vertical(id="pe-panel"):
-            yield Static("Historial de conocimiento", id="pe-title", markup=False)
-            yield Static("Cargando versiones.", id="pe-status", markup=False)
+            yield Static(
+                t("extra3.interface.screens.knowledge_editors.KnowledgeHistoryScreen.compose.001"),
+                id="pe-title",
+                markup=False,
+            )
+            yield Static(
+                t("extra4.interface.screens.knowledge_editors.KnowledgeHistoryScreen.compose.001"),
+                id="pe-status",
+                markup=False,
+            )
             yield ListView(id="knowledge-versions")
             with VerticalScroll(id="knowledge-history-scroll"):
                 yield Static("", id="knowledge-history-detail", markup=False)
             yield Static(
-                "↑/↓ Navegar · D Diff con la anterior · R Revertir · Esc Volver",
+                t("extra3.interface.screens.knowledge_editors.KnowledgeHistoryScreen.compose.002"),
                 id="key-hints",
                 markup=False,
             )
@@ -219,7 +268,12 @@ class KnowledgeHistoryScreen(Screen[None]):
             )
         if self._versions:
             list_view.index = 0
-        self.query_one("#pe-status", Static).update(f"{len(self._versions)} versión(es).")
+        self.query_one("#pe-status", Static).update(
+            t(
+                "interface.screens.knowledge_editors.KnowledgeHistoryScreen.on_mount.001",
+                p1=len(self._versions),
+            )
+        )
         self.ready.set()
 
     def _selected(self) -> KnowledgeEntryVersion | None:
@@ -248,7 +302,10 @@ class KnowledgeHistoryScreen(Screen[None]):
             self._report(error)
         else:
             self.query_one("#knowledge-history-detail", Static).update(
-                redact_knowledge(diff)[:60_000] or "(sin cambios)"
+                redact_knowledge(diff)[:60_000]
+                or t(
+                    "extra3.interface.screens.knowledge_editors.KnowledgeHistoryScreen._show_diff.001"
+                )
             )
 
     def action_revert(self) -> None:
@@ -274,8 +331,8 @@ class KnowledgeHistoryScreen(Screen[None]):
 
 class KnowledgeImportScreen(Screen[None]):
     BINDINGS = [
-        Binding("f8", "preview", "Vista previa", priority=True),
-        Binding("f9", "import", "Importar", priority=True),
+        Binding("f8", "preview", "binding.preview", priority=True),
+        Binding("f9", "import", "binding.import", priority=True),
     ]
 
     def __init__(self, context: ApplicationContext, project_id: UUID) -> None:
@@ -286,10 +343,18 @@ class KnowledgeImportScreen(Screen[None]):
     def compose(self) -> ComposeResult:
         yield Header()
         with Vertical(id="pe-panel"):
-            yield Static("Importar documentación", id="pe-title", markup=False)
-            yield Static("Ruta del directorio (.md/.txt)", classes="field-label", markup=False)
+            yield Static(
+                t("interface.screens.knowledge_editors.KnowledgeImportScreen.compose.001"),
+                id="pe-title",
+                markup=False,
+            )
+            yield Static(
+                t("extra3.interface.screens.knowledge_editors.KnowledgeImportScreen.compose.001"),
+                classes="field-label",
+                markup=False,
+            )
             yield Input(id="knowledge-import-path")
-            yield Static("F8 Vista previa · F9 Importar · Esc Volver", id="key-hints", markup=False)
+            yield Static(t("hint.f8_preview_f9_import_esc_back"), id="key-hints", markup=False)
             with VerticalScroll(id="knowledge-import-scroll"):
                 yield Static("", id="knowledge-import-report", markup=False)
         yield Footer()
@@ -330,13 +395,19 @@ class KnowledgeImportScreen(Screen[None]):
             self.query_one("#knowledge-import-report", Static).update(self._report_text(report))
 
     def _report_text(self, report: KnowledgeImportReport) -> str:
-        lines = [f"Aceptados: {len(report.accepted)} · Omitidos: {len(report.skipped)}"]
+        lines = [
+            t(
+                "extra5.interface.screens.knowledge_editors.KnowledgeImportScreen._report_text.001",
+                p1=len(report.accepted),
+                p2=len(report.skipped),
+            )
+        ]
         for item in report.accepted:
             lines.append(f"OK {item.label} ({item.size_bytes} bytes)")
         for item in report.skipped:
-            lines.append(f"OMITIDO {item.label}: {item.reason}")
+            lines.append(t("status.omitted_item", p1=item.label, p2=item.reason))
         for warning in report.warnings:
-            lines.append(f"AVISO: {warning}")
+            lines.append(t("cli.warning.prefix", p1=warning))
         return "\n".join(lines)
 
     def _report(self, error: Exception) -> None:
@@ -347,7 +418,7 @@ class KnowledgeImportScreen(Screen[None]):
 
 
 class KnowledgePolicyScreen(Screen[None]):
-    BINDINGS = [Binding("ctrl+s", "save", "Guardar", priority=True)]
+    BINDINGS = [Binding("ctrl+s", "save", "binding.save", priority=True)]
 
     def __init__(self, context: ApplicationContext, project_id: UUID) -> None:
         super().__init__()
@@ -357,16 +428,32 @@ class KnowledgePolicyScreen(Screen[None]):
     def compose(self) -> ComposeResult:
         yield Header()
         with Vertical(id="pe-panel"):
-            yield Static("Política de contexto del proyecto", id="pe-title", markup=False)
-            yield Static("Tipos permitidos (separados por comas)", classes="field-label")
+            yield Static(
+                t("interface.screens.knowledge_editors.KnowledgePolicyScreen.compose.001"),
+                id="pe-title",
+                markup=False,
+            )
+            yield Static(
+                t("extra3.interface.screens.knowledge_editors.KnowledgePolicyScreen.compose.001"),
+                classes="field-label",
+            )
             yield Input(id="knowledge-policy-types")
-            yield Static("Presupuesto de caracteres", classes="field-label")
+            yield Static(
+                t("extra3.interface.screens.knowledge_editors.KnowledgePolicyScreen.compose.002"),
+                classes="field-label",
+            )
             yield Input(id="knowledge-policy-chars")
-            yield Static("Presupuesto de tokens estimados", classes="field-label")
+            yield Static(
+                t("extra3.interface.screens.knowledge_editors.KnowledgePolicyScreen.compose.003"),
+                classes="field-label",
+            )
             yield Input(id="knowledge-policy-tokens")
-            yield Static("¿Nunca enviar conocimiento? (s/n)", classes="field-label")
+            yield Static(
+                t("interface.screens.knowledge_editors.KnowledgePolicyScreen.compose.002"),
+                classes="field-label",
+            )
             yield Input(id="knowledge-policy-never")
-            yield Static("Ctrl+S Guardar · Esc Volver", id="new-status", markup=False)
+            yield Static(t("hint.ctrl_s_save_esc_back"), id="new-status", markup=False)
         yield Footer()
 
     async def on_mount(self) -> None:
@@ -392,12 +479,21 @@ class KnowledgePolicyScreen(Screen[None]):
                 budget_chars=int(self.query_one("#knowledge-policy-chars", Input).value),
                 budget_tokens=int(self.query_one("#knowledge-policy-tokens", Input).value),
                 never_send=self.query_one("#knowledge-policy-never", Input).value.strip().casefold()
-                in {"s", "si", "sí", "yes", "y"},
+                in {
+                    "s",
+                    "si",
+                    t("interface.screens.knowledge_editors.KnowledgePolicyScreen._save.001"),
+                    "yes",
+                    "y",
+                },
             )
             await self._app_context.knowledge_service.update_policy(self._project_id, policy)
         except Exception as error:
             self.query_one("#new-status", Static).update(
-                f"No se pudo guardar: {type(error).__name__}"
+                t(
+                    "extra.interface.screens.knowledge_editors.KnowledgePolicyScreen._save.001",
+                    p1=type(error).__name__,
+                )
             )
         else:
             self.app.pop_screen()
@@ -405,8 +501,8 @@ class KnowledgePolicyScreen(Screen[None]):
 
 class KnowledgeProposalsScreen(Screen[None]):
     BINDINGS = [
-        Binding("a", "accept", "Aceptar", priority=True),
-        Binding("d", "reject", "Rechazar", priority=True),
+        Binding("a", "accept", "binding.accept", priority=True),
+        Binding("d", "reject", "binding.reject", priority=True),
     ]
 
     def __init__(self, context: ApplicationContext, project_id: UUID) -> None:
@@ -419,13 +515,25 @@ class KnowledgeProposalsScreen(Screen[None]):
     def compose(self) -> ComposeResult:
         yield Header()
         with Vertical(id="pe-panel"):
-            yield Static("Propuestas de conocimiento", id="pe-title", markup=False)
-            yield Static("Cargando propuestas.", id="pe-status", markup=False)
+            yield Static(
+                t(
+                    "extra3.interface.screens.knowledge_editors.KnowledgeProposalsScreen.compose.001"
+                ),
+                id="pe-title",
+                markup=False,
+            )
+            yield Static(
+                t(
+                    "extra4.interface.screens.knowledge_editors.KnowledgeProposalsScreen.compose.001"
+                ),
+                id="pe-status",
+                markup=False,
+            )
             yield ListView(id="knowledge-proposals")
             with VerticalScroll(id="knowledge-proposal-scroll"):
                 yield Static("", id="knowledge-proposal-detail", markup=False)
             yield Static(
-                "↑/↓ Navegar · A Aceptar · D Rechazar · Esc Volver",
+                t("hint.navigate_accept_reject_esc_back"),
                 id="key-hints",
                 markup=False,
             )
@@ -455,7 +563,12 @@ class KnowledgeProposalsScreen(Screen[None]):
             )
         if self._proposals:
             list_view.index = 0
-        self.query_one("#pe-status", Static).update(f"{len(self._proposals)} propuesta(s).")
+        self.query_one("#pe-status", Static).update(
+            t(
+                "extra5.interface.screens.knowledge_editors.KnowledgeProposalsScreen.on_mount.001",
+                p1=len(self._proposals),
+            )
+        )
         self.ready.set()
 
     def _selected(self) -> KnowledgeProposal | None:

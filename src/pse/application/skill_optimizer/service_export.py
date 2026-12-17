@@ -10,6 +10,7 @@ from pse.application.skill_manifest import (
 )
 from pse.application.skill_optimizer.service_base import SkillOptimizerBase
 from pse.domain.errors import SkillImportError
+from pse.domain.i18n import t
 from pse.domain.models import utc_now
 from pse.domain.skill import SkillExportResult
 from pse.domain.skill_optimizer import SkillAnalysisStatus, SkillImportResult
@@ -28,7 +29,11 @@ class SkillExportOperations(SkillOptimizerBase):
     ) -> SkillExportResult:
         record = await self._repos.imports.latest_for_session(session_id)
         if record is None:
-            raise SkillImportError("No hay una skill importada para exportar")
+            raise SkillImportError(
+                t(
+                    "extra2.application.skill_optimizer.service_export.SkillExportOperations.export_skill.001"
+                )
+            )
         target = Path(destination).expanduser()
         if not target.is_absolute():
             target = Path.cwd() / target
@@ -40,8 +45,9 @@ class SkillExportOperations(SkillOptimizerBase):
             raise SkillImportError(
                 "Refusing to overwrite the original import directory",
                 user_message=(
-                    "El destino es el directorio original. Confirma explícitamente "
-                    "que quieres modificarlo."
+                    t(
+                        "application.skill_optimizer.service_export.SkillExportOperations.export_skill.001"
+                    )
                 ),
             )
         return await self._skill_service.export_skill(session_id, target, overwrite=overwrite)
@@ -96,10 +102,18 @@ class SkillExportOperations(SkillOptimizerBase):
     async def import_summary(self, session_id: UUID) -> SkillImportResult:
         record = await self._repos.imports.latest_for_session(session_id)
         if record is None or record.artifact_id is None:
-            raise SkillImportError("La importación no está completa")
+            raise SkillImportError(
+                t(
+                    "application.skill_optimizer.service_export.SkillExportOperations.import_summary.001"
+                )
+            )
         generation = await self._skill_repos.generations.get(record.generation_id)
         if generation is None:
-            raise SkillImportError("La generación importada no existe")
+            raise SkillImportError(
+                t(
+                    "application.skill_optimizer.service_export.SkillExportOperations.import_summary.002"
+                )
+            )
         return SkillImportResult(
             import_record=record,
             report=record.report,

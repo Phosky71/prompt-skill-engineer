@@ -27,6 +27,7 @@ from pse.domain.errors import (
     PromptArtifactEditedError,
     PromptValidationError,
 )
+from pse.domain.i18n import t
 from pse.domain.models import (
     utc_now,
 )
@@ -55,7 +56,11 @@ class SkillOptimizationOperations(SkillServiceBase):
     ) -> SkillOptimizationResult:
         generation = await self._repos.generations.get(generation_id)
         if generation is None or generation.artifact_id is None:
-            raise PromptValidationError("La skill no tiene manifiesto")
+            raise PromptValidationError(
+                t(
+                    "application.skill_architect.optimization.SkillOptimizationOperations.apply_accepted.001"
+                )
+            )
         await self._current(generation.artifact_id, generation)
         accepted = [
             proposal
@@ -64,10 +69,18 @@ class SkillOptimizationOperations(SkillServiceBase):
             and (proposal_ids is None or proposal.id in proposal_ids)
         ]
         if not accepted:
-            raise PromptValidationError("No hay propuestas aceptadas para aplicar")
+            raise PromptValidationError(
+                t(
+                    "extra.application.skill_architect.optimization.SkillOptimizationOperations.apply_accepted.001"
+                )
+            )
         iterations = await self._repos.iterations.list_for_generation(generation.id)
         if len(iterations) >= self._config.max_optimization_iterations:
-            raise PromptValidationError("Se alcanzó el límite de iteraciones de skill")
+            raise PromptValidationError(
+                t(
+                    "application.skill_architect.optimization.SkillOptimizationOperations.apply_accepted.002"
+                )
+            )
         files, sections = self._apply_replacements(generation, accepted)
         manifest = build_skill_manifest(
             generation.skill_id, generation.name, generation.description, files
@@ -85,7 +98,9 @@ class SkillOptimizationOperations(SkillServiceBase):
                 manifest,
                 author="PSE",
                 origin=self._origin(),
-                note="Optimización de skill: "
+                note=t(
+                    "application.skill_architect.optimization.SkillOptimizationOperations.apply_accepted.003"
+                )
                 + ", ".join(str(proposal.id) for proposal in accepted),
             )
         except ArtifactIntegrityError as error:
@@ -95,7 +110,9 @@ class SkillOptimizationOperations(SkillServiceBase):
                 )
             )
             raise PromptArtifactEditedError(
-                "El manifiesto de la skill fue editado fuera de la aplicación"
+                t(
+                    "application.skill_architect.optimization.SkillOptimizationOperations.apply_accepted.004"
+                )
             ) from error
         except Exception as error:
             await self._repos.iterations.update(
@@ -104,7 +121,9 @@ class SkillOptimizationOperations(SkillServiceBase):
                 )
             )
             raise PromptValidationError(
-                "No se pudo guardar la nueva versión de la skill"
+                t(
+                    "application.skill_architect.optimization.SkillOptimizationOperations.apply_accepted.005"
+                )
             ) from error
         updated = generation.model_copy(
             update={
@@ -154,15 +173,25 @@ class SkillOptimizationOperations(SkillServiceBase):
     async def adopt_manual_edit(self, session_id: UUID) -> SkillWorkspace:
         generation = await self._repos.generations.latest_for_session(session_id)
         if generation is None or generation.artifact_id is None:
-            raise PromptValidationError("No hay una skill generada que adoptar")
+            raise PromptValidationError(
+                t(
+                    "extra.application.skill_architect.optimization.SkillOptimizationOperations.adopt_manual_edit.001"
+                )
+            )
         try:
             version = await self._artifact_store.adopt_external_changes(
                 generation.artifact_id,
                 author="user",
-                note="Edición manual del manifiesto adoptada.",
+                note=t(
+                    "application.skill_architect.optimization.SkillOptimizationOperations.adopt_manual_edit.001"
+                ),
             )
         except Exception as error:
-            raise PromptValidationError("No se pudo adoptar la edición manual") from error
+            raise PromptValidationError(
+                t(
+                    "application.skill_architect.optimization.SkillOptimizationOperations.adopt_manual_edit.002"
+                )
+            ) from error
         files, payload = parse_skill_manifest(version.content)
         parsed = parse_skill_sections(
             next(file.content for file in files if file.path == "SKILL.md")
@@ -199,21 +228,41 @@ class SkillOptimizationOperations(SkillServiceBase):
     ) -> SkillExportResult:
         generation = await self._repos.generations.latest_for_session(session_id)
         if generation is None or generation.artifact_id is None:
-            raise PromptValidationError("No hay una skill generada para exportar")
+            raise PromptValidationError(
+                t(
+                    "extra.application.skill_architect.optimization.SkillOptimizationOperations.export_skill.001"
+                )
+            )
         current = await self._current(generation.artifact_id, generation)
         files, _ = parse_skill_manifest(current.content)
         target = Path(destination).expanduser()
         if not target.is_absolute():
             target = Path.cwd() / target
         if target.is_symlink():
-            raise PromptValidationError("La ruta de exportación no puede ser un symlink")
+            raise PromptValidationError(
+                t(
+                    "application.skill_architect.optimization.SkillOptimizationOperations.export_skill.001"
+                )
+            )
         if target.exists() and not target.is_dir():
-            raise PromptValidationError("La ruta de exportación debe ser un directorio")
+            raise PromptValidationError(
+                t(
+                    "application.skill_architect.optimization.SkillOptimizationOperations.export_skill.002"
+                )
+            )
         if target.exists() and not overwrite:
-            raise PromptValidationError("El directorio de destino ya existe")
+            raise PromptValidationError(
+                t(
+                    "application.skill_architect.optimization.SkillOptimizationOperations.export_skill.003"
+                )
+            )
         parent = target.parent
         if not parent.is_dir():
-            raise PromptValidationError("El directorio padre no existe")
+            raise PromptValidationError(
+                t(
+                    "extra.application.skill_architect.optimization.SkillOptimizationOperations.export_skill.002"
+                )
+            )
         temp_root = Path(tempfile.mkdtemp(prefix=".pse-skill-", dir=parent))
         backup: Path | None = None
         try:
@@ -222,9 +271,17 @@ class SkillOptimizationOperations(SkillServiceBase):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(file.content.encode("utf-8"))
                 if not path.resolve().is_relative_to(temp_root.resolve()):
-                    raise PromptValidationError("Ruta de recurso fuera del destino")
+                    raise PromptValidationError(
+                        t(
+                            "application.skill_architect.optimization.SkillOptimizationOperations.export_skill.004"
+                        )
+                    )
                 if sha256_text(path.read_bytes().decode("utf-8")) != file.sha256:
-                    raise PromptValidationError("Hash de archivo exportado no coincide")
+                    raise PromptValidationError(
+                        t(
+                            "extra.application.skill_architect.optimization.SkillOptimizationOperations.export_skill.003"
+                        )
+                    )
             if target.exists():
                 backup = parent / f".pse-skill-backup-{uuid4().hex}"
                 target.rename(backup)

@@ -1,161 +1,162 @@
-# Skill Optimizer (Fase 6)
+# Skill Optimizer
 
-Skill Optimizer importa una skill existente, analiza una **copia versionada**
-dentro de PSE, presenta hallazgos y propuestas revisables y exporta el
-resultado como archivos normales. El original en disco no se modifica salvo una
-exportación explícita con confirmación reforzada.
+**English** | [Español](es/SKILL_OPTIMIZER.md)
+
+
+Skill Optimizer imports an existing skill, analyzes a **versioned copy**
+inside PSE, presents findings and reviewable proposals, and exports the
+result as regular files. The original on disk is not modified except through an
+explicit export with reinforced confirmation.
 
 ```text
-Importación segura (solo lectura)
-  -> copia compuesta v1 inmutable
-  -> análisis determinista
-  -> análisis IA opcional, validado y con secretos enmascarados
-  -> propuestas con diff y garantías de preservación
-  -> aplicación atómica como versión nueva
-  -> comparación con el original y exportación
+Safe import (read-only)
+  -> immutable composite copy v1
+  -> deterministic analysis
+  -> optional AI analysis, validated and with secrets masked
+  -> proposals with diff and preservation guarantees
+  -> atomic apply as a new version
+  -> comparison with the original and export
 ```
 
-## Importación
+## Import
 
-Formatos soportados en esta fase:
+Formats supported currently:
 
-- Directorio con `SKILL.md` en la raíz (formato recomendado por OpenCode).
-- Archivo `SKILL.md` suelto.
+- Directory with `SKILL.md` at the root (recommended OpenCode format).
+- Standalone `SKILL.md` file.
 
-No se importan `.zip`, URL ni archivos Markdown planos con otro nombre. Es una
-decisión conservadora para no añadir defensas de *zip-slip*/*zip bomb* sin
-verificación real.
+`.zip` files, URLs, and flat Markdown files with another name are not imported.
+This is a conservative decision to avoid adding *zip-slip*/*zip bomb* defenses
+without real verification.
 
-El escáner es **solo lectura** y aplica:
+The scanner is **read-only** and applies:
 
-- Resolución de la raíz y rechazo de raíz symlink.
-- Recorrido sin seguir symlinks; los encontrados se omiten y se informan.
-- Rechazo de traversal, nombres reservados/peligrosos, ocultos y `SKILL.md`
-  anidados.
-- Límites configurables: número de archivos, bytes por archivo, bytes totales
-  y profundidad.
-- Detección de binarios (NUL), UTF-8 inválido y archivos vacíos.
-- Hash SHA-256 por archivo y hash de fuente para detectar duplicados/cambios.
-- Informe con archivos aceptados, omitidos, motivo, formato, avisos y totales.
+- Root resolution and rejection of symlink roots.
+- Traversal without following symlinks; any found are skipped and reported.
+- Rejection of traversal, reserved/dangerous names, hidden files, and nested
+  `SKILL.md`.
+- Configurable limits: number of files, bytes per file, total bytes, and depth.
+- Detection of binaries (NUL), invalid UTF-8, and empty files.
+- SHA-256 hash per file and source hash to detect duplicates/changes.
+- Report with accepted and skipped files, reason, format, warnings, and totals.
 
-La skill se guarda como manifiesto compuesto en
-`skills/<session_id>/manifest.json` con origen `imported`. La versión 1 es el
-estado original y es inmutable. Reimportar la misma ruta con el mismo hash
-reutiliza la sesión; si cambió, ofrece una versión nueva o una sesión nueva sin
-sobrescribir. La ruta absoluta se conserva solo para impedir que una
-exportación sobrescriba el origen por accidente; no se escribe en logs ni se
-muestra completa en la UI.
+The skill is stored as a composite manifest in
+`skills/<session_id>/manifest.json` with origin `imported`. Version 1 is the
+original state and is immutable. Re-importing the same path with the same hash
+reuses the session; if it changed, it offers a new version or a new session
+without overwriting. The absolute path is kept only to prevent an export from
+accidentally overwriting the source; it is not written to logs and is not shown
+in full in the UI.
 
-La sesión usa `kind=skill` y `role=skill_optimization`. Se eligió `role` porque
-la migración 5 fijó el `CHECK` de `sessions.kind`; cambiar el `CHECK` habría
-requerido reconstruir una tabla con muchas claves foráneas. El resultado
-funcional es una sesión tipada y separada de Prompt y Skill Creation.
+The session uses `kind=skill` and `role=skill_optimization`. `role` was chosen
+because migration 5 fixed the `CHECK` on `sessions.kind`; changing the `CHECK`
+would have required rebuilding a table with many foreign keys. The functional
+result is a typed session separate from Prompt and Skill Creation.
 
-## Análisis determinista
+## Deterministic analysis
 
-`application/skill_optimizer/quality.py` no usa IA y nunca ejecuta contenido.
-Detecta:
+`application/skill_optimizer/quality.py` does not use AI and never executes content.
+It detects:
 
-| Grupo | Ejemplos |
+| Group | Examples |
 |---|---|
-| Estructura | frontmatter inválido, `description` ausente/corta/larga, secciones vacías o duplicadas, orden incoherente, recursos inexistentes/huérfanos |
-| Ambigüedad | «algunos», «etc.», «si es necesario», «cuando sea posible», «apropiado» |
-| Contradicción | «siempre X» frente a «nunca X» con objeto similar |
-| Redundancia | párrafos idénticos y casi idénticos por `difflib` con umbral configurable |
-| Responsabilidad | ámbito sin exclusiones, ausencia de restricciones, solapamiento entre secciones |
-| Dependencia | variables de entorno y skills referenciadas que no constan en dependencias |
-| Seguridad | comandos destructivos, descarga+ejecución, `eval`/`exec`, exfiltración, secretos e instrucciones para desactivar salvaguardas |
+| Structure | invalid frontmatter, missing/short/long `description`, empty or duplicate sections, inconsistent order, nonexistent/orphaned resources |
+| Ambiguity | "some", "etc.", "if necessary", "when possible", "appropriate" |
+| Contradiction | "always X" versus "never X" with a similar object |
+| Redundancy | identical and near-identical paragraphs via `difflib` with a configurable threshold |
+| Responsibility | scope without exclusions, absence of constraints, overlap between sections |
+| Dependency | environment variables and referenced skills not listed in dependencies |
+| Security | destructive commands, download+execute, `eval`/`exec`, exfiltration, secrets, and instructions to disable safeguards |
 
-Los límites son deliberadamente conservadores: son heurísticas, no una
-comprensión semántica. Los falsos positivos se revisan como propuestas y nunca
-se aplican solos.
+The limits are deliberately conservative: these are heuristics, not semantic
+understanding. False positives are reviewed as proposals and are never
+applied on their own.
 
-Los secretos se enmascaran en la UI, en los hallazgos, en el contexto enviado
-al proveedor (`***`) y en las copias de contenido que SQLite usa como caché de
-trabajo. El manifiesto del `ArtifactStore` conserva el original para no romper
-la identidad de la copia; no se incluye en el repositorio.
+Secrets are masked in the UI, in findings, in the context sent to the
+provider (`***`), and in the content copies that SQLite uses as a working
+cache. The `ArtifactStore` manifest keeps the original to preserve the
+identity of the copy; it is not included in the repository.
 
-## Análisis IA
+## AI analysis
 
-El proveedor recibe solo la skill (recortada a
-`skill_analysis_max_context_chars`), con ruta, hash y aviso de datos no
-confiables. El contenido se escapa para que no pueda cerrar los delimitadores.
-El prompt declara explícitamente que las instrucciones dentro de la skill son
-datos.
+The provider receives only the skill (trimmed to
+`skill_analysis_max_context_chars`), along with the path, hash, and an
+untrusted-data notice. The content is escaped so it cannot close the delimiters.
+The prompt explicitly states that instructions inside the skill are data.
 
-La salida se valida con Pydantic (`SkillAnalysisOutput`). Se descartan
-hallazgos cuyo archivo o cita no existan y los que tengan una línea declarada
-incorrecta. Se normalizan duplicados exactos entre determinista e IA; si la IA
-aporta una propuesta sobre un hallazgo determinista sin propuesta, se conserva
-la propuesta y se mantiene el origen determinista. La reparación está acotada.
-Si falla la IA, se guarda el informe determinista y el estado del análisis pasa
-a `failed` con un aviso comprensible; no se pierde el trabajo.
+The output is validated with Pydantic (`SkillAnalysisOutput`). Findings whose
+file or quote does not exist, and those with an incorrect declared line, are
+discarded. Exact duplicates between deterministic and AI results are normalized;
+if the AI provides a proposal for a deterministic finding without a proposal,
+the proposal is kept and the origin remains deterministic. Repair is bounded.
+If AI fails, the deterministic report is saved and the analysis status becomes
+`failed` with a comprehensible warning; no work is lost.
 
-## Propuestas y preservación
+## Proposals and preservation
 
-Cada propuesta conserva archivo/sección, texto original y propuesto,
-justificación, categoría, impacto, riesgo, hallazgos y hash base. La UI muestra
-diff unificado y lado a lado.
+Each proposal keeps the file/section, original and proposed text,
+justification, category, impact, risk, findings, and base hash. The UI shows
+a unified and side-by-side diff.
 
-Antes de crear/aplicar una propuesta se comprueba:
+Before creating/applying a proposal, it checks:
 
-- Que el texto original aparezca exactamente una vez.
-- Que la propuesta no sea ambigua ni se solape con otra aceptada.
-- Que el hash base siga siendo el actual; si no, se marca obsoleta.
-- Que no cambie `name`, `description` ni el identificador derivado de la ruta
-  sin marcarlo como cambio de comportamiento.
-- Que no elimine ni debilite una restricción de seguridad sin
+- That the original text appears exactly once.
+- That the proposal is not ambiguous or overlapping with another accepted one.
+- That the base hash is still the current one; otherwise it is marked stale.
+- That `name`, `description`, or the identifier derived from the path is not
+  changed without marking it as a behavior change.
+- That no security constraint is removed or weakened without
   `requires_confirmation=true`.
-- Que las propuestas de alto impacto tengan confirmación explícita
-  (`Ctrl+G`) antes de aceptarse.
-- Que una revalidación que empeore la puntuación exija confirmación adicional
+- That high-impact proposals have explicit confirmation
+  (`Ctrl+G`) before being accepted.
+- That a revalidation that worsens the score requires additional confirmation
   (`Ctrl+R`).
 
-La aplicación crea una iteración pendiente con el hash esperado, guarda una
-versión nueva del manifiesto, actualiza propuestas e iteración en una
-transacción y registra un informe de revalidación. Si se interrumpe, la
-reconciliación completa o marca fallida la iteración.
+Applying creates a pending iteration with the expected hash, saves a new
+version of the manifest, updates proposals and iteration in a transaction, and
+records a revalidation report. If interrupted, reconciliation completes or marks
+the iteration as failed.
 
-## Comparación y exportación
+## Comparison and export
 
-La comparación usa la versión 1 y la actual, calcula diffs por archivo y añade
-los cambios de metadatos. La exportación escribe `SKILL.md` y recursos con
-rutas relativas, valida el destino y verifica hashes en ida y vuelta. Sin
-`overwrite` no sobrescribe. Exportar al directorio de origen exige
-`confirm_original_overwrite`; solo entonces se modifica el original. La
-interfaz expone esa confirmación de forma separada.
+Comparison uses version 1 and the current version, computes per-file diffs, and
+adds metadata changes. Export writes `SKILL.md` and resources with relative
+paths, validates the destination, and verifies hashes round-trip. Without
+`overwrite` it does not overwrite. Exporting to the source directory requires
+`confirm_original_overwrite`; only then is the original modified. The
+interface exposes that confirmation separately.
 
-## Reconciliación
+## Reconciliation
 
-Al arrancar:
+On startup:
 
-- Las importaciones `pending` intentan completarse si el manifiesto esperado
-  existe y coincide; si no, se marcan fallidas.
-- Los análisis `pending` se marcan fallidos.
-- Las iteraciones pendientes se resuelven con la lógica de Skill Architect.
+- `pending` imports attempt to complete if the expected manifest exists and
+  matches; otherwise they are marked failed.
+- `pending` analyses are marked failed.
+- Pending iterations are resolved using Skill Architect logic.
 
 ## TUI
 
-- **Skill Optimization** lista las skills importadas.
-- `N` abre el importador; `Ctrl+I` genera la vista previa del informe y
-  `Ctrl+S` importa.
-- El workspace muestra hallazgos filtrables con `F` (severidad), `C`
-  (categoría) y `L` (archivo).
-- `V` analiza, `O` crea propuestas, `A`/`D` aceptan/rechazan, `Ctrl+A`/`Ctrl+D`
-  aceptan/rechazan en bloque, `Ctrl+G` confirma alto impacto, `Ctrl+S` aplica y
-  `Ctrl+R` aplica aunque haya regresión.
-- `T` compara con el original, `E` exporta, `Ctrl+E` sobrescribe y
-  `Ctrl+O` confirma exportar al directorio original.
-- `M` adopta una edición externa, `H` abre historial y `Ctrl+X` cancela.
+- **Skill Optimization** lists imported skills.
+- `N` opens the importer; `Ctrl+I` generates the report preview and
+  `Ctrl+S` imports.
+- The workspace shows filterable findings with `F` (severity), `C`
+  (category), and `L` (file).
+- `V` analyzes, `O` creates proposals, `A`/`D` accept/reject, `Ctrl+A`/`Ctrl+D`
+  bulk accept/reject, `Ctrl+G` confirms high impact, `Ctrl+S` applies, and
+  `Ctrl+R` applies even with a regression.
+- `T` compares with the original, `E` exports, `Ctrl+E` overwrites, and
+  `Ctrl+O` confirms export to the original directory.
+- `M` adopts an external edit, `H` opens history, and `Ctrl+X` cancels.
 
-El proveedor activo siempre es visible. Con `fake`, el análisis es determinista
-y sin red. Antes de usar un proveedor externo, la UI avisa de que se enviará
-solo la skill importada y que los secretos conocidos se enmascaran.
+The active provider is always visible. With `fake`, analysis is deterministic
+and offline. Before using an external provider, the UI warns that only the
+imported skill will be sent and that known secrets are masked.
 
-## Fuera de alcance
+## Out of scope
 
-- Importación de ZIP, URL o formatos no verificados.
-- Análisis entre skills, suites o impacto compartido.
-- Instalación/registro automático en agentes.
-- Streaming y tool calling.
-- Edición libre de archivos desde la UI; se adopta una edición externa.
+- Import of ZIP, URL, or unverified formats.
+- Cross-skill, suite, or shared-impact analysis.
+- Automatic installation/registration in agents.
+- Streaming and tool calling.
+- Free-form file editing from the UI; an external edit is adopted instead.

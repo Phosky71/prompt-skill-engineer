@@ -21,6 +21,7 @@ from pse.application.prompt_generation.prompt_loader import load_prompt_template
 from pse.application.skill_architect.prompt_loader import load_skill_templates
 from pse.application.skill_optimizer.prompt_loader import load_optimizer_templates
 from pse.application.suite.prompt_loader import load_suite_templates
+from pse.domain.i18n import load_catalog
 from pse.infrastructure.database.migrations import LATEST_SCHEMA_VERSION
 from pse.infrastructure.settings import Settings
 from pse.interface.app import PSEApp
@@ -52,6 +53,14 @@ def _check_stylesheet() -> int:
     return len(text)
 
 
+def _check_locales() -> int:
+    english = load_catalog("en")
+    spanish = load_catalog("es")
+    assert english, "English catalog is empty"
+    assert set(english) == set(spanish), "English and Spanish catalogs are not in parity"
+    return len(english)
+
+
 async def _run(data_dir: Path) -> tuple[int, int]:
     settings = Settings(_env_file=None, data_dir=data_dir, ai_provider="fake")
     app = PSEApp(settings)
@@ -70,6 +79,7 @@ def main(argv: list[str] | None = None) -> int:
     arguments = parser.parse_args(argv)
     templates = _check_templates()
     css_chars = _check_stylesheet()
+    _check_locales()
     schema, latest = asyncio.run(_run(arguments.data_dir))
     assert schema == latest, f"schema {schema} != {latest}"
     print(

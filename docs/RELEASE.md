@@ -1,17 +1,21 @@
-# Proceso de lanzamiento
+# Release Process
 
-Este documento describe cómo construir, verificar e instalar PSE sin publicar
-nada. El repositorio remoto privado en Gitea está configurado localmente como
-`origin` y no tiene URL pública versionada; el remoto anterior se conserva
-localmente como `github-archive`, sin push nuevo y con su CI bloqueada por límite
-de gasto. Los tags anotados `v0.8.1` (`2554dc7`), `v0.8.2` (`5ceed7e`),
-`v0.9.0` (`97858f9`) y `v0.10.0` existen en el historial no reescrito; cada
-release se etiqueta tras la CI de Gitea en verde.
-La publicación en PyPI o GitHub Releases sigue requiriendo **autorización
-expresa del usuario**; no hay credenciales de publicación ni workflow de
-publicación configurados.
+**English** | [Español](es/RELEASE.md)
 
-## 1. Verificaciones previas
+
+> **Internal document:** repository development notes; not required to use PSE.
+
+This document describes how to build, verify, and install PSE without publishing
+anything. The private Gitea remote is configured locally as `origin` and has no
+versioned public URL; the previous remote is kept locally as `github-archive`,
+with no new push and with its CI blocked by a spending limit. The annotated tags
+`v0.8.1` (`2554dc7`), `v0.8.2` (`5ceed7e`), `v0.9.0` (`97858f9`), and `v0.10.0`
+exist in the unrewritten history; each release is tagged after Gitea CI passes
+green. Publishing to PyPI or GitHub Releases still requires **explicit user
+authorization**; there are no publishing credentials or publishing workflows
+configured.
+
+## 1. Pre-flight checks
 
 ```powershell
 git status --short
@@ -24,61 +28,60 @@ uv run mypy src
 uv tool run pip-audit==2.10.1 --path .venv\Lib\site-packages --progress-spinner off
 ```
 
-Criterio de estabilidad: **10 ejecuciones consecutivas en Python 3.14 y 3 en
-cada una de 3.11, 3.12 y 3.13**, con orden aleatorio (`pytest-randomly`) y
-paralelización (`-n 4`), sin fallos. Resultado de la Fase 9.1: 0 fallos en 19 ejecuciones. Ver
-`docs/QUALITY_GATES.md`.
+Stability criterion: **10 consecutive runs on Python 3.14 and 3 on each of
+3.11, 3.12, and 3.13**, with random order (`pytest-randomly`) and
+parallelization (`-n 4`), with no failures. Phase 9.1 result: 0 failures in 19
+runs. See `docs/QUALITY_GATES.md`.
 
-## 2. Versión y licencia
+## 2. Version and license
 
-- La versión se define solo en `src/pse/__init__.py`. Hatchling la lee con
-  `[tool.hatch.version]`; `pyproject.toml` no la repite.
-- `pse --version`, los metadatos del wheel y la documentación deben coincidir.
-- **Licencia:** MIT. El titular es **Antonio Juan González-Conde Abril** (2026);
-  puede cambiarse editando `LICENSE` y, si procede, el copyright. `pyproject.toml`
-  declara `license = "MIT"` y `license-files = ["LICENSE"]` (PEP 639, soportado
-  por Hatchling 1.33.0); no se añade clasificador de licencia para no entrar en
-  conflicto con la expresión SPDX.
+- The version is defined only in `src/pse/__init__.py`. Hatchling reads it with
+  `[tool.hatch.version]`; `pyproject.toml` does not repeat it.
+- `pse --version`, the wheel metadata, and the documentation must match.
+- **License:** MIT. The copyright holder is **Antonio Juan González-Conde Abril**
+  (2026); it can be changed by editing `LICENSE` and, if applicable, the
+  copyright. `pyproject.toml` declares `license = "MIT"` and
+  `license-files = ["LICENSE"]` (PEP 639, supported by Hatchling 1.33.0); no
+  license classifier is added to avoid conflicting with the SPDX expression.
 
-## 3. Construcción
+## 3. Build
 
 ```powershell
 uv build
 ```
 
-Genera en `dist/`:
+Generates in `dist/`:
 
-- `prompt_skill_engineer-0.10.0-py3-none-any.whl`
-- `prompt_skill_engineer-0.10.0.tar.gz`
+- `prompt_skill_engineer-0.11.0-py3-none-any.whl`
+- `prompt_skill_engineer-0.11.0.tar.gz`
 
-Verificación automática de contenido:
+Automatic content verification:
 
 ```powershell
 uv run pytest -q tests/test_packaging.py
 ```
 
-El test construye ambos artefactos con Hatchling y comprueba que estén todas las
-plantillas `.md`, `app.tcss` y `py.typed`, que `LICENSE` esté en
-`.dist-info/licenses/LICENSE` del wheel y en la raíz del sdist, que los metadatos
-declaren `License-Expression: MIT` y `License-File: LICENSE`, que no haya
-`__pycache__`, `.pyc`, bases de datos ni logs, que la versión y el entry point
-coincidan y que el sdist incluya el workflow de CI. `tests/test_ci_workflow.py`
-protege que las acciones sigan fijadas por SHA completo y que los runners sean
-explícitos. Inspección manual
-recomendada:
+The test builds both artifacts with Hatchling and checks that all `.md`
+templates, `app.tcss`, and `py.typed` are present, that `LICENSE` is in
+`.dist-info/licenses/LICENSE` of the wheel and at the root of the sdist, that
+the metadata declares `License-Expression: MIT` and `License-File: LICENSE`,
+that there is no `__pycache__`, `.pyc`, databases, or logs, that the version and
+entry point match, and that the sdist includes the CI workflow.
+`tests/test_ci_workflow.py` ensures that actions remain pinned by full SHA and
+that runners are explicit. Recommended manual inspection:
 
 ```powershell
-python -m zipfile -l dist\prompt_skill_engineer-0.10.0-py3-none-any.whl
-tar -tf dist\prompt_skill_engineer-0.10.0.tar.gz
+python -m zipfile -l dist\prompt_skill_engineer-0.11.0-py3-none-any.whl
+tar -tf dist\prompt_skill_engineer-0.11.0.tar.gz
 ```
 
-El sdist incluye `docs/CLI.md` y el workflow `.gitea/workflows/ci.yml`; el
-test de empaquetado comprueba ambos.
+The sdist includes `docs/CLI.md` and the `.gitea/workflows/ci.yml` workflow;
+the packaging test checks both.
 
-## 4. Instalación limpia
+## 4. Clean installation
 
-La verificación completa se ejecuta fuera del repositorio, con un entorno nuevo
-por cada Python de la matriz, desde wheel y desde sdist:
+Full verification is run outside the repository, with a fresh environment for
+each Python in the matrix, from the wheel and from the sdist:
 
 ```powershell
 $root = Join-Path $env:TEMP "pse-release"
@@ -94,150 +97,168 @@ foreach ($v in "3.11","3.12","3.13","3.14") {
 Pop-Location
 ```
 
-Repite con el `.tar.gz` para el sdist. El smoke comprueba versión, plantillas,
-`app.tcss`, migraciones desde vacío, arranque headless real de `PSEApp` y cierre
-ordenado, y `pse context` se ejecuta como binario instalado desde un directorio
-fuera del repositorio sobre un proyecto de ejemplo. Resultado esperado:
+Repeat with the `.tar.gz` for the sdist. The smoke test checks the version,
+templates, `app.tcss`, migrations from empty, real headless startup of `PSEApp`
+and clean shutdown, and `pse context` runs as an installed binary from a
+directory outside the repository against a sample project. Expected result:
 
 ```text
-pse 0.10.0
-SMOKE OK version=0.10.0 python=3.11.18 schema=8 templates=6 css_chars=3569
+pse 0.11.0
+SMOKE OK version=0.11.0 python=3.11.18 schema=8 templates=6 css_chars=3569
 ```
 
-Instalación aislada recomendada (referencia completa en [`CLI.md`](CLI.md)):
+Recommended isolated installation (full reference in [`CLI.md`](CLI.md)):
 
 ```powershell
-uv tool install dist\prompt_skill_engineer-0.10.0-py3-none-any.whl
+uv tool install dist\prompt_skill_engineer-0.11.0-py3-none-any.whl
 pse --version
 pse doctor
 pse provider show
 pse context --help
 ```
 
-Para desinstalar: `uv tool uninstall prompt-skill-engineer`.
+To uninstall: `uv tool uninstall prompt-skill-engineer`.
 
 ## 5. CI
 
-`.gitea/workflows/ci.yml` es el único workflow de CI. Gitea 1.27.3 lee
-`.gitea/workflows/`; se retiró el workflow duplicado anterior y su carpeta de la
-lista de empaquetado. El workflow incluye:
+`.gitea/workflows/ci.yml` is the only CI workflow. Gitea 1.27.3 reads
+`.gitea/workflows/`; the previous duplicate workflow and its folder were removed
+from the packaging list. The workflow includes:
 
-- runner real `ubuntu-latest` (etiquetas descubiertas en Gitea: `ubuntu-latest`
-  y `operia-trusted`, pertenecientes al único runner online) y matriz Python
-  3.11-3.14; cobertura ≥95 % en Python 3.14;
-- job `audit` con `pip-audit==2.10.1` sobre el entorno bloqueado;
-- build de sdist/wheel, inspección de recursos y artefacto descargable;
-- instalación limpia del wheel **y del sdist** en la matriz Linux, con versión,
-  smoke headless, `pse doctor` y smoke de `pse context` ejecutado desde otro
-  directorio sobre un proyecto de ejemplo;
-- job `reflection` solo por `workflow_dispatch` con `verify_provider=true` y el
-  secreto `PSE_AI_API_KEY`, nunca por defecto.
+- real `ubuntu-latest` runner (labels discovered in Gitea: `ubuntu-latest` and
+  `operia-trusted`, belonging to the single online runner) and Python 3.11-3.14
+  matrix; coverage ≥95% on Python 3.14;
+- `audit` job with `pip-audit==2.10.1` on the locked environment;
+- sdist/wheel build, resource inspection, and downloadable artifact;
+- clean installation of the wheel **and the sdist** on the Linux matrix, with
+  version, headless smoke, `pse doctor`, and `pse context` smoke run from
+  another directory against a sample project;
+- `reflection` job only via `workflow_dispatch` with `verify_provider=true` and
+  the `PSE_AI_API_KEY` secret, never by default.
 
-Gitea 1.27.3 documenta soporte para `permissions` (subconjunto compatible),
-`workflow_dispatch` y `timeout-minutes`; no soporta `jobs.<id>.environment` ni
-`runs-on` complejo. El workflow usa `runs-on: ubuntu-latest` simple, conserva
-`permissions: contents: read`, retira `concurrency` y desactiva la caché de
-`setup-uv` (`enable-cache: false`) para no depender de servicios de caché
-externos. Las acciones se mantienen fijadas por SHA completo verificado contra
-las etiquetas oficiales:
+Gitea 1.27.3 documents support for `permissions` (compatible subset),
+`workflow_dispatch`, and `timeout-minutes`; it does not support
+`jobs.<id>.environment` or complex `runs-on`. The workflow uses simple
+`runs-on: ubuntu-latest`, keeps `permissions: contents: read`, removes
+`concurrency`, and disables the `setup-uv` cache (`enable-cache: false`) to avoid
+depending on external cache services. Actions remain pinned by full SHA verified
+against official tags:
 
-| Acción | Versión | SHA |
+| Action | Version | SHA |
 |---|---|---|
 | `actions/checkout` | `v7.0.1` | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
 | `astral-sh/setup-uv` | `v10.4.2` | `36300bab3f61b84e19f32b6bd26b7897f3c7e951` |
 | `actions/upload-artifact` | `v7.0.2` | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
 | `actions/download-artifact` | `v8.0.2` | `9000827ccba6bdab643e8b6fd33ac0654aef8333` |
 
-Todas las acciones usan Node 24; `checkout` no persiste credenciales
-(`persist-credentials: false`), `setup-uv` usa `version` fijada y caché
-desactivada, y `uv` está fijado a `0.13.14`. Gitea descarga las acciones no
-cualificadas desde GitHub por defecto según la documentación de 1.27.3; el
-runner debe tener acceso a esa descarga. El workflow se valida localmente con
-`actionlint` y `tests/test_ci_workflow.py`.
+All actions use Node 24; `checkout` does not persist credentials
+(`persist-credentials: false`), `setup-uv` uses a pinned `version` with caching
+disabled, and `uv` is pinned to `0.13.14`. Gitea downloads unqualified actions
+from GitHub by default according to the 1.27.3 documentation; the runner must
+have access to that download. The workflow is validated locally with
+`actionlint` and `tests/test_ci_workflow.py`.
 
-**Inventario de runners:** en GitHub no hay runners autoalojados (`gh api`
-devolvió 0 en el repositorio y la cuenta no tiene organizaciones accesibles); en
-el equipo local no se encontraron servicios, procesos ni directorios típicos de
-runner; en Gitea hay 0 runners de repositorio, 0 de organización y 1 de
-instancia (`operiasystems-runner`, online, etiquetas `ubuntu-latest` y
-`operia-trusted`). No había runner autoalojado que migrar y no se instaló ningún
-runner nuevo.
+**Runner inventory:** on GitHub there are no self-hosted runners (`gh api`
+returned 0 on the repository and the account has no accessible organizations);
+on the local machine no typical runner services, processes, or directories were
+found; on Gitea there are 0 repository runners, 0 organization runners, and 1
+instance runner (`operiasystems-runner`, online, labels `ubuntu-latest` and
+`operia-trusted`). There was no self-hosted runner to migrate and no new runner
+was installed.
 
-**Limitaciones por sistema operativo:** solo existe runner Linux de instancia en
-Gitea. Windows y macOS no están en la matriz; Windows se prueba localmente y
-macOS no queda verificado en esta CI. La CI histórica del remoto anterior quedó
-bloqueada por límite de gasto y su remoto se conserva localmente como
-`github-archive`, sin uso actual.
+**Operating system limitations:** only an instance Linux runner exists on Gitea.
+Windows and macOS are not in the matrix; Windows is tested locally and macOS is
+not verified in this CI. The historical CI of the previous remote was blocked by
+a spending limit and its remote is kept locally as `github-archive`, currently
+unused.
 
-## 6. Respaldo y restauración
+## 6. Backup and restore
 
-### Respaldo
+### Backup
 
-1. `pse backup` crea `backups/pse-<timestamp>-manual.zip` con la instantánea
-   online de SQLite (`database/pse.sqlite3`), los archivos actuales y los
-   snapshots de versiones referenciados (`artifacts/...`) y un manifiesto
-   (`manifest.json`) con versión de formato, versión de app/esquema, fecha,
-   tamaños, SHA-256 y hashes registrados en la base. Verifica el archivo antes de
-   publicarlo y aplica rotación `PSE_BACKUP_KEEP` (5 por defecto).
-2. Si la base y los artefactos no coinciden (escritura concurrente), el comando
-   reintenta de forma acotada y finalmente falla sin crear un respaldo marcado
-   como íntegro.
-3. `pse backup --db-only` crea un respaldo **parcial** (`pse-...sqlite3`) solo de
-   base de datos; los respaldos automáticos previos a migración usan este modo
-   porque las migraciones no modifican archivos de artefactos (`pre-migration-vN`).
-4. Los respaldos contienen el contenido completo de los artefactos, incluidos
-   posibles secretos de skills importadas, y **no están cifrados**. PSE aplica
-   permisos 0700/0600 en POSIX; guárdalos fuera de ubicaciones compartidas.
+1. `pse backup` creates `backups/pse-<timestamp>-manual.zip` with the online
+   SQLite snapshot (`database/pse.sqlite3`), the current files and the
+   referenced version snapshots (`artifacts/...`), and a manifest
+   (`manifest.json`) with format version, app/schema version, date, sizes,
+   SHA-256, and hashes recorded in the database. It verifies the archive before
+   publishing it and applies `PSE_BACKUP_KEEP` rotation (5 by default).
+2. If the database and artifacts do not match (concurrent write), the command
+   retries in a bounded way and ultimately fails without creating a backup
+   marked as intact.
+3. `pse backup --db-only` creates a **partial** backup (`pse-...sqlite3`) of the
+   database only; automatic pre-migration backups use this mode because
+   migrations do not modify artifact files (`pre-migration-vN`).
+4. Backups contain the full content of artifacts, including possible secrets
+   from imported skills, and are **not encrypted**. PSE applies 0700/0600
+   permissions on POSIX; store them outside shared locations.
 
-### Restauración
+### Restore
 
-1. Detén todas las instancias de PSE.
-2. Ejecuta `pse restore <archivo>`. Antes de tocar nada se validan formato,
-   manifiesto, rutas (sin traversal, enlaces simbólicos, nombres reservados ni
-   entradas inesperadas), límites de tamaño/entradas, hashes, integridad SQLite,
-   claves foráneas y coherencia base/artefactos. Un esquema futuro se rechaza sin
-   cambios.
-3. Se crea un respaldo previo completo (`pre-restore`) del estado actual; si no
-   se puede crear, no se sustituye nada. La sustitución usa un journal de
-   recuperación: si el proceso muere a mitad, el siguiente arranque restaura el
-   estado anterior.
-4. Los respaldos antiguos `.sqlite3` o `--db-only` se restauran solo para la base
-   con un aviso visible de que los artefactos no se restauran; ejecuta después
-   `pse doctor`.
-5. Si el esquema restaurado es anterior, se migra con su propio backup previo a
-   migrar y se reconcilia el `ArtifactStore`. Arranca con `pse doctor` y luego
-   `pse`.
+1. Stop all PSE instances.
+2. Run `pse restore <file>`. Before touching anything, format, manifest, paths
+   (no traversal, symlinks, reserved names, or unexpected entries), size/entry
+   limits, hashes, SQLite integrity, foreign keys, and database/artifact
+   coherence are validated. A future schema is rejected without changes.
+3. A full pre-restore backup (`pre-restore`) of the current state is created; if
+   it cannot be created, nothing is replaced. Replacement uses a recovery
+   journal: if the process dies midway, the next startup restores the previous
+   state.
+4. Old `.sqlite3` or `--db-only` backups are restored for the database only,
+   with a visible warning that artifacts are not restored; run `pse doctor`
+   afterward.
+5. If the restored schema is older, it is migrated with its own pre-migration
+   backup and the `ArtifactStore` is reconciled. Start with `pse doctor` and
+   then `pse`.
 
-## 7. Checklist de lanzamiento
+## 7. Release checklist
 
-- **Fase 13:** [x] `uv lock --check` en verde (proyecto 0.10.0, `keyring` 25.7.0).
-- [x] Matriz local 3.11-3.14 en verde (781 tests por versión, cobertura 96,40 %).
-- [x] Criterio de estabilidad histórico cumplido (19 ejecuciones, 0 fallos) y CI de Gitea en verde cuatro veces en `main` sin intermitencias.
-- [x] Cobertura ≥96 % (96,40 %; 15.817 statements, 569/570 missing según versión).
-- [x] ruff, format y mypy en verde.
-- [x] `tests/test_packaging.py`, `tests/test_ci_workflow.py`, `tests/unit/test_cli_docs.py` y tests de `pse context` en verde.
-- [x] Wheel y sdist instalados en las cuatro versiones, smoke headless, `pse doctor` y `pse context` desde otro directorio OK.
-- [x] `uv tool install` y `uv tool update-shell` documentados y sintaxis verificada; instalación aislada con `uv tool install` comprobada en entorno temporal.
-- [x] Acciones de CI fijadas por SHA y workflow Gitea validado localmente con `actionlint` y test de regresión.
-- [x] CI migrada a `.gitea/workflows/ci.yml`; workflow duplicado anterior eliminado y retirado del sdist.
-- [x] Remoto Gitea privado configurado localmente como `origin`; remoto anterior conservado como `github-archive` sin push nuevo.
-- [x] Inventario de runners verificado: 0 runners autoalojados en GitHub; 1 runner de instancia en Gitea (`ubuntu-latest`/`operia-trusted`); sin migración ni instalación (`INSTALAR_RUNNER_WINDOWS=no`); referencias obsoletas retiradas de docs y tests.
-- [x] Versión 0.10.0 en la única fuente y `uv.lock` verificado; notas de versión en `docs/RELEASE_NOTES_0.10.0.md`; notas históricas de 0.9.0 y 0.8.2 conservadas.
-- [x] `[project.urls]` retirado y README con enlaces relativos; sin URL interna ni URL pública en archivos versionados.
-- [x] Job de auditoría `pip-audit` y smoke de wheel/sdist configurados en el workflow Gitea.
-- [x] `pse doctor` sin secretos y en modo lectura.
-- [x] Backups, rotación y restauración probados.
-- [x] Licencia MIT decidida, añadida y verificada en wheel/sdist.
-- [x] CI de Gitea en verde en `main` y tag anotado `v0.10.0` creado tras esa verificación (y CI del tag en verde); `v0.9.0` se mantiene como tag histórico.
-- [x] `pse context` documentado en `docs/CLI.md` con opciones, límites, seguridad, `.gitignore` y códigos de salida; ayuda real verificada por test.
-- [ ] URL pública accesible para completar `[project.urls]` y enlaces públicos.
-- [ ] Autorización explícita para publicar en PyPI/GitHub Releases o cambiar la visibilidad a pública.
-- [ ] Runners Windows/macOS en Gitea para validar esos sistemas en CI (no disponibles en esta fase).
+- **Phase 13:** [x] `uv lock --check` green (project 0.10.0, `keyring` 25.7.0).
+- [x] Local 3.11-3.14 matrix green (781 tests per version, coverage 96.40%).
+- [x] Historical stability criterion met (19 runs, 0 failures) and Gitea CI
+  green four times on `main` without flakiness.
+- [x] Coverage ≥96% (96.40%; 15,817 statements, 569/570 missing depending on
+  version).
+- [x] ruff, format, and mypy green.
+- [x] `tests/test_packaging.py`, `tests/test_ci_workflow.py`,
+  `tests/unit/test_cli_docs.py`, and `pse context` tests green.
+- [x] Wheel and sdist installed on all four versions, headless smoke,
+  `pse doctor`, and `pse context` from another directory OK.
+- [x] `uv tool install` and `uv tool update-shell` documented and syntax
+  verified; isolated installation with `uv tool install` checked in a temporary
+  environment.
+- [x] CI actions pinned by SHA and Gitea workflow validated locally with
+  `actionlint` and regression test.
+- [x] CI migrated to `.gitea/workflows/ci.yml`; previous duplicate workflow
+  removed and dropped from the sdist.
+- [x] Private Gitea remote configured locally as `origin`; previous remote kept
+  as `github-archive` with no new push.
+- [x] Runner inventory verified: 0 self-hosted runners on GitHub; 1 instance
+  runner on Gitea (`ubuntu-latest`/`operia-trusted`); no migration or
+  installation (`INSTALAR_RUNNER_WINDOWS=no`); obsolete references removed from
+  docs and tests.
+- [x] Version 0.10.0 in the single source and `uv.lock` verified; release notes
+  in `docs/RELEASE_NOTES_0.10.0.md`; historical notes for 0.9.0 and 0.8.2 kept.
+- [x] `[project.urls]` removed and README with relative links; no internal or
+  public URL in versioned files.
+- [x] `pip-audit` audit job and wheel/sdist smoke configured in the Gitea
+  workflow.
+- [x] `pse doctor` secret-free and read-only.
+- [x] Backups, rotation, and restore tested.
+- [x] MIT license decided, added, and verified in wheel/sdist.
+- [x] Gitea CI green on `main` and annotated tag `v0.10.0` created after that
+  verification (and CI for the tag green); `v0.9.0` kept as a historical tag.
+- [x] `pse context` documented in `docs/CLI.md` with options, limits, security,
+  `.gitignore`, and exit codes; real help verified by test.
+- [ ] Publicly accessible URL to complete `[project.urls]` and public links.
+- [ ] Explicit authorization to publish to PyPI/GitHub Releases or change
+  visibility to public.
+- [ ] Windows/macOS runners on Gitea to validate those systems in CI (not
+  available in this phase).
 
-## 8. Qué no hace este proceso
+## 8. What this process does not do
 
-No publica en PyPI ni GitHub Releases, no cambia la visibilidad del repositorio
-de Gitea, no registra runners ni modifica su configuración, no firma binarios, no
-crea instaladores nativos, no escribe la URL interna de Gitea ni el hostname de
-Tailscale en archivos versionados y no ejecuta la verificación real de Reflection
-sin clave y consentimiento explícito.
+It does not publish to PyPI or GitHub Releases, does not change the visibility
+of the Gitea repository, does not register runners or modify their configuration,
+does not sign binaries, does not create native installers, does not write the
+internal Gitea URL or the Tailscale hostname into versioned files, and does not
+run real Reflection verification without a key and explicit consent.

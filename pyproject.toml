@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "prompt-skill-engineer"
 dynamic = ["version"]
-description = "Local-first terminal application for prompt and skill engineering"
+description = "Local-first prompt orchestrator for the terminal"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
@@ -66,6 +66,7 @@ include = [
   "/scripts",
   "/.gitea",
   "/README.md",
+  "/README.es.md",
   "/LICENSE",
   "/pyproject.toml",
   "/uv.lock",

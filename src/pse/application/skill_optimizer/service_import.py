@@ -12,6 +12,7 @@ from pse.application.skill_manifest import (
 from pse.application.skill_optimizer.importer import ScannedSkill, scan_skill
 from pse.application.skill_optimizer.service_base import SkillOptimizerBase
 from pse.domain.errors import SkillImportError
+from pse.domain.i18n import t
 from pse.domain.models import (
     ArtifactKind,
     Project,
@@ -115,7 +116,9 @@ class SkillImportOperations(SkillOptimizerBase):
     async def _import_new_session(self, scanned: ScannedSkill) -> SkillImportResult:
         project = Project(
             name=f"Imported: {scanned.name}"[:200],
-            description="Skill importada para optimización local.",
+            description=t(
+                "application.skill_optimizer.service_import.SkillImportOperations._import_new_session.001"
+            ),
         )
         session = Session(
             project_id=project.id,
@@ -167,7 +170,11 @@ class SkillImportOperations(SkillOptimizerBase):
                 content=manifest,
                 author="import",
                 origin=Provenance.IMPORTED,
-                note=f"Importada de {record.source_label} ({scanned.source_hash[:12]}).",
+                note=t(
+                    "extra3.application.skill_optimizer.service_import.SkillImportOperations._import_new_session.001",
+                    p1=record.source_label,
+                    p2=scanned.source_hash[:12],
+                ),
             )
         except Exception as error:
             await self._repos.imports.update(
@@ -184,7 +191,9 @@ class SkillImportOperations(SkillOptimizerBase):
             )
             raise SkillImportError(
                 f"Could not persist imported skill: {type(error).__name__}",
-                user_message="No se pudo guardar la copia importada; el original no se tocó.",
+                user_message=t(
+                    "application.skill_optimizer.service_import.SkillImportOperations._import_new_session.002"
+                ),
             ) from error
         completed = record.model_copy(
             update={
@@ -223,7 +232,9 @@ class SkillImportOperations(SkillOptimizerBase):
         if existing is None or existing.artifact_id is None:
             raise SkillImportError(
                 "The target optimization session has no imported skill",
-                user_message="La sesión de destino no tiene una skill importada.",
+                user_message=t(
+                    "application.skill_optimizer.service_import.SkillImportOperations._import_new_version.001"
+                ),
             )
         generation = await self._skill_repos.generations.get(existing.generation_id)
         if generation is None or generation.artifact_id is None:
@@ -232,7 +243,9 @@ class SkillImportOperations(SkillOptimizerBase):
             raise SkillImportError(
                 "Reimport changed the path-derived skill id",
                 user_message=(
-                    "El ID derivado de la ruta cambió; importa la skill en una sesión nueva."
+                    t(
+                        "application.skill_optimizer.service_import.SkillImportOperations._import_new_version.002"
+                    )
                 ),
             )
         files = self._files_from_scan(scanned)
@@ -243,7 +256,10 @@ class SkillImportOperations(SkillOptimizerBase):
             manifest,
             author="import",
             origin=Provenance.IMPORTED,
-            note=f"Reimportada de {self._source_label(scanned)}.",
+            note=t(
+                "extra3.application.skill_optimizer.service_import.SkillImportOperations._import_new_version.001",
+                p1=self._source_label(scanned),
+            ),
         )
         current = await self._artifact_store.get_current(generation.artifact_id)
         updated_generation = generation.model_copy(

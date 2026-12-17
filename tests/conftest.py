@@ -42,6 +42,7 @@ from pse.application.suite.config import SuiteConfig
 from pse.application.suite.ports import SuiteRepositories
 from pse.application.suite.prompt_loader import load_suite_templates
 from pse.application.suite.service import SuiteArchitectService
+from pse.domain.i18n import clear_catalog_cache, set_language
 from pse.infrastructure import credentials
 from pse.infrastructure.database import Database, apply_migrations
 from pse.infrastructure.logging import reset_logging
@@ -187,7 +188,7 @@ async def interview_service(
         model=model,
         prompts=load_interview_prompts(),
         config=InterviewConfig(
-            language=settings.interview_language,
+            language=settings.language,
             history_limit=settings.interview_history_limit,
             max_repair_attempts=settings.interview_max_repair_attempts,
         ),
@@ -224,7 +225,7 @@ async def prompt_service(
         model=model,
         templates=load_prompt_templates(),
         config=PromptGenerationConfig(
-            language=settings.interview_language,
+            language=settings.language,
             max_chars=settings.prompt_max_chars,
             max_section_chars=settings.prompt_max_section_chars,
             max_repair_attempts=settings.prompt_max_repair_attempts,
@@ -273,7 +274,7 @@ async def skill_interview_service(
             turn=templates.interview_turn,
         ),
         config=InterviewConfig(
-            language=settings.interview_language,
+            language=settings.language,
             history_limit=settings.interview_history_limit,
             max_repair_attempts=settings.interview_max_repair_attempts,
             dimensions=SKILL_DIMENSIONS,
@@ -304,7 +305,7 @@ async def skill_service(
         model=model,
         templates=load_skill_templates(),
         config=SkillArchitectConfig(
-            language=settings.interview_language,
+            language=settings.language,
             max_chars=settings.skill_max_chars,
             max_section_chars=settings.skill_max_section_chars,
             max_description_chars=settings.skill_max_description_chars,
@@ -340,7 +341,7 @@ async def optimizer_service(
         skill_templates=load_skill_templates(),
         optimizer_templates=load_optimizer_templates(),
         config=SkillOptimizerConfig(
-            language=settings.interview_language,
+            language=settings.language,
             import_limits=ImportLimits(
                 max_files=settings.skill_import_max_files,
                 max_file_bytes=settings.skill_import_max_file_bytes,
@@ -394,7 +395,7 @@ async def suite_service(
         skill_templates=load_skill_templates(),
         suite_templates=load_suite_templates(),
         config=SuiteConfig(
-            language=settings.interview_language,
+            language=settings.language,
             max_members=settings.suite_max_members,
             max_dependencies=settings.suite_max_dependencies,
             high_in_degree=settings.suite_high_in_degree,
@@ -458,3 +459,116 @@ async def knowledge_service(
         yield service
     finally:
         await model.aclose()
+
+
+_LEGACY_SPANISH_TESTS = frozenset(
+    {
+        "integration/test_adversarial_data.py",
+        "integration/test_app.py",
+        "integration/test_artifact_store.py",
+        "integration/test_artifact_store_edges_extra.py",
+        "integration/test_backup_adversarial_extra.py",
+        "integration/test_backup_artifacts.py",
+        "integration/test_bootstrap.py",
+        "integration/test_context_cli.py",
+        "integration/test_doctor_extra.py",
+        "integration/test_history_ui.py",
+        "integration/test_interview_engine.py",
+        "integration/test_interview_repositories.py",
+        "integration/test_interview_service_validation.py",
+        "integration/test_interview_validation.py",
+        "integration/test_knowledge_branches.py",
+        "integration/test_knowledge_branches2.py",
+        "integration/test_knowledge_core.py",
+        "integration/test_knowledge_corpus.py",
+        "integration/test_knowledge_ui.py",
+        "integration/test_knowledge_ui_branches.py",
+        "integration/test_migrations.py",
+        "integration/test_operations.py",
+        "integration/test_optimizer_ai.py",
+        "integration/test_optimizer_branches.py",
+        "integration/test_optimizer_errors.py",
+        "integration/test_optimizer_ui.py",
+        "integration/test_phase2_repositories.py",
+        "integration/test_prompt_generation.py",
+        "integration/test_prompt_generation_edges.py",
+        "integration/test_prompt_optimization_adversarial.py",
+        "integration/test_prompt_repositories.py",
+        "integration/test_prompt_ui.py",
+        "integration/test_repositories.py",
+        "integration/test_skill_architect.py",
+        "integration/test_skill_architect_adversarial.py",
+        "integration/test_skill_optimizer.py",
+        "integration/test_skill_repositories.py",
+        "integration/test_suite_ai.py",
+        "integration/test_suite_architect.py",
+        "integration/test_suite_corpus.py",
+        "integration/test_suite_errors.py",
+        "integration/test_suite_services_edges.py",
+        "integration/test_suite_ui.py",
+        "integration/test_volume.py",
+        "test_architecture.py",
+        "test_ci_workflow.py",
+        "test_packaging.py",
+        "unit/test_adversarial_provider.py",
+        "unit/test_bootstrap_failures.py",
+        "unit/test_cli.py",
+        "unit/test_cli_provider.py",
+        "unit/test_context_unit.py",
+        "unit/test_credentials.py",
+        "unit/test_database_connection_errors.py",
+        "unit/test_doctor_generic.py",
+        "unit/test_doctor_verification.py",
+        "unit/test_domain_models.py",
+        "unit/test_errors.py",
+        "unit/test_interview_model_adapter.py",
+        "unit/test_interview_prompts.py",
+        "unit/test_knowledge_domain.py",
+        "unit/test_knowledge_sqlite_edges.py",
+        "unit/test_logging.py",
+        "unit/test_openai_compatible_provider.py",
+        "unit/test_paths.py",
+        "unit/test_permissions.py",
+        "unit/test_prompt_linter.py",
+        "unit/test_prompt_provider.py",
+        "unit/test_provider_profile.py",
+        "unit/test_provider_url.py",
+        "unit/test_providers.py",
+        "unit/test_redaction.py",
+        "unit/test_reflection.py",
+        "unit/test_settings.py",
+        "unit/test_skill_frontmatter.py",
+        "unit/test_skill_importer.py",
+        "unit/test_skill_linter.py",
+        "unit/test_skill_manifest_codec.py",
+        "unit/test_specification_rules.py",
+        "unit/test_suite_analysis.py",
+        "unit/test_suite_analysis_edges.py",
+        "unit/test_suite_graph.py",
+        "unit/test_suite_sqlite_edges.py",
+        "unit/test_textual_compat.py",
+    }
+)
+
+
+@pytest.fixture(autouse=True)
+def legacy_language(
+    request: pytest.FixtureRequest,
+    monkeypatch: pytest.MonkeyPatch,
+    isolated_environment: None,
+) -> Iterator[None]:
+    """Keep legacy suites on Spanish and run new tests in the English default."""
+    del isolated_environment
+    tests_root = Path(__file__).resolve().parent
+    relative = Path(str(request.path)).resolve().relative_to(tests_root).as_posix()
+    clear_catalog_cache()
+    if relative in _LEGACY_SPANISH_TESTS:
+        monkeypatch.setenv("PSE_LANGUAGE", "es")
+        set_language("es")
+    else:
+        monkeypatch.delenv("PSE_LANGUAGE", raising=False)
+        set_language("en")
+    try:
+        yield
+    finally:
+        set_language("en")

@@ -1,5 +1,10 @@
 # Prompt Orchestrator — Persistent Project Context
 
+**English** | [Español](es/ORCHESTRATOR_GUIDE.md)
+
+
+> **Internal document:** repository development notes; not required to use PSE.
+
 This repository is the canonical, persistent workspace for Prompt & Skill Engineer (PSE).
 
 ## One-time initialization

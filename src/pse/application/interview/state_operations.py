@@ -9,6 +9,7 @@ from pse.application.interview.base import InterviewServiceBase
 from pse.application.interview.markdown import render_specification_markdown
 from pse.application.interview.models import InterviewSnapshot, InterviewTurnResult
 from pse.domain.errors import InterviewStateError, InterviewValidationError
+from pse.domain.i18n import t
 from pse.domain.interview import (
     ChangeKind,
     ContradictionStatus,
@@ -50,7 +51,10 @@ class InterviewStateOperations(InterviewServiceBase):
             sequence=interview.last_turn_sequence + 1,
             role=TurnRole.USER,
             action=TurnAction.FORCED_CLOSE,
-            content=reason.strip() or "Cierre forzado por el usuario; quedan pendientes.",
+            content=reason.strip()
+            or t(
+                "extra.application.interview.state_operations.InterviewStateOperations.force_close.001"
+            ),
             created_at=now,
         )
         updated_interview = interview.model_copy(
@@ -80,10 +84,18 @@ class InterviewStateOperations(InterviewServiceBase):
         _, interview, _ = await self._load_open(session_id)
         contradiction = await self._interviews.contradictions.get(contradiction_id)
         if contradiction is None or contradiction.session_id != session_id:
-            raise InterviewStateError("La contradicción no existe en esta sesión")
+            raise InterviewStateError(
+                t(
+                    "application.interview.state_operations.InterviewStateOperations.resolve_contradiction.001"
+                )
+            )
         clean = resolution.strip()
         if not clean:
-            raise InterviewValidationError("La resolución no puede estar vacía")
+            raise InterviewValidationError(
+                t(
+                    "application.interview.state_operations.InterviewStateOperations.resolve_contradiction.002"
+                )
+            )
         now = utc_now()
         updated = contradiction.model_copy(
             update={
@@ -116,7 +128,9 @@ class InterviewStateOperations(InterviewServiceBase):
         recovered = await self._recovery.recover(session_id)
         interview = await self._interviews.sessions.get(session_id)
         if recovered is None or interview is None:
-            raise InterviewStateError("La sesión de entrevista no existe")
+            raise InterviewStateError(
+                t("application.interview.state_operations.InterviewStateOperations.resume.001")
+            )
         session = recovered.session
         specification = recovered.specification
         state = specification.state if specification is not None else SpecificationState()
@@ -144,7 +158,11 @@ class InterviewStateOperations(InterviewServiceBase):
         session = await self._sessions.get(session_id)
         interview = await self._interviews.sessions.get(session_id)
         if session is None or interview is None:
-            raise InterviewStateError("La sesión de entrevista no existe")
+            raise InterviewStateError(
+                t(
+                    "application.interview.state_operations.InterviewStateOperations.save_specification.001"
+                )
+            )
         specification = await self._specifications.get(session_id)
         state = specification.state if specification is not None else SpecificationState()
         questions = await self._all_questions(session_id)
@@ -153,7 +171,10 @@ class InterviewStateOperations(InterviewServiceBase):
             session, interview, state, questions, contradictions
         )
         relative_path = f"specifications/{session_id}.md"
-        artifact_title = f"Especificación: {session.title}"[:200]
+        artifact_title = t(
+            "application.interview.state_operations.InterviewStateOperations.save_specification.002",
+            p1=session.title,
+        )[:200]
         if interview.specification_artifact_id is None:
             stored = await self._artifact_store.create_artifact(
                 project_id=session.project_id,
@@ -164,7 +185,9 @@ class InterviewStateOperations(InterviewServiceBase):
                 content=content,
                 author="PSE",
                 origin=Provenance.SYSTEM,
-                note="Especificación viva de entrevista.",
+                note=t(
+                    "application.interview.state_operations.InterviewStateOperations.save_specification.003"
+                ),
             )
             artifact = stored.artifact
         else:
@@ -174,7 +197,9 @@ class InterviewStateOperations(InterviewServiceBase):
                 content,
                 author="PSE",
                 origin=Provenance.SYSTEM,
-                note="Actualización de especificación de entrevista.",
+                note=t(
+                    "application.interview.state_operations.InterviewStateOperations.save_specification.004"
+                ),
             )
             artifact = (
                 await self._artifact_store.get_current(interview.specification_artifact_id)
@@ -204,13 +229,20 @@ class InterviewStateOperations(InterviewServiceBase):
             and (targets is None or item.id in targets)
         ]
         if not inferred:
-            raise InterviewValidationError("No hay inferencias que actualizar")
+            raise InterviewValidationError(
+                t(
+                    "extra.application.interview.state_operations.InterviewStateOperations._change_inference_status.001"
+                )
+            )
         if targets is not None:
             found = {item.id for item in inferred}
             missing = targets - found
             if missing:
                 raise InterviewValidationError(
-                    f"Algunas inferencias no existen: {', '.join(map(str, sorted(missing)))}"
+                    t(
+                        "extra5.application.interview.state_operations.InterviewStateOperations._change_inference_status.001",
+                        p1=", ".join(map(str, sorted(missing))),
+                    )
                 )
         now = utc_now()
         sequence = interview.last_turn_sequence + 1
@@ -221,9 +253,13 @@ class InterviewStateOperations(InterviewServiceBase):
             role=TurnRole.USER,
             action=action,
             content=(
-                "Confirmación explícita de inferencias."
+                t(
+                    "application.interview.state_operations.InterviewStateOperations._change_inference_status.001"
+                )
                 if confirm
-                else "Rechazo explícito de inferencias."
+                else t(
+                    "application.interview.state_operations.InterviewStateOperations._change_inference_status.002"
+                )
             ),
             created_at=now,
         )
@@ -236,9 +272,13 @@ class InterviewStateOperations(InterviewServiceBase):
                     ),
                     "source_turn_id": turn.id,
                     "rationale": (
-                        "Confirmado explícitamente por el usuario."
+                        t(
+                            "application.interview.state_operations.InterviewStateOperations._change_inference_status.003"
+                        )
                         if confirm
-                        else "Rechazado explícitamente por el usuario; queda pendiente."
+                        else t(
+                            "application.interview.state_operations.InterviewStateOperations._change_inference_status.004"
+                        )
                     ),
                     "updated_at": now,
                 }

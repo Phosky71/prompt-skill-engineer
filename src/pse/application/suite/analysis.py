@@ -20,6 +20,7 @@ from pse.application.suite.analysis_rules import (
 from pse.application.suite.config import SuiteConfig
 from pse.application.suite.graph import build_graph, direct, graph_findings_data
 from pse.application.suite.ports import SuiteSkillSnapshot
+from pse.domain.i18n import t
 from pse.domain.prompt import FindingCategory, FindingSeverity
 from pse.domain.skill import SkillFile
 from pse.domain.suite import (
@@ -54,7 +55,9 @@ def analyze_suite(
             _finding(
                 category=FindingCategory.SUITE,
                 severity=FindingSeverity.ERROR,
-                justification=f"La suite supera {config.max_members} miembros.",
+                justification=t(
+                    "extra3.application.suite.analysis.analyze_suite.001", p1=config.max_members
+                ),
             )
         )
     seen_ids: dict[str, int] = {}
@@ -66,7 +69,7 @@ def analyze_suite(
                     category=FindingCategory.SUITE,
                     severity=FindingSeverity.ERROR,
                     member=member.skill_id,
-                    justification="ID de miembro no portable (kebab-case 1–64).",
+                    justification=t("extra2.application.suite.analysis.analyze_suite.001"),
                 )
             )
         if member.directory and member.directory != member.skill_id:
@@ -75,7 +78,7 @@ def analyze_suite(
                     category=FindingCategory.SUITE,
                     severity=FindingSeverity.WARNING,
                     member=member.skill_id,
-                    justification="El ID no coincide con el directorio declarado.",
+                    justification=t("application.suite.analysis.analyze_suite.001"),
                 )
             )
         snapshot = snapshots.get(member.skill_id)
@@ -85,7 +88,7 @@ def analyze_suite(
                     category=FindingCategory.SUITE,
                     severity=FindingSeverity.ERROR,
                     member=member.skill_id,
-                    justification="Miembro sin artefacto de skill resoluble.",
+                    justification=t("application.suite.analysis.analyze_suite.002"),
                 )
             )
             continue
@@ -98,7 +101,9 @@ def analyze_suite(
                     category=FindingCategory.SUITE,
                     severity=FindingSeverity.ERROR,
                     member=member.skill_id,
-                    justification=f"La versión fijada {member.pinned_version} no existe.",
+                    justification=t(
+                        "application.suite.analysis.analyze_suite.003", p1=member.pinned_version
+                    ),
                 )
             )
     for skill_id, count in seen_ids.items():
@@ -108,7 +113,7 @@ def analyze_suite(
                     category=FindingCategory.SUITE,
                     severity=FindingSeverity.ERROR,
                     member=skill_id,
-                    justification="ID duplicado entre miembros de la suite.",
+                    justification=t("application.suite.analysis.analyze_suite.004"),
                 )
             )
     cycle_list, _missing, nodes = graph_findings_data(graph, definition.dependencies)
@@ -120,7 +125,7 @@ def analyze_suite(
                     category=FindingCategory.DEPENDENCY,
                     severity=FindingSeverity.ERROR,
                     member=dependency.from_skill_id,
-                    justification="Dependencia desde un miembro inexistente.",
+                    justification=t("extra2.application.suite.analysis.analyze_suite.002"),
                 )
             )
         if dependency.to_skill_id not in member_ids:
@@ -129,7 +134,7 @@ def analyze_suite(
                     category=FindingCategory.DEPENDENCY,
                     severity=FindingSeverity.ERROR,
                     member=dependency.to_skill_id,
-                    justification="Dependencia hacia un miembro inexistente.",
+                    justification=t("extra4.application.suite.analysis.analyze_suite.001"),
                 )
             )
     for cycle in cycle_list:
@@ -139,7 +144,7 @@ def analyze_suite(
                 severity=FindingSeverity.ERROR,
                 section="graph",
                 excerpt=" -> ".join(cycle),
-                justification="Ciclo de dependencias detectado.",
+                justification=t("extra3.application.suite.analysis.analyze_suite.002"),
             )
         )
     for node in nodes:
@@ -149,7 +154,7 @@ def analyze_suite(
                     category=FindingCategory.DEPENDENCY,
                     severity=FindingSeverity.WARNING,
                     member=node,
-                    justification="Punto único de fallo: alto grado de entrada.",
+                    justification=t("application.suite.analysis.analyze_suite.005"),
                 )
             )
         if not graph.get(node) and not direct(graph, node, reverse=True):
@@ -158,7 +163,7 @@ def analyze_suite(
                     category=FindingCategory.DEPENDENCY,
                     severity=FindingSeverity.INFO,
                     member=node,
-                    justification="Miembro huérfano: sin dependencias entrantes ni salientes.",
+                    justification=t("application.suite.analysis.analyze_suite.006"),
                 )
             )
     for dependency in definition.dependencies:
@@ -173,7 +178,10 @@ def analyze_suite(
                     severity=FindingSeverity.ERROR,
                     member=dependency.to_skill_id,
                     justification=(
-                        f"La versión no satisface la restricción «{dependency.version_constraint}»."
+                        t(
+                            "application.suite.analysis.analyze_suite.007",
+                            p1=dependency.version_constraint,
+                        )
                     ),
                 )
             )
@@ -186,7 +194,10 @@ def analyze_suite(
             _finding(
                 category=FindingCategory.DEPENDENCY,
                 severity=FindingSeverity.ERROR,
-                justification=f"La suite supera {config.max_dependencies} dependencias.",
+                justification=t(
+                    "extra3.application.suite.analysis.analyze_suite.003",
+                    p1=config.max_dependencies,
+                ),
             )
         )
     individual: list[SuiteFinding] = []
@@ -243,7 +254,7 @@ def impact_classification(
                 category=FindingCategory.IMPACT,
                 severity=FindingSeverity.ERROR,
                 member=member_id,
-                justification="El cambio elimina o oculta SKILL.md.",
+                justification=t("extra3.application.suite.analysis.impact_classification.001"),
             )
         )
         return (
@@ -261,7 +272,7 @@ def impact_classification(
                 severity=FindingSeverity.WARNING,
                 member=member_id,
                 section="frontmatter",
-                justification="El cambio modifica el nombre visible de la skill.",
+                justification=t("application.suite.analysis.impact_classification.001"),
             )
         )
     if old_front.description != new_front.description:
@@ -271,7 +282,7 @@ def impact_classification(
                 severity=FindingSeverity.WARNING,
                 member=member_id,
                 section="frontmatter",
-                justification="El cambio modifica la descripción de activación.",
+                justification=t("application.suite.analysis.impact_classification.002"),
             )
         )
     old_paths = {file.path for file in old_files}
@@ -284,7 +295,7 @@ def impact_classification(
                 member=member_id,
                 section="files",
                 excerpt=", ".join(sorted(old_paths - new_paths)),
-                justification="El cambio elimina archivos de la skill.",
+                justification=t("application.suite.analysis.impact_classification.003"),
             )
         )
     old_sections = parse_skill_sections(old_skill.content)
@@ -303,7 +314,9 @@ def impact_classification(
                             member=member_id,
                             contract=contract.name,
                             excerpt=field,
-                            justification="El cambio elimina una salida consumida por contrato.",
+                            justification=t(
+                                "extra2.application.suite.analysis.impact_classification.001"
+                            ),
                         )
                     )
     for convention in definition.conventions:

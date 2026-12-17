@@ -10,7 +10,6 @@ from uuid import UUID
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Vertical, VerticalScroll
-from textual.screen import Screen
 from textual.widgets import (
     Footer,
     Header,
@@ -25,26 +24,28 @@ from textual.worker import Worker
 
 from pse.application.knowledge.ports import KnowledgeEntryFilters
 from pse.bootstrap import ApplicationContext
+from pse.domain.i18n import t
 from pse.domain.knowledge import KnowledgeEntry
+from pse.interface.localized import LocalizedScreen as Screen
 from pse.interface.screens.lifecycle import ResumeReloadMixin
 
 
 class KnowledgeWorkspaceScreen(ResumeReloadMixin, Screen[None]):
     BINDINGS = [
-        Binding("n", "new_entry", "Nueva entrada", priority=True),
-        Binding("e", "edit_entry", "Editar", priority=True),
-        Binding("d", "delete_entry", "Eliminar", priority=True),
-        Binding("a", "archive_entry", "Archivar", priority=True),
-        Binding("i", "import", "Importar documentos", priority=True),
-        Binding("h", "history", "Historial", priority=True),
-        Binding("p", "context", "Paquete de contexto", priority=True),
-        Binding("ctrl+a", "analyze", "Analizar", priority=True),
-        Binding("f", "freshness", "Revisar vigencia", priority=True),
-        Binding("x", "export", "Exportar", priority=True),
-        Binding("s", "sends", "Envíos", priority=True),
-        Binding("o", "policy", "Política", priority=True),
-        Binding("g", "proposals", "Propuestas", priority=True),
-        Binding("ctrl+r", "refresh", "Actualizar", priority=True),
+        Binding("n", "new_entry", "binding.new_entry", priority=True),
+        Binding("e", "edit_entry", "binding.edit", priority=True),
+        Binding("d", "delete_entry", "binding.delete", priority=True),
+        Binding("a", "archive_entry", "binding.archive", priority=True),
+        Binding("i", "import", "binding.import_documents", priority=True),
+        Binding("h", "history", "binding.history", priority=True),
+        Binding("p", "context", "binding.context_package", priority=True),
+        Binding("ctrl+a", "analyze", "binding.analyze", priority=True),
+        Binding("f", "freshness", "binding.review_freshness", priority=True),
+        Binding("x", "export", "binding.export", priority=True),
+        Binding("s", "sends", "binding.sends", priority=True),
+        Binding("o", "policy", "binding.policy", priority=True),
+        Binding("g", "proposals", "binding.proposals", priority=True),
+        Binding("ctrl+r", "refresh", "binding.refresh", priority=True),
     ]
 
     def __init__(self, context: ApplicationContext, project_id: UUID) -> None:
@@ -66,25 +67,50 @@ class KnowledgeWorkspaceScreen(ResumeReloadMixin, Screen[None]):
         with Vertical(id="prompt-workspace-panel"):
             yield Static("Project Knowledge", id="prompt-workspace-title", markup=False)
             yield Static(
-                "Proveedor: "
-                f"{self._app_context.settings.ai_provider} · el conocimiento solo se "
-                "envía desde un paquete aprobado.",
+                t(
+                    "interface.screens.knowledge_workspace.KnowledgeWorkspaceScreen.compose.001",
+                    p1=self._app_context.settings.ai_provider,
+                ),
                 id="prompt-workspace-provider",
                 markup=False,
             )
-            yield Static("Cargando conocimiento.", id="prompt-workspace-status", markup=False)
-            yield Input(placeholder="Buscar en el conocimiento", id="knowledge-query")
-            yield Input(placeholder="Filtrar por tipo (opcional)", id="knowledge-type")
-            yield Input(placeholder="Filtrar por estado (opcional)", id="knowledge-state")
+            yield Static(
+                t(
+                    "extra4.interface.screens.knowledge_workspace.KnowledgeWorkspaceScreen.compose.001"
+                ),
+                id="prompt-workspace-status",
+                markup=False,
+            )
+            yield Input(
+                placeholder=t(
+                    "interface.screens.knowledge_workspace.KnowledgeWorkspaceScreen.compose.002"
+                ),
+                id="knowledge-query",
+            )
+            yield Input(
+                placeholder=t(
+                    "extra3.interface.screens.knowledge_workspace.KnowledgeWorkspaceScreen.compose.001"
+                ),
+                id="knowledge-type",
+            )
+            yield Input(
+                placeholder=t(
+                    "extra3.interface.screens.knowledge_workspace.KnowledgeWorkspaceScreen.compose.002"
+                ),
+                id="knowledge-state",
+            )
             yield ListView(id="knowledge-entries")
             with VerticalScroll(id="knowledge-detail-scroll"):
                 yield Static("", id="knowledge-detail", markup=False)
-            yield Input(placeholder="Directorio de exportación", id="export-path")
+            yield Input(
+                placeholder=t(
+                    "interface.screens.knowledge_workspace.KnowledgeWorkspaceScreen.compose.003"
+                ),
+                id="export-path",
+            )
             yield LoadingIndicator(id="knowledge-activity")
             yield Static(
-                "N Nueva · E Editar · D Eliminar · A Archivar · I Importar · H Historial · "
-                "P Contexto · Ctrl+A Analizar · F Vigencia · X Exportar · S Envíos · "
-                "O Política · G Propuestas · Ctrl+R Actualizar · Esc Volver",
+                t("interface.screens.knowledge_workspace.KnowledgeWorkspaceScreen.compose.004"),
                 id="key-hints",
                 markup=False,
             )
@@ -121,9 +147,18 @@ class KnowledgeWorkspaceScreen(ResumeReloadMixin, Screen[None]):
             return
         self._workspace = workspace
         self._entries = page.items
+        policy_label = (
+            t("interface.screens.knowledge_workspace.KnowledgeWorkspaceScreen._load.002")
+            if summary.profile.policy.never_send
+            else t("interface.screens.knowledge_workspace.KnowledgeWorkspaceScreen._load.003")
+        )
         self.query_one("#prompt-workspace-status", Static).update(
-            f"{summary.project.name} · {page.total} entrada(s) · "
-            f"política {'sin envío' if summary.profile.policy.never_send else 'con envío aprobado'}"
+            t(
+                "interface.screens.knowledge_workspace.KnowledgeWorkspaceScreen._load.001",
+                p1=summary.project.name,
+                p2=page.total,
+                p3=policy_label,
+            )
         )
         list_view = self.query_one("#knowledge-entries", ListView)
         await list_view.clear()
@@ -141,21 +176,41 @@ class KnowledgeWorkspaceScreen(ResumeReloadMixin, Screen[None]):
         if self._entries:
             list_view.index = 0
         detail_lines = [
-            summary.project.description or "(sin descripción)",
+            summary.project.description
+            or t("interface.screens.knowledge_workspace.KnowledgeWorkspaceScreen._load.004"),
             "",
-            f"Política: tipos={', '.join(summary.profile.policy.allowed_types)}",
-            f"Presupuesto: {summary.profile.policy.budget_chars} caracteres / "
-            f"{summary.profile.policy.budget_tokens} tokens",
+            t(
+                "interface.screens.knowledge_workspace.KnowledgeWorkspaceScreen._load.005",
+                p1=", ".join(summary.profile.policy.allowed_types),
+            ),
+            t(
+                "extra5.interface.screens.knowledge_workspace.KnowledgeWorkspaceScreen._load.001",
+                p1=summary.profile.policy.budget_chars,
+                p2=summary.profile.policy.budget_tokens,
+            ),
         ]
         if workspace.latest_analysis is not None:
             analysis = workspace.latest_analysis
-            detail_lines.extend(["", f"Análisis: {analysis.score}/100"])
+            detail_lines.extend(
+                [
+                    "",
+                    t(
+                        "interface.screens.knowledge_workspace.KnowledgeWorkspaceScreen._load.006",
+                        p1=analysis.score,
+                    ),
+                ]
+            )
             for finding in analysis.findings[:20]:
                 detail_lines.append(
                     f"[{finding.severity.value}] {finding.category.value} · {finding.justification}"
                 )
         if workspace.proposals:
-            detail_lines.append(f"Propuestas pendientes: {len(workspace.proposals)}")
+            detail_lines.append(
+                t(
+                    "extra5.interface.screens.knowledge_workspace.KnowledgeWorkspaceScreen._load.002",
+                    p1=len(workspace.proposals),
+                )
+            )
         self.query_one("#knowledge-detail", Static).update("\n".join(detail_lines))
         self.ready.set()
 
@@ -170,7 +225,11 @@ class KnowledgeWorkspaceScreen(ResumeReloadMixin, Screen[None]):
     def _set_busy(self, busy: bool) -> None:
         self.query_one("#knowledge-activity", LoadingIndicator).display = busy
         if busy:
-            self.query_one("#prompt-workspace-status", Static).update("Trabajando…")
+            self.query_one("#prompt-workspace-status", Static).update(
+                t(
+                    "extra4.interface.screens.knowledge_workspace.KnowledgeWorkspaceScreen._set_busy.001"
+                )
+            )
 
     def _start(self, coroutine: Coroutine[None, None, None]) -> None:
         # exclusive=True cancels the previous worker: the latest user action wins
@@ -199,7 +258,9 @@ class KnowledgeWorkspaceScreen(ResumeReloadMixin, Screen[None]):
         if not self._delete_armed:
             self._delete_armed = True
             self.query_one("#knowledge-detail", Static).update(
-                "Pulsa D otra vez para confirmar el borrado lógico de la entrada."
+                t(
+                    "interface.screens.knowledge_workspace.KnowledgeWorkspaceScreen.action_delete_entry.001"
+                )
             )
             return
         self._delete_armed = False
@@ -262,8 +323,11 @@ class KnowledgeWorkspaceScreen(ResumeReloadMixin, Screen[None]):
             self._report(error)
         else:
             self.query_one("#knowledge-detail", Static).update(
-                f"Análisis determinista: {analysis.score}/100 · "
-                f"{len(analysis.findings)} hallazgo(s)."
+                t(
+                    "interface.screens.knowledge_workspace.KnowledgeWorkspaceScreen._analyze.001",
+                    p1=analysis.score,
+                    p2=len(analysis.findings),
+                )
             )
         finally:
             self._set_busy(False)
@@ -279,7 +343,10 @@ class KnowledgeWorkspaceScreen(ResumeReloadMixin, Screen[None]):
             self._report(error)
         else:
             self.query_one("#knowledge-detail", Static).update(
-                f"{len(changed)} entrada(s) marcadas como posiblemente obsoletas."
+                t(
+                    "extra3.interface.screens.knowledge_workspace.KnowledgeWorkspaceScreen._freshness.001",
+                    p1=len(changed),
+                )
             )
             await self._load()
         finally:
@@ -307,7 +374,11 @@ class KnowledgeWorkspaceScreen(ResumeReloadMixin, Screen[None]):
             self._report(error)
         else:
             self.query_one("#knowledge-detail", Static).update(
-                f"Exportadas {result.entries_exported} entrada(s) a {result.destination}."
+                t(
+                    "extra5.interface.screens.knowledge_workspace.KnowledgeWorkspaceScreen._export.001",
+                    p1=result.entries_exported,
+                    p2=result.destination,
+                )
             )
         finally:
             self._set_busy(False)
@@ -321,14 +392,16 @@ class KnowledgeWorkspaceScreen(ResumeReloadMixin, Screen[None]):
         except Exception as error:
             self._report(error)
             return
-        lines = ["REGISTRO DE ENVÍOS"]
+        lines = [t("interface.screens.knowledge_workspace.KnowledgeWorkspaceScreen._sends.001")]
         for log in page.items:
             lines.append(
                 f"{log.created_at.strftime('%Y-%m-%d %H:%M')} · {log.provider}/{log.model} · "
                 f"{log.purpose} · {log.content_chars} chars · {log.status.value}"
             )
         if not page.items:
-            lines.append("(sin envíos)")
+            lines.append(
+                t("interface.screens.knowledge_workspace.KnowledgeWorkspaceScreen._sends.002")
+            )
         self.query_one("#knowledge-detail", Static).update("\n".join(lines))
 
     def action_policy(self) -> None:

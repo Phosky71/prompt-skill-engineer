@@ -37,6 +37,7 @@ from pse.domain.errors import (
     PromptModelError,
     PromptValidationError,
 )
+from pse.domain.i18n import t
 from pse.domain.models import (
     Artifact,
     ArtifactKind,
@@ -74,8 +75,7 @@ class SkillGenerationOperations(SkillServiceBase):
         pending_closure = interview.closure_reason == "closed_with_pending"
         if not sufficiency.sufficient and not (allow_pending or pending_closure):
             raise PromptValidationError(
-                "La especificación de skill no es suficiente; ciérrala con "
-                "pendientes de forma explícita antes de generar"
+                t("application.skill_architect.generation.SkillGenerationOperations.generate.001")
             )
         existing = await self._repos.generations.latest_for_session(session_id)
         artifact: Artifact | None = None
@@ -86,7 +86,9 @@ class SkillGenerationOperations(SkillServiceBase):
                 await self._artifact_store.get_current(artifact.id)
             except ArtifactIntegrityError as error:
                 raise PromptArtifactEditedError(
-                    "El manifiesto de la skill fue editado fuera de la aplicación"
+                    t(
+                        "application.skill_architect.generation.SkillGenerationOperations.generate.002"
+                    )
                 ) from error
         response, output, files, sections = await self._generate_with_repairs(
             session=session,
@@ -205,18 +207,34 @@ class SkillGenerationOperations(SkillServiceBase):
         missing = set(required) - keys
         if missing:
             raise PromptValidationError(
-                f"faltan secciones obligatorias: {', '.join(sorted(missing))}"
+                t(
+                    "extra5.application.skill_architect.generation.SkillGenerationOperations._validate_output.001",
+                    p1=", ".join(sorted(missing)),
+                )
             )
         items = {item.id: item for item in state.items}
         covered: set[UUID] = set()
         sections: list[SkillSection] = []
         for draft in output.sections:
             if draft.key not in SKILL_SECTION_BY_KEY:
-                raise PromptValidationError(f"sección no permitida: {draft.key}")
+                raise PromptValidationError(
+                    t(
+                        "application.skill_architect.generation.SkillGenerationOperations._validate_output.001",
+                        p1=draft.key,
+                    )
+                )
             if any(item_id not in items for item_id in draft.item_ids):
-                raise PromptValidationError("una sección referencia elementos inexistentes")
+                raise PromptValidationError(
+                    t(
+                        "application.skill_architect.generation.SkillGenerationOperations._validate_output.002"
+                    )
+                )
             if any(items[item_id].status.value == "pending" for item_id in draft.item_ids):
-                raise PromptValidationError("una sección usa elementos pendientes como hechos")
+                raise PromptValidationError(
+                    t(
+                        "application.skill_architect.generation.SkillGenerationOperations._validate_output.003"
+                    )
+                )
             covered.update(draft.item_ids)
             definition = SKILL_SECTION_BY_KEY[draft.key]
             sections.append(
@@ -236,7 +254,10 @@ class SkillGenerationOperations(SkillServiceBase):
                 continue
             if item.id not in covered:
                 raise PromptValidationError(
-                    f"elemento confirmado sin cobertura: {item.statement[:120]}"
+                    t(
+                        "extra3.application.skill_architect.generation.SkillGenerationOperations._validate_output.001",
+                        p1=item.statement[:120],
+                    )
                 )
         files: list[SkillFile] = [
             SkillFile(
@@ -252,13 +273,23 @@ class SkillGenerationOperations(SkillServiceBase):
             try:
                 safe_path = _ARTIFACT_PATH.validate_python(resource.path)
             except ValidationError as error:
-                raise PromptValidationError("ruta de recurso insegura") from error
+                raise PromptValidationError(
+                    t(
+                        "extra3.application.skill_architect.generation.SkillGenerationOperations._validate_output.002"
+                    )
+                ) from error
             if not safe_path.startswith(("references/", "templates/", "scripts/")):
                 raise PromptValidationError(
-                    "los recursos deben vivir en references/, templates/ o scripts/"
+                    t(
+                        "application.skill_architect.generation.SkillGenerationOperations._validate_output.004"
+                    )
                 )
             if resource.content.strip() == "":
-                raise PromptValidationError("un recurso está vacío")
+                raise PromptValidationError(
+                    t(
+                        "application.skill_architect.generation.SkillGenerationOperations._validate_output.005"
+                    )
+                )
             kind = resource.kind
             if safe_path.startswith("scripts/") and kind is not SkillFileKind.SCRIPT:
                 kind = SkillFileKind.SCRIPT
@@ -290,14 +321,19 @@ class SkillGenerationOperations(SkillServiceBase):
                 content=manifest,
                 author="PSE",
                 origin=self._origin(),
-                note=f"Skill generada con plantilla v{self._templates.version}.",
+                note=t(
+                    "extra3.application.skill_architect.generation.SkillGenerationOperations._persist_manifest.001",
+                    p1=self._templates.version,
+                ),
             )
         await self._artifact_store.save_version(
             artifact.id,
             manifest,
             author="PSE",
             origin=self._origin(),
-            note="Regeneración de skill.",
+            note=t(
+                "application.skill_architect.generation.SkillGenerationOperations._persist_manifest.001"
+            ),
         )
         return await self._artifact_store.get_current(artifact.id)
 

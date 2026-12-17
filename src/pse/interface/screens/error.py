@@ -6,8 +6,10 @@ from pathlib import Path
 
 from textual.app import ComposeResult
 from textual.containers import Vertical
-from textual.screen import Screen
 from textual.widgets import Footer, Header, Static
+
+from pse.domain.i18n import t
+from pse.interface.localized import LocalizedScreen as Screen
 
 
 class ErrorScreen(Screen[None]):
@@ -22,18 +24,26 @@ class ErrorScreen(Screen[None]):
     def compose(self) -> ComposeResult:
         yield Header()
         with Vertical(id="error-panel"):
-            yield Static("SE HA PRODUCIDO UN ERROR", id="error-badge", markup=False)
+            yield Static(
+                t("extra.interface.screens.error.ErrorScreen.compose.001"),
+                id="error-badge",
+                markup=False,
+            )
             yield Static(self._user_message, id="error-message", markup=False)
             yield Static(
-                f"El detalle técnico se ha registrado en:\n{self._log_path}",
+                t("interface.screens.error.ErrorScreen.compose.001", p1=self._log_path),
                 id="error-log-path",
                 markup=False,
             )
             yield Static(
-                "No se muestra el detalle técnico en pantalla para evitar exponer datos sensibles.",
+                t("interface.screens.error.ErrorScreen.compose.002"),
                 id="error-note",
                 markup=False,
             )
-            hints = "Esc Volver · Q Salir" if self.allow_back else "Q Salir"
+            hints = (
+                t("hint.esc_back_quit")
+                if self.allow_back
+                else t("extra4.interface.screens.error.ErrorScreen.compose.001")
+            )
             yield Static(hints, id="key-hints", markup=False)
         yield Footer()

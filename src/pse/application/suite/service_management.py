@@ -8,6 +8,7 @@ from pse.application.suite.analysis import analyze_suite
 from pse.application.suite.graph import build_graph, topological_order
 from pse.application.suite.service_base import SuiteServiceBase
 from pse.domain.errors import SuiteError
+from pse.domain.i18n import t
 from pse.domain.models import ArtifactKind, utc_now
 from pse.domain.suite import (
     SuiteContract,
@@ -37,7 +38,12 @@ class SuiteManagementOperations(SuiteServiceBase):
             status=status,
         )
         await self._repos.suites.add(suite)
-        await self._snapshot(suite, note="Suite creada.")
+        await self._snapshot(
+            suite,
+            note=t(
+                "extra4.application.suite.service_management.SuiteManagementOperations.create_suite.001"
+            ),
+        )
         return await self.workspace(suite.id)
 
     async def save_definition(
@@ -69,7 +75,13 @@ class SuiteManagementOperations(SuiteServiceBase):
                 "updated_at": utc_now(),
             }
         )
-        await self._snapshot(updated, note=note or "Cambio de composición.")
+        await self._snapshot(
+            updated,
+            note=note
+            or t(
+                "application.suite.service_management.SuiteManagementOperations.save_definition.001"
+            ),
+        )
         return await self.workspace(suite_id)
 
     async def add_member(
@@ -112,7 +124,10 @@ class SuiteManagementOperations(SuiteServiceBase):
             contracts=current.contracts,
             interfaces=current.interfaces,
             conventions=current.conventions,
-            note=f"Miembro añadido: {member.skill_id}.",
+            note=t(
+                "application.suite.service_management.SuiteManagementOperations.add_member.001",
+                p1=member.skill_id,
+            ),
         )
 
     async def remove_member(self, suite_id: UUID, skill_id: str) -> SuiteWorkspace:
@@ -140,7 +155,10 @@ class SuiteManagementOperations(SuiteServiceBase):
             contracts=current.contracts,
             interfaces=interfaces,
             conventions=current.conventions,
-            note=f"Miembro eliminado: {skill_id}.",
+            note=t(
+                "extra5.application.suite.service_management.SuiteManagementOperations.remove_member.001",
+                p1=skill_id,
+            ),
         )
 
     async def validate_suite(self, suite_id: UUID) -> SuiteReview:
@@ -161,7 +179,14 @@ class SuiteManagementOperations(SuiteServiceBase):
                 "updated_at": utc_now(),
             }
         )
-        await self._snapshot(restored, note=note or f"Reversión a la versión {version}.")
+        await self._snapshot(
+            restored,
+            note=note
+            or t(
+                "application.suite.service_management.SuiteManagementOperations.revert_suite.001",
+                p1=version,
+            ),
+        )
         return await self.workspace(suite_id)
 
     async def versions(self, suite_id: UUID) -> tuple[SuiteVersion, ...]:
@@ -190,15 +215,16 @@ class SuiteManagementOperations(SuiteServiceBase):
     async def graph_lines(self, suite_id: UUID) -> tuple[str, ...]:
         suite = await self.get_suite(suite_id)
         graph = build_graph([member.skill_id for member in suite.members], suite.dependencies)
-        lines = ["DEPENDENCIAS"]
+        lines = [t("suite.graph.dependencies")]
+        no_targets = t(
+            "extra3.application.suite.service_management.SuiteManagementOperations.graph_lines.001"
+        )
         for member in suite.members:
             targets = sorted(graph.get(member.skill_id, set()))
-            lines.append(
-                f"  {member.skill_id} -> {', '.join(targets) if targets else '(sin salidas)'}"
-            )
+            lines.append(f"  {member.skill_id} -> {', '.join(targets) if targets else no_targets}")
         order = topological_order(graph)
         lines.append("")
-        lines.append("ORDEN" if order is not None else "CICLO DETECTADO")
+        lines.append(t("suite.graph.order") if order is not None else t("suite.graph.cycle"))
         if order is not None:
             lines.append("  " + " -> ".join(order))
         return tuple(lines)

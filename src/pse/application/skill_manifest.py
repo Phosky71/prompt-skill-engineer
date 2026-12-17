@@ -13,6 +13,7 @@ import json
 from pydantic import ValidationError
 
 from pse.domain.errors import PromptValidationError
+from pse.domain.i18n import t
 from pse.domain.skill import SkillFile
 
 FORMAT = "pse-skill-manifest"
@@ -71,12 +72,14 @@ def parse_skill_manifest(content: str) -> tuple[tuple[SkillFile, ...], dict[str,
             raise ValueError("manifest files must be a list")
         files = tuple(SkillFile.model_validate(item) for item in raw_files)
     except (json.JSONDecodeError, KeyError, TypeError, ValidationError, ValueError) as error:
-        raise PromptValidationError("El manifiesto de skill no es válido") from error
+        raise PromptValidationError(
+            t("application.skill_manifest.parse_skill_manifest.001")
+        ) from error
     if not files or not any(file.path == "SKILL.md" for file in files):
-        raise PromptValidationError("El manifiesto no contiene SKILL.md")
+        raise PromptValidationError(t("extra.application.skill_manifest.parse_skill_manifest.001"))
     for file in files:
         if sha256_text(file.content) != file.sha256:
-            raise PromptValidationError("El hash de un archivo no coincide")
+            raise PromptValidationError(t("application.skill_manifest.parse_skill_manifest.002"))
     return files, payload
 
 

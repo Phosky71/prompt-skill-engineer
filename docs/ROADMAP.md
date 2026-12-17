@@ -1,227 +1,240 @@
 # Roadmap
 
-## Correspondencia de numeración
+**English** | [Español](es/ROADMAP.md)
 
-El contrato de ejecución denomina **Fase 1 — cimentación técnica** a la base ejecutable. El roadmap histórico del repositorio llamaba a ese mismo trabajo **Phase 0 — Repository foundation** y reservaba **Phase 1** para el motor de entrevista. Para no reescribir la historia del proyecto:
 
-- **Phase 0** = Fase 1 del contrato = cimentación técnica. **Completada.**
-- **Fase 2 del contrato** = "Phase 0.5 — Artifact store and consolidation". **Completada.**
-- **Fase 3 del contrato** = "Phase 1 - Persistent interview engine". **Completada.**
-- **Fase 4 del contrato** = generación, revisión y optimización de prompts. **Completada.**
-- **Fase 5 del contrato** = "Phase 3 - Skill Architect". **Completada.**
-- **Fase 6 del contrato** = "Phase 4 - Import and Skill Optimizer". **Completada.**
-- **Fase 7 del contrato** = "Phase 5 - Skill Suite Architect". **Completada.**
-- **Fase 8 del contrato** = "Phase 6 - Knowledge and lifecycle". **Completada en su alcance de conocimiento por proyecto.**
-- **Fase 9 y 9.1 del contrato** = endurecimiento, empaquetado, respaldos completos, licencia MIT y actualización de Textual. **Completadas**; la CI remota se completó en Fase 10.
-- **Fase 10 del contrato** = preparación de lanzamiento y primera CI remota. **Completada históricamente**; el remoto anterior se conserva localmente como `github-archive` y su CI quedó bloqueada por límite de gasto. La CI activa se gestiona en Gitea (Fases 11 y 12).
+> **Internal document:** repository development notes; not required to use PSE.
 
-## Phase 0 — Repository foundation — COMPLETADA
+## Numbering correspondence
 
-- [x] Paquete `src/pse` con capas `domain`, `application`, `infrastructure`, `intelligence`, `interface`.
-- [x] Configuración Pydantic con precedencia documentada y secretos enmascarados.
-- [x] Logging con rotación, consola opt-in y redacción de secretos.
-- [x] Jerarquía de errores y pantalla de error global en la TUI.
-- [x] Modelos de dominio iniciales y puertos de repositorio.
-- [x] SQLite con claves foráneas, WAL, transacciones y migraciones versionadas idempotentes.
-- [x] Repositorios SQLite para proyectos, sesiones, artefactos y versiones.
-- [x] Contrato neutral de IA, registro de proveedores, `fake` y adaptador Reflection Beam sin streaming.
-- [x] Shell Textual con menú de siete secciones, navegación por teclado y pantallas de pendiente.
-- [x] Tests unitarios, de integración SQLite y de TUI con pilot.
-- [x] Documentación de arquitectura, configuración, Reflection, dominio y pendientes.
+The execution contract calls the executable foundation **Phase 1 — technical foundation**. The repository's historical roadmap called that same work **Phase 0 — Repository foundation** and reserved **Phase 1** for the interview engine. To avoid rewriting the project's history:
 
-Criterios de aceptación verificados en `docs/QUALITY_GATES.md` y en el informe de la fase.
+- **Phase 0** = contract Phase 1 = technical foundation. **Completed.**
+- **Contract Phase 2** = "Phase 0.5 — Artifact store and consolidation". **Completed.**
+- **Contract Phase 3** = "Phase 1 - Persistent interview engine". **Completed.**
+- **Contract Phase 4** = prompt generation, review, and optimization. **Completed.**
+- **Contract Phase 5** = "Phase 3 - Skill Architect". **Completed.**
+- **Contract Phase 6** = "Phase 4 - Import and Skill Optimizer". **Completed.**
+- **Contract Phase 7** = "Phase 5 - Skill Suite Architect". **Completed.**
+- **Contract Phase 8** = "Phase 6 - Knowledge and lifecycle". **Completed within its per-project knowledge scope.**
+- **Contract Phases 9 and 9.1** = hardening, packaging, full backups, MIT license, and Textual upgrade. **Completed**; remote CI was completed in Phase 10.
+- **Contract Phase 10** = release preparation and first remote CI. **Completed historically**; the former remote is preserved locally as `github-archive` and its CI was blocked by a spending limit. Active CI is managed in Gitea (Phases 11 and 12).
 
-## Fase 2 del contrato — Consolidación y almacén versionado — COMPLETADA
+## Phase 0 — Repository foundation — COMPLETED
 
-- [x] Matriz de Python 3.11, 3.12, 3.13 y 3.14 con tests, ruff, format y mypy.
-- [x] `uv.lock` reproducible y workflow de CI por matriz (solo configuración; sin push).
-- [x] Hook privado de Textual encapsulado en `interface/textual_compat.py`, con test de contrato y fallback.
-- [x] Puertos con `update`, `delete`, paginación `Page`, versiones append-only y recuperación de sesiones.
-- [x] `ArtifactStore` con archivos normales, snapshots, SHA-256, tamaño, autor, origen y motivo.
-- [x] Escritura atómica con temporales, `os.replace`, journal y reconciliación; tests de fallo simulado.
-- [x] Integridad de snapshots y archivo canónico; detección de alteraciones externas.
-- [x] Protección de rutas, nombres reservados y symlinks fuera de la raíz.
-- [x] Diff de solo lectura y reversión como versión nueva.
-- [x] `SpecificationState` persistido por sesión y `SessionRecoveryService`.
-- [x] Migración 2 desde el esquema de Fase 1 con datos, sin tocar la migración 1.
-- [x] History & Versions funcional en la TUI (solo lectura: artefactos, versiones, contenido y diff).
-- [x] Script manual de datos de demostración.
-- [x] Documentación de almacén, arquitectura, dominio, configuración, pendientes y changelog.
+- [x] `src/pse` package with `domain`, `application`, `infrastructure`, `intelligence`, and `interface` layers.
+- [x] Pydantic configuration with documented precedence and masked secrets.
+- [x] Logging with rotation, opt-in console output, and secret redaction.
+- [x] Error hierarchy and global error screen in the TUI.
+- [x] Initial domain models and repository ports.
+- [x] SQLite with foreign keys, WAL, transactions, and idempotent versioned migrations.
+- [x] SQLite repositories for projects, sessions, artifacts, and versions.
+- [x] Neutral AI contract, provider registry, `fake`, and Reflection Beam adapter without streaming.
+- [x] Textual shell with a seven-section menu, keyboard navigation, and pending screens.
+- [x] Unit, SQLite integration, and TUI tests with pilot.
+- [x] Documentation for architecture, configuration, Reflection, domain, and pending items.
 
-## Fase 3 del contrato — Motor de entrevista adaptativa — COMPLETADA
+Acceptance criteria verified in `docs/QUALITY_GATES.md` and in the phase report.
 
-- [x] Proyectos y sesiones de entrevista persistentes.
-- [x] Turnos de usuario y assistant con historial, reanudación y trazabilidad (`provider`, `model`, `request_id`, tokens).
-- [x] Especificación viva con dimensiones configurables como datos, confianza y procedencia.
-- [x] Preguntas adaptativas, contradicciones y cambios como entidades persistidas.
-- [x] Contrato JSON Pydantic, reparación acotada y validación semántica en la aplicación.
-- [x] Suficiencia determinista y cierre forzado como "cerrada con pendientes".
-- [x] Contexto mínimo: idea, especificación, preguntas/contradicciones abiertas e historial acotado.
-- [x] Plantillas versionadas como recursos del paquete y idioma configurable.
-- [x] Persistencia atómica por turno, reanudación y turnos fallidos recuperables.
-- [x] Especificación guardada como Markdown versionado mediante `ArtifactStore`; sin prompt final.
-- [x] Migración 3 desde el esquema 2 con datos, sin tocar migraciones anteriores.
-- [x] Prompt Engineering funcional en la TUI: lista, nueva entrevista, panel en vivo, actividad/cancelación y cierre.
-- [x] Tests de dominio, repositorios, motor, adversarios, cancelación, reanudación y smoke de TUI.
-- [x] Documentación del motor, arquitectura, dominio, configuración, decisiones y calidad.
+## Contract Phase 2 — Consolidation and versioned store — COMPLETED
 
-## Fase 4 del contrato — Generación, revisión y optimización de prompts — COMPLETADA
+- [x] Python 3.11, 3.12, 3.13, and 3.14 matrix with tests, ruff, format, and mypy.
+- [x] Reproducible `uv.lock` and matrix CI workflow (configuration only; no push).
+- [x] Private Textual hook encapsulated in `interface/textual_compat.py`, with contract test and fallback.
+- [x] Ports with `update`, `delete`, `Page` pagination, append-only versions, and session recovery.
+- [x] `ArtifactStore` with regular files, snapshots, SHA-256, size, author, origin, and reason.
+- [x] Atomic writes with temporaries, `os.replace`, journal, and reconciliation; simulated-failure tests.
+- [x] Snapshot and canonical archive integrity; detection of external tampering.
+- [x] Path protection, reserved names, and symlinks outside the root.
+- [x] Read-only diff and rollback as a new version.
+- [x] `SpecificationState` persisted per session and `SessionRecoveryService`.
+- [x] Migration 2 from the Phase 1 schema with data, without touching migration 1.
+- [x] Functional History & Versions in the TUI (read-only: artifacts, versions, content, and diff).
+- [x] Manual demo-data script.
+- [x] Documentation for the store, architecture, domain, configuration, pending items, and changelog.
 
-- [x] Refactor del motor de entrevista en módulos cohesivos (<400 líneas por módulo) sin cambiar la API pública.
-- [x] Generación desde especificación cerrada con plantilla versionada, validación Pydantic y reparación acotada.
-- [x] Trazabilidad sección → elementos de especificación; advertencias por inferidos y pendientes.
-- [x] Linter determinista de estructura, longitud, marcadores, variables, duplicación, contradicciones y seguridad.
-- [x] Revisión IA con ubicaciones validadas y combinación en un informe con origen por hallazgo.
-- [x] Propuestas revisables con diff, detección de propuestas obsoletas/ambiguas y solapamientos.
-- [x] Aplicación atómica como nueva versión, revalidación determinista y límite de iteraciones.
-- [x] Edición manual detectada y adoptada como versión nueva; exportación explícita sin sobrescritura silenciosa.
-- [x] Migración 4 desde el esquema 3 con datos y reconciliación de generaciones/iteraciones interrumpidas.
-- [x] Workspace de prompt en la TUI: generar, revisar, proponer, aceptar/rechazar, aplicar, exportar, historial y cancelar.
-- [x] `fake` determinista para generación/revisión y guiones por escenario; tests adversarios y escenarios de referencia.
-- [x] Documentación de generación, arquitectura, dominio, configuración, decisiones, pendientes y calidad.
+## Contract Phase 3 — Adaptive interview engine — COMPLETED
 
-## Phase 2 — Prompt Architect — COMPLETADA
+- [x] Persistent projects and interview sessions.
+- [x] User and assistant turns with history, resumption, and traceability (`provider`, `model`, `request_id`, tokens).
+- [x] Living specification with configurable dimensions as data, confidence, and provenance.
+- [x] Adaptive questions, contradictions, and changes as persisted entities.
+- [x] Pydantic JSON contract, bounded repair, and semantic validation in the application.
+- [x] Deterministic sufficiency and forced closure as "closed with pending items".
+- [x] Minimal context: idea, specification, open questions/contradictions, and bounded history.
+- [x] Templates versioned as package resources and configurable language.
+- [x] Atomic persistence per turn, resumption, and recoverable failed turns.
+- [x] Specification saved as versioned Markdown via `ArtifactStore`; no final prompt.
+- [x] Migration 3 from schema 2 with data, without touching earlier migrations.
+- [x] Functional Prompt Engineering in the TUI: list, new interview, live panel, activity/cancellation, and closure.
+- [x] Domain, repository, engine, adversarial, cancellation, resumption, and TUI smoke tests.
+- [x] Documentation for the engine, architecture, domain, configuration, decisions, and quality.
 
-- [x] Motor de entrevista y especificación viva (Fase 3 del contrato).
-- [x] Generación y revisión del prompt final a partir de la especificación.
-- [x] Optimización revisable con diff y versionado.
-- [x] Exportación Markdown e historial de versiones.
+## Contract Phase 4 — Prompt generation, review, and optimization — COMPLETED
 
-## Fase 5 del contrato - Skill Architect - COMPLETADA
+- [x] Refactor of the interview engine into cohesive modules (<400 lines per module) without changing the public API.
+- [x] Generation from a closed specification with a versioned template, Pydantic validation, and bounded repair.
+- [x] Section → specification-element traceability; warnings for inferred and pending items.
+- [x] Deterministic linter for structure, length, markers, variables, duplication, contradictions, and safety.
+- [x] AI review with validated locations and combination into a report with provenance per finding.
+- [x] Reviewable proposals with diff, detection of stale/ambiguous proposals, and overlaps.
+- [x] Atomic application as a new version, deterministic revalidation, and iteration limit.
+- [x] Detected manual editing adopted as a new version; explicit export without silent overwriting.
+- [x] Migration 4 from schema 3 with data and reconciliation of interrupted generations/iterations.
+- [x] Prompt workspace in the TUI: generate, review, propose, accept/reject, apply, export, history, and cancel.
+- [x] Deterministic `fake` for generation/review and per-scenario scripts; adversarial tests and reference scenarios.
+- [x] Documentation for generation, architecture, domain, configuration, decisions, pending items, and quality.
 
-- [x] Entrevista de skill con dimensiones y secciones propias, suficiencia determinista y cierre con pendientes.
-- [x] Generación estructurada validada, reparación acotada y trazabilidad a la especificación.
-- [x] Artefacto compuesto versionado atómicamente en un manifiesto JSON canónico con hash por archivo.
-- [x] Linter determinista de estructura, cobertura, trazabilidad, duplicación, placeholders y riesgos en scripts.
-- [x] Revisión combinada, propuestas con diff, obsolescencia/solapamiento, aplicación atómica y revalidación.
-- [x] Exportación a `SKILL.md` y recursos relativos, con rutas seguras y confirmación de sobrescritura.
-- [x] Migración 5 desde el esquema 4 con datos y recuperación de generaciones/iteraciones interrumpidas.
-- [x] `SkillCreationScreen` y `SkillWorkspaceScreen` en la TUI, con generar, revisar, proponer, aplicar, exportar e historial.
-- [x] `fake` determinista para entrevista/generación/revisión de skills y escenarios de referencia.
-- [x] Documentación de formato, arquitectura de skill, configuración, decisiones, pendientes y calidad.
+## Phase 2 — Prompt Architect — COMPLETED
 
-## Fase 6 del contrato - Skill Optimizer - COMPLETADA
+- [x] Interview engine and living specification (Contract Phase 3).
+- [x] Generation and review of the final prompt from the specification.
+- [x] Reviewable optimization with diff and versioning.
+- [x] Markdown export and version history.
 
-- [x] Importación segura de directorios y `SKILL.md` suelto, con informe, límites, hashes y sin seguir symlinks.
-- [x] Copia compuesta versionada, inmutable en v1, con detección de duplicados y reimportación sin sobrescritura.
-- [x] Sesiones `role=skill_optimization` y migración 6 desde el esquema 5 con datos.
-- [x] Análisis determinista ampliado: estructura, ambigüedad, contradicción, redundancia, responsabilidades, dependencias y seguridad.
-- [x] Análisis IA validado, reparación acotada, descarte de ubicaciones falsas, deduplicación y defensa contra inyección.
-- [x] Propuestas con diff, categoría, impacto, riesgo, obsolescencia, solapamiento y garantías de preservación.
-- [x] Aplicación atómica como versión nueva, revalidación con confirmación de regresión y comparación con el original.
-- [x] Exportación segura con confirmación reforzada para el directorio original y verificación de ida y vuelta.
-- [x] Recuperación de importaciones, análisis e iteraciones interrumpidas.
-- [x] TUI completa de Skill Optimization, filtros y smoke headless; Project Knowledge quedó pendiente y se completó en la Fase 8.
-- [x] Corpus de cinco skills defectuosas, pruebas adversarias y documentación.
+## Contract Phase 5 - Skill Architect - COMPLETED
+
+- [x] Skill interview with its own dimensions and sections, deterministic sufficiency, and closure with pending items.
+- [x] Validated structured generation, bounded repair, and specification traceability.
+- [x] Composite artifact versioned atomically in a canonical JSON manifest with a hash per file.
+- [x] Deterministic linter for structure, coverage, traceability, duplication, placeholders, and script risks.
+- [x] Combined review, proposals with diff, staleness/overlap, atomic application, and revalidation.
+- [x] Export to `SKILL.md` and relative resources, with safe paths and overwrite confirmation.
+- [x] Migration 5 from schema 4 with data and recovery of interrupted generations/iterations.
+- [x] `SkillCreationScreen` and `SkillWorkspaceScreen` in the TUI, with generate, review, propose, apply, export, and history.
+- [x] Deterministic `fake` for skill interview/generation/review and reference scenarios.
+- [x] Documentation for format, skill architecture, configuration, decisions, pending items, and quality.
+
+## Contract Phase 6 - Skill Optimizer - COMPLETED
+
+- [x] Safe import of directories and standalone `SKILL.md`, with report, limits, hashes, and without following symlinks.
+- [x] Versioned composite copy, immutable in v1, with duplicate detection and re-import without overwriting.
+- [x] `role=skill_optimization` sessions and migration 6 from schema 5 with data.
+- [x] Expanded deterministic analysis: structure, ambiguity, contradiction, redundancy, responsibilities, dependencies, and safety.
+- [x] Validated AI analysis, bounded repair, discard of false locations, deduplication, and defense against injection.
+- [x] Proposals with diff, category, impact, risk, staleness, overlap, and preservation guarantees.
+- [x] Atomic application as a new version, revalidation with regression confirmation, and comparison with the original.
+- [x] Safe export with reinforced confirmation for the original directory and round-trip verification.
+- [x] Recovery of interrupted imports, analyses, and iterations.
+- [x] Full Skill Optimization TUI, filters, and headless smoke tests; Project Knowledge remained pending and was completed in Phase 8.
+- [x] Corpus of five defective skills, adversarial tests, and documentation.
 
 ## Phase 3 — Skill Architect
 
-- [x] Perfil de formato de skill y salida portable.
-- [x] Metadatos, instrucciones, ejemplos y validación.
-- [x] Entrevista de creación y revisión.
+- [x] Skill format profile and portable output.
+- [x] Metadata, instructions, examples, and validation.
+- [x] Creation and review interview.
 
 ## Phase 4 — Import and Skill Optimizer
 
-- [x] Importación individual de directorio y de `SKILL.md` suelto.
-- [x] Análisis estructural estático y asistido por IA.
-- [x] Hallazgos con evidencia, severidad y ubicación.
-- [x] Propuesta de parche/diff, aprobación, aplicación atómica y comparación.
-- [ ] Importación de ZIP/URL (fuera de alcance de la Fase 6).
+- [x] Individual directory and standalone `SKILL.md` import.
+- [x] Static structural and AI-assisted analysis.
+- [x] Findings with evidence, severity, and location.
+- [x] Patch/diff proposal, approval, atomic application, and comparison.
+- [ ] ZIP/URL import (out of scope for Phase 6).
 
 ## Phase 5 — Skill Suite Architect
 
-- [x] Manifiesto de suite y grafo de dependencias.
-- [x] Contratos y convenciones compartidas.
-- [x] Análisis de impacto y compatibilidad.
-- [x] Validación conjunta y change sets.
-- [x] Exportación a directorios OpenCode + manifiesto PSE y TUI de gestión.
+- [x] Suite manifest and dependency graph.
+- [x] Shared contracts and conventions.
+- [x] Impact and compatibility analysis.
+- [x] Joint validation and change sets.
+- [x] Export to OpenCode directories + PSE manifest and management TUI.
 
-## Fase 7 del contrato - Skill Suite Architect - COMPLETADA
+## Contract Phase 7 - Skill Suite Architect - COMPLETED
 
-- [x] Dominio de suite: miembros con pin, dependencias, contratos, interfaces, convenciones, versiones, revisiones, impacto y change sets.
-- [x] Migración 7 con `skill_suites`, `skill_suite_versions`, `skill_suite_reviews`, `skill_suite_impacts` y `skill_suite_changes`.
-- [x] Grafo determinista con ciclos canónicos, orden topológico, dependencias directas/indirectas y detección de puntos únicos de fallo.
-- [x] Validación conjunta: IDs, pins, colisiones, contratos, interfaces, convenciones, responsabilidades, dependencias en texto, linter individual y propagación de seguridad.
-- [x] Impacto determinista sobre propuestas aceptadas, con clasificación `compatible` / `potentially_incompatible` / `incompatible` y confirmaciones.
-- [x] Cambios coordinados todo-o-nada con versión nueva de suite, rollback compensado y reconciliación de estados `applying`.
-- [x] Exportación segura con `pse-suite.json`, backup/restauración y verificación SHA-256.
-- [x] TUI de Skill Suite Management con lista, creación, workspace, editor JSON, validación, impacto, change sets, exportación, reversión e historial.
-- [x] Corpus de suites defectuosas y sanas, adversariales de IA, escenarios de impacto, recuperación y smoke headless.
-- [x] Documentación de suite, configuración, dominio, decisiones, changelog y calidad.
+- [x] Suite domain: pinned members, dependencies, contracts, interfaces, conventions, versions, reviews, impact, and change sets.
+- [x] Migration 7 with `skill_suites`, `skill_suite_versions`, `skill_suite_reviews`, `skill_suite_impacts`, and `skill_suite_changes`.
+- [x] Deterministic graph with canonical cycles, topological order, direct/indirect dependencies, and single points of failure detection.
+- [x] Joint validation: IDs, pins, collisions, contracts, interfaces, conventions, responsibilities, text dependencies, individual linter, and safety propagation.
+- [x] Deterministic impact on accepted proposals, with `compatible` / `potentially_incompatible` / `incompatible` classification and confirmations.
+- [x] All-or-nothing coordinated changes with a new suite version, compensated rollback, and reconciliation of `applying` states.
+- [x] Safe export with `pse-suite.json`, backup/restore, and SHA-256 verification.
+- [x] Skill Suite Management TUI with list, creation, workspace, JSON editor, validation, impact, change sets, export, revert, and history.
+- [x] Corpus of faulty and healthy suites, AI adversarial cases, impact scenarios, recovery, and headless smoke tests.
+- [x] Documentation for suite, configuration, domain, decisions, changelog, and quality.
 
 ## Phase 6 — Knowledge and lifecycle
 
-- [ ] Base de conocimiento por proyecto.
-- [ ] Trazabilidad entre artefactos.
-- [ ] Integración Git, snapshots y comparaciones avanzadas.
+- [ ] Per-project knowledge base.
+- [ ] Traceability across artifacts.
+- [ ] Git integration, snapshots, and advanced comparisons.
 
-## Fase 9 - Endurecimiento y preparación de lanzamiento - COMPLETADA
+## Phase 9 - Hardening and release preparation - COMPLETED
 
-- [x] Estabilidad de la suite: orden aleatorio, paralelización y corrección de carreras.
-- [x] Recursos empaquetados, versión única, wheel/sdist e instalación limpia 3.11–3.14.
-- [x] Migraciones desde los esquemas 1–8 con integridad, rechazo de bases futuras y backups.
-- [x] `pse doctor` de solo lectura, `pse backup` y `pse restore`.
-- [x] Seguridad: reglas `S`, auditoría de dependencias, permisos, logs y arquitectura.
-- [x] CI endurecida con matriz de SO, build, instalación limpia y job opt-in de Reflection.
-- [x] README de usuario, guía de usuario, proceso de lanzamiento y ADRs.
+- [x] Suite stability: random order, parallelization, and race fixes.
+- [x] Packaged resources, single-source version, wheel/sdist, and clean install 3.11–3.14.
+- [x] Migrations from schemas 1–8 with integrity, rejection of future databases, and backups.
+- [x] Read-only `pse doctor`, `pse backup`, and `pse restore`.
+- [x] Security: `S` rules, dependency audit, permissions, logs, and architecture.
+- [x] Hardened CI with OS matrix, build, clean install, and opt-in Reflection job.
+- [x] User README, user guide, release process, and ADRs.
 
-## Fase 9.1 - Licencia MIT, respaldos completos, cobertura y Textual - COMPLETADA
+## Phase 9.1 - MIT License, full backups, coverage, and Textual - COMPLETED
 
-- [x] Licencia MIT con titular y año, declarada con PEP 639 y verificada en wheel/sdist.
-- [x] Respaldo completo ZIP con base, artefactos y manifiesto; detección de inconsistencia concurrente y rotación.
-- [x] Restauración validada antes de tocar nada, `pre-restore` completo, journal de recuperación, reconciliación y migración de esquemas anteriores.
-- [x] Compatibilidad con respaldos `.sqlite3`/`--db-only` con avisos; `doctor` informa tipo y fecha del último respaldo.
-- [x] Cobertura 96,10 % (margen +1,10 sobre el umbral de 95 %), tests adversariales de respaldo y volumen.
-- [x] Evaluación aislada de Textual 8.2.8 en 3.11–3.14 y actualización de rango con shim de tests.
-- [x] Versión 0.8.1, documentación y `uv.lock` coherentes.
-- [x] Remoto privado, ejecución real de CI y tag `v0.8.1` (Fase 10).
-- [ ] Publicación en PyPI/GitHub Releases y visibilidad pública: pendientes de autorización (Fase 10).
+- [x] MIT license with copyright holder and year, declared via PEP 639 and verified in wheel/sdist.
+- [x] Full ZIP backup with database, artifacts, and manifest; concurrent inconsistency detection and rotation.
+- [x] Restore validated before touching anything, full `pre-restore`, recovery journal, reconciliation, and migration of previous schemas.
+- [x] Compatibility with `.sqlite3`/`--db-only` backups with warnings; `doctor` reports type and date of the last backup.
+- [x] Coverage 96.10% (+1.10 margin over the 95% threshold), adversarial backup and volume tests.
+- [x] Isolated evaluation of Textual 8.2.8 on 3.11–3.14 and range update with test shim.
+- [x] Version 0.8.1, consistent documentation and `uv.lock`.
+- [x] Private remote, actual CI run, and tag `v0.8.1` (Phase 10).
+- [ ] Publication on PyPI/GitHub Releases and public visibility: pending authorization (Phase 10).
 
-## Fase 10 - Preparación de lanzamiento y primera ejecución de CI remota - REMOTO COMPLETADO
+## Phase 10 - Release preparation and first remote CI run - REMOTE COMPLETED
 
-- [x] Acciones de CI actualizadas a versiones Node 24 y fijadas por SHA completo verificado contra etiquetas oficiales.
-- [x] Workflow inicial con acciones fijadas por SHA, `persist-credentials: false` y permisos de solo lectura (histórico; sustituido por la CI Gitea en Fase 11).
-- [x] Job de auditoría con `pip-audit==2.10.1` e instalación limpia de wheel y sdist en la matriz.
-- [x] Test de regresión del workflow, sdist con el workflow de CI y documentación de lanzamiento actualizada.
-- [x] Remoto original y tag anotado `v0.8.1` (commit `2554dc7`); posteriormente archivado localmente como `github-archive` sin push nuevo y con CI bloqueada por límite de gasto.
-- [x] Primera CI remota histórica en verde; correcciones de CRLF y de esperas de workers documentadas en el historial de Git.
-- [ ] Publicación en PyPI/GitHub Releases y cambio a visibilidad pública: pendientes de autorización del usuario.
-- [ ] Verificación real con Reflection Beam (sin clave) y decisión sobre el correo de autoría antes de publicar el historial.
+- [x] CI actions updated to Node 24 versions and pinned by full SHA verified against official tags.
+- [x] Initial workflow with SHA-pinned actions, `persist-credentials: false`, and read-only permissions (historical; replaced by Gitea CI in Phase 11).
+- [x] Audit job with `pip-audit==2.10.1` and clean install of wheel and sdist in the matrix.
+- [x] Workflow regression test, sdist with the CI workflow, and updated release documentation.
+- [x] Original remote and annotated tag `v0.8.1` (commit `2554dc7`); later archived locally as `github-archive` without a new push and with CI blocked by a spending limit.
+- [x] First historical remote CI green; CRLF and worker wait fixes documented in Git history.
+- [ ] Publication on PyPI/GitHub Releases and switch to public visibility: pending user authorization.
+- [ ] Real verification with Reflection Beam (no key) and decision on the authorship email before publishing the history.
 
-## Fase 11 - Migración a Gitea y versión 0.8.2 - PARCIAL
+## Phase 11 - Gitea migration and version 0.8.2 - PARTIAL
 
-- [x] Copia de seguridad previa en bundle verificado fuera del árbol de trabajo; historial no reescrito y remoto GitHub anterior conservado localmente como `github-archive` sin push.
-- [x] Remoto Gitea privado (Gitea 1.27.3, repositorio SHA1) configurado localmente como `origin`; su URL interna no se escribe en archivos versionados.
-- [x] CI migrada a `.gitea/workflows/ci.yml`; workflow duplicado anterior eliminado; runner de instancia `operiasystems-runner` con etiquetas `ubuntu-latest` y `operia-trusted`, matriz Linux × Python 3.11-3.14, acciones fijadas por SHA, audit, build y clean-install; Reflexión opt-in por `workflow_dispatch`.
-- [x] Inventario de runners verificado: 0 runners autoalojados en GitHub; 0 de repositorio y 0 de organización en Gitea; 1 de instancia (`operiasystems-runner`); ninguno en el equipo local; sin migración ni instalación (`INSTALAR_RUNNER_WINDOWS=no`).
-- [x] Referencias obsoletas de runners y del remoto anterior retiradas de workflows, docs y tests (el historial y CHANGELOG se conservan).
-- [x] Versión 0.8.2 en la única fuente y `uv.lock`; README con enlaces relativos y `[project.urls]` retirado; notas de versión en `docs/RELEASE_NOTES_0.8.2.md`.
-- [x] Validación local completa 3.11-3.14, cobertura, ruff, format, mypy, `uv lock --check`, build, `twine check` e instalación limpia 8/8.
-- [ ] Run 150 del tag histórico `v0.8.1` en cola: API Gitea 1.27.3 sin endpoint de cancelación y DELETE rechaza runs no terminados; requiere actualización o intervención externa.
-- [ ] Runners Windows/macOS en Gitea: no disponibles; Windows solo se prueba localmente y macOS no queda verificado en la nueva CI.
-- [ ] URL pública accesible, publicación en PyPI/GitHub Releases, cambio de visibilidad, Reflection real y decisión sobre el correo de autoría: pendientes de autorización/decisión.
+- [x] Prior backup in a verified bundle outside the working tree; history not rewritten and previous GitHub remote kept locally as `github-archive` without push.
+- [x] Private Gitea remote (Gitea 1.27.3, SHA1 repository) configured locally as `origin`; its internal URL is not written to versioned files.
+- [x] CI migrated to `.gitea/workflows/ci.yml`; previous duplicate workflow removed; instance runner `operiasystems-runner` with labels `ubuntu-latest` and `operia-trusted`, Linux × Python 3.11-3.14 matrix, SHA-pinned actions, audit, build, and clean-install; Reflection opt-in via `workflow_dispatch`.
+- [x] Verified runner inventory: 0 self-hosted runners on GitHub; 0 repository and 0 organization runners on Gitea; 1 instance runner (`operiasystems-runner`); none on the local machine; no migration or installation (`INSTALAR_RUNNER_WINDOWS=no`).
+- [x] Obsolete references to runners and the previous remote removed from workflows, docs, and tests (history and CHANGELOG are preserved).
+- [x] Version 0.8.2 in the single source and `uv.lock`; README with relative links and `[project.urls]` removed; release notes in `docs/RELEASE_NOTES_0.8.2.md`.
+- [x] Full local validation 3.11-3.14, coverage, ruff, format, mypy, `uv lock --check`, build, `twine check`, and clean install 8/8.
+- [ ] Run 150 of the historical tag `v0.8.1` queued: Gitea 1.27.3 API has no cancellation endpoint and DELETE rejects unfinished runs; requires an upgrade or external intervention.
+- [ ] Windows/macOS runners on Gitea: not available; Windows is only tested locally and macOS is not verified in the new CI.
+- [ ] Accessible public URL, publication on PyPI/GitHub Releases, visibility change, real Reflection, and decision on the authorship email: pending authorization/decision.
 
-## Fase 12 - `pse context` y CLI documentada (0.9.0) - COMPLETADA
+## Phase 12 - `pse context` and documented CLI (0.9.0) - COMPLETED
 
-- [x] Comando `pse context [RUTA]` de solo lectura con salida Markdown UTF-8 por `stdout` o `--output`/`--force`.
-- [x] Opciones `--max-files`, `--max-bytes`, `--max-file-bytes`, `--max-depth`, `--include`/`--exclude` repetibles, `--tree-only`, `--no-tree` y `--no-date`, con valores por defecto reutilizados de `ImportLimits`.
-- [x] Cabecera, árbol, omitidos con motivo, secretos enmascarados y contenidos con lenguaje y vallas seguras; prioridad de contexto y truncado explícito.
-- [x] Garantías de seguridad con tests: solo lectura, sin ejecución, sin red ni proveedor/configuración, secretos no incluibles y enmascarados, `.gitignore` de raíz con subconjunto seguro, symlinks/junctions no seguidos, rutas seguras, binarios y lectura acotada, UTF-8 tolerante y códigos de salida 0/2/3/4/5/6/7.
-- [x] `docs/CLI.md` en español con ayuda real de todos los comandos, instalación global/actualización/desinstalación/`--editable`, CMD/PowerShell, `PSE_*` (`set`/`setx`), `doctor`/`backup`/`restore`, `pse context` y solución de problemas; enlazado desde README y `USER_GUIDE.md`.
-- [x] README, `USER_GUIDE.md`, `CHANGELOG.md`, ADR-049, `PENDING.md`, `ROADMAP.md`, `project-state.md`, `ARCHITECTURE.md`, `CONFIGURATION.md`, `RELEASE.md`, `QUALITY_GATES.md` y `RELEASE_NOTES_0.9.0.md` actualizados.
-- [x] Versión 0.9.0, lockfile verificado, matriz local 3.11–3.14, cobertura ≥96 %, build/twine, instalación limpia de wheel y sdist en las cuatro versiones con smoke de `pse context` desde otro directorio.
-- [x] CI de Gitea en `main` en verde cuatro veces y tag anotado `v0.9.0` creado y subido tras la CI en verde.
-- [ ] Pendientes deliberados: salida JSON/XML y `.gitignore` completo/anidado en `pse context` (ver `PENDING.md`).
+- [x] Read-only `pse context [RUTA]` command with UTF-8 Markdown output via `stdout` or `--output`/`--force`.
+- [x] Options `--max-files`, `--max-bytes`, `--max-file-bytes`, `--max-depth`, repeatable `--include`/`--exclude`, `--tree-only`, `--no-tree`, and `--no-date`, with defaults reused from `ImportLimits`.
+- [x] Header, tree, omitted items with reason, masked secrets, and contents with language and safe fences; context priority and explicit truncation.
+- [x] Security guarantees with tests: read-only, no execution, no network or provider/configuration, secrets non-includable and masked, root `.gitignore` with safe subset, symlinks/junctions not followed, safe paths, binaries and bounded reads, tolerant UTF-8, and exit codes 0/2/3/4/5/6/7.
+- [x] `docs/CLI.md` in Spanish with actual help for all commands, global install/update/uninstall/`--editable`, CMD/PowerShell, `PSE_*` (`set`/`setx`), `doctor`/`backup`/`restore`, `pse context`, and troubleshooting; linked from README and `USER_GUIDE.md`.
+- [x] README, `USER_GUIDE.md`, `CHANGELOG.md`, ADR-049, `PENDING.md`, `ROADMAP.md`, `project-state.md`, `ARCHITECTURE.md`, `CONFIGURATION.md`, `RELEASE.md`, `QUALITY_GATES.md`, and `RELEASE_NOTES_0.9.0.md` updated.
+- [x] Version 0.9.0, verified lockfile, local matrix 3.11–3.14, coverage ≥96%, build/twine, clean install of wheel and sdist on all four versions with `pse context` smoke test from another directory.
+- [x] Gitea CI on `main` green four times and annotated tag `v0.9.0` created and pushed after CI was green.
+- [ ] Deliberate pending items: JSON/XML output and full/nested `.gitignore` in `pse context` (see `PENDING.md`).
 
-## Fase 13 - Proveedor `openai_compatible` y almacén de credenciales (0.10.0) - COMPLETADA
+## Phase 13 - `openai_compatible` provider and credential store (0.10.0) - COMPLETED
 
-- [x] Proveedor `openai_compatible` solo Chat Completions sin streaming y `GET /models` opcional para verificación; `fake` y `reflection` intactos.
-- [x] Configuración no secreta `PSE_AI_PROVIDER`, `PSE_AI_BASE_URL`, `PSE_AI_MODEL` con perfil `provider.json` bajo la precedencia actual; validación estricta de URL, TLS siempre verificado, sin redirecciones, timeout y respuesta acotados.
-- [x] Almacén `keyring` con servicio `pse`, usuario estable por perfil, solo backends seguros, resolución entorno/configuración > almacén > ninguna y ausencia de la clave en logs, excepciones, `repr`, informes, SQLite, archivos y salida.
-- [x] Comandos `pse provider set|show|clear` con entrada oculta/`--key-stdin`, confirmación textual de host nuevo y `--yes`; `doctor` y `doctor --verify-provider` con host, modelo, origen, backend, tres peticiones mínimas y degradación de `/models`.
-- [x] Tests sin red con `httpx.MockTransport` y keyring en memoria, cobertura ≥96 %, smoke de `pse provider show` y `pse context` en instalación limpia, documentación `docs/PROVIDERS.md` y ADR-050, versión 0.10.0, CI en verde y tag anotado `v0.10.0` tras la verificación.
-- [ ] Pendientes deliberados: verificación real de Reflection sin clave; streaming/Responses/tools nativos; publicación/URL pública/visibilidad y runners Windows/macOS fuera de alcance.
+- [x] `openai_compatible` provider, Chat Completions only without streaming and optional `GET /models` for verification; `fake` and `reflection` untouched.
+- [x] Non-secret configuration `PSE_AI_PROVIDER`, `PSE_AI_BASE_URL`, `PSE_AI_MODEL` with `provider.json` profile under current precedence; strict URL validation, TLS always verified, no redirects, bounded timeout and response.
+- [x] `keyring` store with service `pse`, stable user per profile, secure backends only, resolution environment/configuration > store > none, and absence of the key from logs, exceptions, `repr`, reports, SQLite, files, and output.
+- [x] `pse provider set|show|clear` commands with hidden input/`--key-stdin`, textual confirmation for a new host, and `--yes`; `doctor` and `doctor --verify-provider` with host, model, source, backend, three minimal requests, and `/models` degradation.
+- [x] Offline tests with `httpx.MockTransport` and in-memory keyring, coverage ≥96%, smoke tests for `pse provider show` and `pse context` in clean install, `docs/PROVIDERS.md` documentation and ADR-050, version 0.10.0, green CI, and annotated tag `v0.10.0` after verification.
+- [ ] Deliberate pending items: real Reflection verification without a key; native streaming/Responses/tools; publication/public URL/visibility and Windows/macOS runners out of scope.
 
-## Política
+## Phase 14 - English-first interface and selectable Spanish (0.11.0) - COMPLETED
 
-No se implementan todas las fases a la vez. Cada fase debe tener criterios de aceptación, tests, documentación y un commit revisable. Nunca se hace `push` a un remoto sin autorización explícita del usuario.
+- [x] English default with selectable Spanish through `--language {en,es}`, `PSE_LANGUAGE`, `.env`/`pse.toml`, persisted `provider.json` language, and `pse language show|set {en,es}`.
+- [x] Packaged JSON catalogs under `pse/locales/` with stable keys, named placeholders, English fallback and safe logging; ADR-051.
+- [x] Templates, interview prompts, linters, export boilerplate, `pse context` and Settings follow the active language; stored content is not rewritten; no schema migration.
+- [x] Bilingual documentation, renamed `docs/USAGE_GUIDE.md`, Spanish under `docs/es/` and `README.es.md`, public/internal separation and repository positioning.
+- [x] Tests for parity, orphan keys, static interface literals, bilingual CLI/TUI/context, docs sync and links; local matrix 3.11-3.14 and clean install of wheel/sdist with bilingual smoke.
+
+## Policy
+
+Not all phases are implemented at once. Each phase must have acceptance criteria, tests, documentation, and a reviewable commit. A `push` to a remote is never made without explicit user authorization.

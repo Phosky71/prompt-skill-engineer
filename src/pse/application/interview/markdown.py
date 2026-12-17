@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pse.domain.i18n import t
 from pse.domain.interview import (
     Contradiction,
     ContradictionStatus,
@@ -27,12 +28,19 @@ def render_specification_markdown(
         items = [item for item in state.items if item.status is status]
         lines = [f"## {title}", ""]
         if not items:
-            lines.append("_(sin elementos)_")
+            lines.append(
+                t("extra3.application.interview.markdown.render_specification_markdown.section.001")
+            )
         for item in items:
             dimension = item.dimension
             lines.append(f"- **{dimension}**: {item.statement}")
             if item.rationale:
-                lines.append(f"  - Motivo: {item.rationale}")
+                lines.append(
+                    t(
+                        "extra5.application.interview.markdown.render_specification_markdown.section.001",
+                        p1=item.rationale,
+                    )
+                )
         lines.append("")
         return "\n".join(lines)
 
@@ -48,22 +56,37 @@ def render_specification_markdown(
     ]
     return "\n".join(
         [
-            f"# Especificación del prompt: {session.title}",
+            t("application.interview.markdown.render_specification_markdown.001", p1=session.title),
             "",
-            f"Sesión: `{session.id}`",
-            f"Idea inicial: {interview.initial_idea}",
+            t("application.interview.markdown.render_specification_markdown.002", p1=session.id),
+            t(
+                "extra5.application.interview.markdown.render_specification_markdown.001",
+                p1=interview.initial_idea,
+            ),
             "",
-            section("Confirmado", SpecificationStatus.CONFIRMED),
-            section("Inferido", SpecificationStatus.INFERRED),
-            section("Pendiente", SpecificationStatus.PENDING),
-            "## Contradicciones abiertas",
+            section(t("markdown.spec.confirmed"), SpecificationStatus.CONFIRMED),
+            section(t("markdown.spec.inferred"), SpecificationStatus.INFERRED),
+            section(t("markdown.spec.pending"), SpecificationStatus.PENDING),
+            t("extra4.application.interview.markdown.render_specification_markdown.001"),
             "",
-            *(contradiction_lines if contradiction_lines else ["_(sin contradicciones abiertas)_"]),
+            *(
+                contradiction_lines
+                if contradiction_lines
+                else [t("extra3.application.interview.markdown.render_specification_markdown.001")]
+            ),
             "",
-            "## Preguntas abiertas",
+            t("extra4.application.interview.markdown.render_specification_markdown.002"),
             "",
-            *(question_lines if question_lines else ["_(sin preguntas abiertas)_"]),
+            *(
+                question_lines
+                if question_lines
+                else [t("extra3.application.interview.markdown.render_specification_markdown.002")]
+            ),
             "",
-            f"Cierre: {interview.closure_reason or 'en curso'}",
+            t(
+                "markdown.spec.closure",
+                p1=interview.closure_reason
+                or t("extra4.application.interview.markdown.render_specification_markdown.003"),
+            ),
         ]
     )

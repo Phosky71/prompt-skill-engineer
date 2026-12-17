@@ -1,56 +1,59 @@
-# Interfaz de línea de comandos (CLI)
+# Command-line interface (CLI)
 
-PSE se instala como herramienta local y expone el comando `pse`. Sin argumentos
-abre la TUI; con subcomandos ejecuta operaciones de terminal. Esta guía describe
-la instalación global, el uso desde cualquier directorio en Windows (CMD y
-PowerShell), las variables de entorno, todos los comandos con sus opciones y
-códigos de salida reales, el nuevo `pse context` y la solución de problemas.
-Para una guía práctica de uso diario con casos de uso y ejemplos reales, consulta
-[`docs/GUIA_USO.md`](GUIA_USO.md).
+**English** | [Español](es/CLI.md)
 
-## Instalación
 
-### Construir los artefactos
+PSE is installed as a local tool and exposes the `pse` command. With no arguments
+it opens the TUI; with subcommands it runs terminal operations. This guide describes
+global installation, usage from any directory on Windows (CMD and
+PowerShell), environment variables, all commands with their options and actual
+exit codes, the new `pse context`, and troubleshooting.
+For a practical guide to daily use with use cases and real examples, see
+[`docs/USAGE_GUIDE.md`](USAGE_GUIDE.md).
 
-Desde la raíz del repositorio (requiere `uv` 0.13.14 o compatible):
+## Installation
+
+### Build the artifacts
+
+From the repository root (requires `uv` 0.13.14 or compatible):
 
 ```powershell
 uv build
 ```
 
-Genera el wheel y el sdist en `dist\`. Para la versión actual:
+It generates the wheel and sdist in `dist\`. For the current version:
 
-- `dist\prompt_skill_engineer-0.10.0-py3-none-any.whl`
-- `dist\prompt_skill_engineer-0.10.0.tar.gz`
+- `dist\prompt_skill_engineer-0.11.0-py3-none-any.whl`
+- `dist\prompt_skill_engineer-0.11.0.tar.gz`
 
-### Instalación global con `uv tool install`
+### Global installation with `uv tool install`
 
-`uv tool install` crea un entorno aislado para la herramienta y deja el
-ejecutable `pse` en el directorio de binarios de herramientas de `uv`:
-
-```powershell
-uv tool install .\dist\prompt_skill_engineer-0.10.0-py3-none-any.whl
-```
-
-También se puede instalar el sdist (compila el wheel al instalar):
+`uv tool install` creates an isolated environment for the tool and leaves the
+`pse` executable in `uv`'s tool binaries directory:
 
 ```powershell
-uv tool install .\dist\prompt_skill_engineer-0.10.0.tar.gz
+uv tool install .\dist\prompt_skill_engineer-0.11.0-py3-none-any.whl
 ```
 
-Si el directorio de binarios de `uv` aún no está en `PATH`, añádelo a la
-configuración del shell:
+The sdist can also be installed (it builds the wheel at install time):
+
+```powershell
+uv tool install .\dist\prompt_skill_engineer-0.11.0.tar.gz
+```
+
+If `uv`'s tool binaries directory is not yet on `PATH`, add it to the
+shell configuration:
 
 ```powershell
 uv tool update-shell
 ```
 
-Cierra y vuelve a abrir la terminal después de `uv tool update-shell` para que
-el `PATH` actualizado surta efecto.
+Close and reopen the terminal after `uv tool update-shell` for the updated
+`PATH` to take effect.
 
-### Comprobar la instalación con `where pse`
+### Check the installation with `where pse`
 
-En CMD:
+In CMD:
 
 ```bat
 where pse
@@ -58,7 +61,7 @@ pse --version
 pse --help
 ```
 
-En PowerShell, `where` es un alias de `Where-Object`; usa `where.exe`:
+In PowerShell, `where` is an alias for `Where-Object`; use `where.exe`:
 
 ```powershell
 where.exe pse
@@ -66,230 +69,234 @@ pse --version
 pse --help
 ```
 
-La versión esperada es `pse 0.10.0` y la ayuda debe listar los comandos
-`doctor`, `backup`, `restore`, `context` y `provider`.
+The expected version is `pse 0.11.0` and the help must list the commands
+`doctor`, `backup`, `restore`, `context`, and `provider`.
 
-### Actualizar y desinstalar
+### Update and uninstall
 
-Para actualizar desde un wheel local nuevo (por ejemplo tras `uv build`):
+To update from a new local wheel (for example after `uv build`):
 
 ```powershell
-uv tool install --force .\dist\prompt_skill_engineer-0.10.0-py3-none-any.whl
+uv tool install --force .\dist\prompt_skill_engineer-0.11.0-py3-none-any.whl
 ```
 
-Cuando el paquete esté disponible en un índice configurado,
-`uv tool upgrade prompt-skill-engineer` actualiza la herramienta instalada. Si
-el repositorio sigue siendo privado y sin publicación en un índice, instala el
-wheel o sdist local con `--force`.
+When the package is available on a configured index,
+`uv tool upgrade prompt-skill-engineer` updates the installed tool. If
+the repository is still private and not published on an index, install the
+local wheel or sdist with `--force`.
 
-Para desinstalar la herramienta:
+To uninstall the tool:
 
 ```powershell
 uv tool uninstall prompt-skill-engineer
 ```
 
-### Desarrollo con `--editable`
+### Development with `--editable`
 
-Para desarrollar el repositorio y probar la TUI o la CLI con el código local:
+To develop the repository and test the TUI or CLI with local code:
 
 ```powershell
 uv sync --frozen --extra dev
 uv tool install --editable .
 ```
 
-`--editable` instala la herramienta apuntando al código fuente del repositorio;
-los cambios se reflejan sin reinstalar. También puedes ejecutar el binario del
-entorno de desarrollo directamente:
+`--editable` installs the tool pointing to the repository source code;
+changes take effect without reinstalling. You can also run the development
+environment binary directly:
 
 ```powershell
 .\.venv\Scripts\pse.exe context --help
 uv run pse context --help
 ```
 
-Para dejar de usar la instalación editable: `uv tool uninstall prompt-skill-engineer`.
+To stop using the editable installation: `uv tool uninstall prompt-skill-engineer`.
 
-### Uso desde cualquier directorio (CMD y PowerShell)
+### Usage from any directory (CMD and PowerShell)
 
-Una vez instalada como herramienta global, `pse` funciona desde cualquier
-directorio del proyecto sin depender del repositorio:
+Once installed as a global tool, `pse` works from any project
+directory without depending on the repository:
 
-En CMD:
+In CMD:
 
 ```bat
 cd /d C:\ruta\proyecto
 pse context --output C:\ruta\contexto.md
 ```
 
-En PowerShell:
+In PowerShell:
 
 ```powershell
 Set-Location "C:\ruta\proyecto"
 pse context -o "C:\ruta\contexto.md"
 ```
 
-Las rutas con espacios o caracteres Unicode deben ir entre comillas:
+Paths with spaces or Unicode characters must be enclosed in quotes:
 
 ```powershell
 pse context "C:\ruta\mi proyecto con espacios" -o "C:\ruta\salida del proyecto.md"
 ```
 
-Si la ruta del proyecto es relativa, se resuelve respecto al directorio actual.
-No hace falta que el proyecto sea el repositorio de PSE.
+If the project path is relative, it is resolved relative to the current directory.
+The project does not need to be the PSE repository.
 
-## Opciones globales
+## Global options
 
-Las opciones globales van antes del subcomando:
+Global options go before the subcommand:
 
-| Opción | Efecto |
+| Option | Effect |
 |---|---|
-| `--version` | Muestra `pse 0.10.0` y termina con código 0. |
-| `-h`, `--help` | Muestra la ayuda y termina con código 0. |
-| `--data-dir DIRECTORIO` | Directorio de datos alternativo para la TUI, `doctor`, `backup` y `restore`. `pse context` no lee ni escribe datos de PSE y lo ignora. |
+| `--version` | Prints `pse 0.11.0` and exits with code 0. |
+| `-h`, `--help` | Shows help and exits with code 0. |
+| `--data-dir DIR` | Alternative data directory for the TUI, `doctor`, `backup`, `restore`, `provider`, and `language`. `pse context` neither reads nor writes PSE data; it only reads the persisted language from this directory. |
+| `--language {en,es}` | Selects the active language for this invocation (also accepted after a subcommand). Overrides `PSE_LANGUAGE` and persisted configuration. |
 
-## Variables de entorno
+## Environment variables
 
-La configuración de la TUI y de los comandos que usan datos se controla con
-variables `PSE_*`, `.env` o `pse.toml`. La lista completa, precedencia y
-valores por defecto están en [`CONFIGURATION.md`](CONFIGURATION.md). Variables
-frecuentes:
+TUI and data-using command configuration is controlled with
+`PSE_*` variables, `.env`, or `pse.toml`. The complete list, precedence, and
+default values are in [`CONFIGURATION.md`](CONFIGURATION.md). Common
+variables:
 
-| Variable | Uso |
+| Variable | Use |
 |---|---|
-| `PSE_DATA_DIR` | Raíz de datos locales (SQLite, artefactos, logs, backups). |
-| `PSE_AI_PROVIDER` | `fake` (por defecto, sin red), `reflection` u `openai_compatible`. |
-| `PSE_AI_BASE_URL` | URL base del proveedor (validada; por defecto la de Reflection). |
-| `PSE_AI_MODEL` | Modelo solicitado (por defecto `Beam-1.0-501B-A23B`). |
-| `PSE_AI_API_KEY` | Credencial del proveedor; se prefiere el almacén seguro del sistema y nunca se muestra ni se registra. |
-| `PSE_LOG_LEVEL` | `DEBUG`, `INFO`, `WARNING`, `ERROR` o `CRITICAL`. |
-| `PSE_BACKUP_KEEP` | Número de backups conservados (1–100). |
+| `PSE_DATA_DIR` | Root of local data (SQLite, artifacts, logs, backups). |
+| `PSE_LANGUAGE` | Active language (`en` default or `es`). |
+| `PSE_AI_PROVIDER` | `fake` (default, no network), `reflection`, or `openai_compatible`. |
+| `PSE_AI_BASE_URL` | Provider base URL (validated; defaults to Reflection's). |
+| `PSE_AI_MODEL` | Requested model (default `Beam-1.0-501B-A23B`). |
+| `PSE_AI_API_KEY` | Provider credential; the system secure store is preferred and it is never displayed or logged. |
+| `PSE_LOG_LEVEL` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, or `CRITICAL`. |
+| `PSE_BACKUP_KEEP` | Number of backups retained (1–100). |
 
-En CMD, `set` afecta solo a la ventana actual; `setx` guarda el valor para
-terminales nuevas (no cambia la ventana actual):
+In CMD, `set` affects only the current window; `setx` saves the value for
+new terminals (it does not change the current window):
 
 ```bat
-:: Solo para esta ventana de CMD
+:: Only for this CMD window
 set PSE_DATA_DIR=C:\ruta\datos
 
-:: Persistente para el usuario (abre una terminal nueva después)
+:: Persistent for the user (open a new terminal afterwards)
 setx PSE_DATA_DIR "C:\ruta\datos"
 ```
 
-En PowerShell:
+In PowerShell:
 
 ```powershell
-# Solo para esta ventana de PowerShell
+# Only for this PowerShell window
 $env:PSE_DATA_DIR = "C:\ruta\datos"
 
-# Persistente para el usuario (abre una terminal nueva después)
+# Persistent for the user (open a new terminal afterwards)
 [Environment]::SetEnvironmentVariable("PSE_DATA_DIR", "C:\ruta\datos", "User")
 ```
 
-Evita guardar secretos como `PSE_AI_API_KEY` con `setx` o en `pse.toml`
-versionado; usa una variable de la sesión, un `.env` local no versionado o
-guarda la clave con `pse provider set` en el almacén seguro del sistema. La
-clave siempre tiene prioridad desde `PSE_AI_API_KEY` (entorno/configuración)
-sobre el almacén. `pse context` no usa ninguna variable `PSE_*` ni proveedor
-de IA.
+Avoid saving secrets such as `PSE_AI_API_KEY` with `setx` or in a versioned
+`pse.toml`; use a session variable, an unversioned local `.env`, or
+save the key with `pse provider set` in the system secure store. The
+key from `PSE_AI_API_KEY` (environment/configuration) always takes priority
+over the store. `pse context` does not use an AI provider; the only
+environment input it reads is `PSE_LANGUAGE` (and the persisted language under
+`--data-dir`/`PSE_DATA_DIR`).
 
-## Ayuda real de la CLI
+## Actual CLI help
 
-Las siguientes salidas corresponden literalmente a `pse --help` y a cada
-`pse <comando> --help` (ancho de 80 columnas).
+The following outputs correspond literally to `pse --help` and each
+`pse <comando> --help` (80-column width).
 
 ### `pse --help`
 
 ```text
-usage: pse [-h] [--version] [--data-dir DATA_DIR]
-           {doctor,backup,restore,context,provider} ...
+usage: pse [-h] [--version] [--language {en,es}] [--data-dir DATA_DIR]
+           {doctor,backup,restore,context,provider,language} ...
 
 Prompt & Skill Engineer, local terminal application.
 
 positional arguments:
-  {doctor,backup,restore,context,provider}
-    doctor              Diagnóstico de solo lectura; no modifica datos.
-    backup              Crear una copia de seguridad verificada.
-    restore             Restaurar una copia de seguridad.
-    context             Genera contexto Markdown de solo lectura de un
-                        proyecto.
-    provider            Configura proveedor, URL base, modelo y clave en el
-                        almacén seguro.
+  {doctor,backup,restore,context,provider,language}
+    doctor              Read-only diagnostics; does not modify data.
+    backup              Create a verified backup.
+    restore             Restore a backup.
+    context             Generate read-only Markdown context for a project.
+    provider            Configure provider, base URL, model, and key in the
+                        secure store.
+    language            Show or change the language.
 
 options:
   -h, --help            show this help message and exit
   --version             show program's version number and exit
-  --data-dir DATA_DIR   Directorio de datos alternativo para este proceso.
+  --language {en,es}    Interface language (en or es).
+  --data-dir DATA_DIR   Alternative data directory for this process.
 ```
 
 ### `pse doctor --help`
 
 ```text
-usage: pse doctor [-h] [--repair] [--verify-provider]
+usage: pse doctor [-h] [--language {en,es}] [--repair] [--verify-provider]
 
 options:
-  -h, --help         show this help message and exit
-  --repair           Reconciliar artefactos pendientes (pide confirmación).
-  --verify-provider  Hacer tres peticiones mínimas al proveedor configurado.
+  -h, --help          show this help message and exit
+  --language {en,es}  Interface language (en or es).
+  --repair            Reconcile pending artifacts (asks for confirmation).
+  --verify-provider   Make three minimal requests to the configured provider.
 ```
 
 ### `pse backup --help`
 
 ```text
-usage: pse backup [-h] [--db-only]
+usage: pse backup [-h] [--language {en,es}] [--db-only]
 
 options:
-  -h, --help  show this help message and exit
-  --db-only   Respaldo parcial: solo la base de datos, sin artefactos.
+  -h, --help          show this help message and exit
+  --language {en,es}  Interface language (en or es).
+  --db-only           Partial backup: database only, no artifacts.
 ```
 
 ### `pse restore --help`
 
 ```text
-usage: pse restore [-h] [--yes] backup
+usage: pse restore [-h] [--language {en,es}] [--yes] backup
 
 positional arguments:
   backup
 
 options:
-  -h, --help  show this help message and exit
-  --yes       No pedir confirmación interactiva.
+  -h, --help          show this help message and exit
+  --language {en,es}  Interface language (en or es).
+  --yes               Do not ask for interactive confirmation.
 ```
 
 ### `pse context --help`
 
 ```text
-usage: pse context [-h] [-o ARCHIVO] [--force] [--max-files N] [--max-bytes N]
-                   [--max-file-bytes N] [--max-depth N] [--include PATRÓN]
-                   [--exclude PATRÓN] [--tree-only | --no-tree] [--no-date]
-                   [RUTA]
+usage: pse context [-h] [--language {en,es}] [-o FILE] [--force]
+                   [--max-files N] [--max-bytes N] [--max-file-bytes N]
+                   [--max-depth N] [--include PATTERN] [--exclude PATTERN]
+                   [--tree-only | --no-tree] [--no-date]
+                   [PATH]
 
-Lee un proyecto en modo solo lectura y escribe un contexto Markdown en UTF-8
-(árbol, archivos omitidos, secretos enmascarados y contenidos). No ejecuta
-código del proyecto, no usa red y no llama a proveedores de IA.
+Reads a project in read-only mode and writes a Markdown context in UTF-8
+(tree, omitted files, masked secrets, and contents). Does not execute project
+code, does not use the network, and does not call AI providers.
 
 positional arguments:
-  RUTA                  Directorio del proyecto (por defecto: directorio
-                        actual).
+  PATH                Project directory (default: current directory).
 
 options:
-  -h, --help            show this help message and exit
-  -o, --output ARCHIVO  Escribe la salida en ARCHIVO (UTF-8); por defecto se
-                        imprime por stdout.
-  --force               Sobrescribe ARCHIVO si ya existe.
-  --max-files N         Máximo de archivos incluidos (por defecto: 100).
-  --max-bytes N         Presupuesto total de bytes de contenido (por defecto:
-                        2000000).
-  --max-file-bytes N    Tamaño máximo por archivo (por defecto: 200000).
-  --max-depth N         Profundidad máxima de directorios explorada (por
-                        defecto: 6).
-  --include PATRÓN      Incluye solo archivos que coincidan con PATRÓN
-                        (repetible).
-  --exclude PATRÓN      Excluye archivos o directorios que coincidan con
-                        PATRÓN (repetible).
-  --tree-only           Muestra solo cabecera, árbol y archivos omitidos (sin
-                        contenidos).
-  --no-tree             Omite la sección del árbol de directorios.
-  --no-date             Omite la fecha de la cabecera para salida
-                        determinista.
+  -h, --help          show this help message and exit
+  --language {en,es}  Interface language (en or es).
+  -o, --output FILE   Write the output to FILE (UTF-8); by default it is
+                      printed to stdout.
+  --force             Overwrites FILE if it already exists.
+  --max-files N       Maximum number of included files (default: 100).
+  --max-bytes N       Total content byte budget (default: 2000000).
+  --max-file-bytes N  Maximum size per file (default: 200000).
+  --max-depth N       Maximum directory depth explored (default: 6).
+  --include PATTERN   Include only files matching PATTERN (repeatable).
+  --exclude PATTERN   Exclude files or directories matching PATTERN
+                      (repeatable).
+  --tree-only         Shows only the header, tree, and omitted files (no
+                      contents).
+  --no-tree           Omit the directory tree section.
+  --no-date           Omit the header date for deterministic output.
 ```
 
 ### `pse provider --help`
@@ -299,12 +306,12 @@ usage: pse provider [-h] {set,show,clear} ...
 
 positional arguments:
   {set,show,clear}
-    set             Configura proveedor, URL base, modelo y clave (entrada
-                    oculta o --key-stdin).
-    show            Muestra proveedor, host de destino, modelo, origen de la
-                    clave y backend.
-    clear           Borra la clave del almacén de credenciales (pide
-                    confirmación).
+    set             Configure provider, base URL, model, and key (hidden input
+                    or --key-stdin).
+    show            Shows provider, target host, model, key source, and
+                    backend.
+    clear           Deletes the key from the credentials store (asks for
+                    confirmation).
 
 options:
   -h, --help        show this help message and exit
@@ -313,58 +320,97 @@ options:
 ### `pse provider set --help`
 
 ```text
-usage: pse provider set [-h] [--provider NOMBRE] [--base-url URL]
-                        [--model MODELO] [--key-stdin]
+usage: pse provider set [-h] [--language {en,es}] [--provider NAME]
+                        [--base-url URL] [--model MODEL] [--key-stdin]
 
 options:
-  -h, --help         show this help message and exit
-  --provider NOMBRE  Proveedor (fake, reflection u openai_compatible); si se
-                     omite, se pregunta.
-  --base-url URL     URL base del proveedor; si se omite, se pregunta.
-  --model MODELO     Modelo del proveedor; si se omite, se pregunta.
-  --key-stdin        Lee la clave de API desde stdin en lugar de entrada
-                     oculta.
+  -h, --help          show this help message and exit
+  --language {en,es}  Interface language (en or es).
+  --provider NAME     Provider (fake, reflection or openai_compatible); if
+                      omitted, you will be asked.
+  --base-url URL      Provider base URL; if omitted, you will be prompted.
+  --model MODEL       Provider model; if omitted, you will be prompted.
+  --key-stdin         Read the API key from stdin instead of hidden input.
 ```
 
 ### `pse provider show --help`
 
 ```text
-usage: pse provider show [-h]
+usage: pse provider show [-h] [--language {en,es}]
 
 options:
-  -h, --help  show this help message and exit
+  -h, --help          show this help message and exit
+  --language {en,es}  Interface language (en or es).
 ```
 
 ### `pse provider clear --help`
 
 ```text
-usage: pse provider clear [-h] [--yes]
+usage: pse provider clear [-h] [--language {en,es}] [--yes]
+
+options:
+  -h, --help          show this help message and exit
+  --language {en,es}  Interface language (en or es).
+  --yes               Do not ask for interactive confirmation.
+```
+
+### `pse language --help`
+
+```text
+usage: pse language [-h] {show,set} ...
+
+positional arguments:
+  {show,set}
+    show      Shows the active language.
+    set       Save the default language.
 
 options:
   -h, --help  show this help message and exit
-  --yes       No pedir confirmación interactiva.
 ```
 
-## Comandos existentes
+### `pse language show --help`
+
+```text
+usage: pse language show [-h] [--language {en,es}]
+
+options:
+  -h, --help          show this help message and exit
+  --language {en,es}  Interface language (en or es).
+```
+
+### `pse language set --help`
+
+```text
+usage: pse language set [-h] [--language {en,es}] {en,es}
+
+positional arguments:
+  {en,es}             Language code (en or es).
+
+options:
+  -h, --help          show this help message and exit
+  --language {en,es}  Interface language (en or es).
+```
+
+## Existing commands
 
 ### `pse`
 
-Sin subcomando abre la interfaz Textual y usa la configuración disponible. Los
-flujos de la TUI están en [`USER_GUIDE.md`](USER_GUIDE.md). El arranque usa el
-proveedor `fake` por defecto y no accede a la red.
+With no subcommand, it opens the Textual interface and uses available configuration.
+TUI flows are in [`USER_GUIDE.md`](USER_GUIDE.md). Startup uses the
+`fake` provider by default and does not access the network.
 
 ### `pse doctor`
 
-Diagnóstico de solo lectura del estado local. Informa de versión de
-aplicación/Python/esquema, rutas, integridad SQLite, claves foráneas,
-artefactos frente a sus hashes, journals pendientes, FTS5, proveedor, host de
-destino, modelo, presencia y **origen** de la clave (entorno/configuración,
-almacén de credenciales o ninguna), backend de credenciales, URL base (con
-aviso si usa HTTP en loopback/red privada), último respaldo y tamaño de datos.
-No muestra el valor de la clave, no crea directorios y no modifica la base en
-su modo por defecto.
+Read-only diagnostic of local state. It reports application/Python/schema
+versions, paths, SQLite integrity, foreign keys,
+artifacts against their hashes, pending journals, FTS5, provider, destination
+host, model, presence and **source** of the key (environment/configuration,
+credential store, or none), credential backend, base URL (with
+a warning if using HTTP on loopback/private network), last backup, and data size.
+It does not display the key value, does not create directories, and does not modify the database in
+its default mode.
 
-Ejemplos:
+Examples:
 
 ```powershell
 pse doctor
@@ -373,21 +419,21 @@ pse doctor --repair
 pse doctor --verify-provider
 ```
 
-- `--repair`: reconcilia artefactos pendientes y exige escribir `REPARAR` por
-  consola.
-- `--verify-provider`: hace tres peticiones mínimas Chat Completions al
-  proveedor configurado (`fake` es informativo; sin credencial avisa y no sale
-  a la red); con `openai_compatible` consulta además opcionalmente `GET /models`
-  y degrada con mensaje claro si no existe. Muestra host, modelo y origen de la
-  clave, traduce 401/403/404/429/5xx sin repetir cuerpos ni cabeceras, y es
-  opt-in (no se ejecuta en la suite de tests).
+- `--repair`: reconciles pending artifacts and requires typing `REPARAR` at
+  the console.
+- `--verify-provider`: makes three minimal Chat Completions requests to the
+  configured provider (`fake` is informational; without a credential it warns and does not go
+  to the network); with `openai_compatible` it optionally also queries `GET /models`
+  and degrades with a clear message if it does not exist. It shows host, model, and key
+  source, translates 401/403/404/429/5xx without repeating bodies or headers, and is
+  opt-in (not run in the test suite).
 
 ### `pse backup`
 
-Crea una copia de seguridad verificada en `backups/` dentro del directorio de
-datos. Por defecto es un ZIP completo (instantánea SQLite, artefactos y
-manifiesto con tamaños y SHA-256). `--db-only` crea un respaldo parcial solo de
-la base de datos y lo indica explícitamente.
+Creates a verified backup in `backups/` inside the data directory.
+By default it is a full ZIP (SQLite snapshot, artifacts, and
+manifest with sizes and SHA-256). `--db-only` creates a partial database-only backup
+and states so explicitly.
 
 ```powershell
 pse backup
@@ -395,41 +441,41 @@ pse backup --db-only
 pse --data-dir C:\ruta\datos backup
 ```
 
-Los respaldos completos contienen el contenido íntegro de los artefactos,
-incluidos posibles secretos, y no están cifrados; guárdalos con permisos
-restrictivos.
+Full backups contain the entire content of artifacts,
+including possible secrets, and are not encrypted; store them with
+restrictive permissions.
 
 ### `pse restore`
 
-Restaura un respaldo `.zip` o `.sqlite3`. Valida formato, manifiesto, rutas,
-límites, hashes, integridad SQLite y coherencia base/artefactos antes de tocar
-nada; crea una copia `pre-restore` completa y usa un journal de recuperación.
-Detén las instancias de PSE antes de restaurar.
+Restores a `.zip` or `.sqlite3` backup. It validates format, manifest, paths,
+limits, hashes, SQLite integrity, and database/artifact consistency before touching
+anything; it creates a full `pre-restore` copy and uses a recovery journal.
+Stop PSE instances before restoring.
 
 ```powershell
 pse restore "C:\ruta\datos\backups\pse-2026-...-manual.zip"
 pse restore "C:\ruta\respaldo.zip" --yes
 ```
 
-Sin `--yes`, pide escribir `RESTAURAR` para confirmar. Los respaldos antiguos
-`.sqlite3` o `--db-only` restauran solo la base y avisan de que los artefactos
-no se restauran.
+Without `--yes`, it asks you to type `RESTAURAR` to confirm. Old
+`.sqlite3` or `--db-only` backups restore only the database and warn that
+artifacts are not restored.
 
-### Códigos de salida de `doctor`, `backup` y `restore`
+### Exit codes for `doctor`, `backup`, and `restore`
 
-| Código | Significado |
+| Code | Meaning |
 |---|---|
-| `0` | Operación correcta (o `--help` / `--version`). |
-| `1` | Fallo de diagnóstico, reparación, verificación del proveedor, respaldo o restauración. |
-| `2` | Error de argumentos o configuración, o confirmación cancelada/no escrita (`REPARAR` / `RESTAURAR`). |
+| `0` | Successful operation (or `--help` / `--version`). |
+| `1` | Diagnostic, repair, provider verification, backup, or restore failure. |
+| `2` | Argument or configuration error, or cancelled/untyped confirmation (`REPARAR` / `RESTAURAR`). |
 
 ## `pse provider`
 
-Configura el proveedor, la URL base y el modelo en un perfil local no secreto
-(`<data_dir>/provider.json`) y guarda o borra la clave en el almacén de
-credenciales seguro del sistema (`keyring`, servicio `pse`, usuario estable
-`<proveedor>@<host>[:<puerto>]`). La referencia completa de validación de URL,
-resolución de clave, backends aceptados/rechazados y verificación está en
+Configures the provider, base URL, and model in a non-secret local profile
+(`<data_dir>/provider.json`) and saves or deletes the key in the system secure
+credential store (`keyring`, service `pse`, stable user
+`<proveedor>@<host>[:<puerto>]`). The full reference for URL validation,
+key resolution, accepted/rejected backends, and verification is in
 [`PROVIDERS.md`](PROVIDERS.md).
 
 ```text
@@ -440,286 +486,300 @@ pse provider clear [--yes]
 
 ### `pse provider set`
 
-Interactivo si faltan `--provider`, `--base-url` o `--model`: pregunta los
-valores no secretos y la clave con entrada oculta. La clave **nunca** se acepta
-como argumento de línea de comandos; alternativas: entrada oculta o
-`--key-stdin` (lee una línea de `stdin`). No existe `--key`/`--api-key` y su
-uso se rechaza sin reproducir el valor.
+Interactive if `--provider`, `--base-url`, or `--model` is missing: it asks for
+non-secret values and the key with hidden input. The key is **never** accepted
+as a command-line argument; alternatives: hidden input or
+`--key-stdin` (reads one line from `stdin`). There is no `--key`/`--api-key` and its
+use is rejected without echoing the value.
 
-- Proveedores: `fake`, `reflection`, `openai_compatible`. `fake` no pide URL ni
-  clave.
-- Validación de URL base: solo `https`; `http` solo en loopback (`localhost`,
-  `127.0.0.0/8`, `::1`) y redes privadas con aviso explícito; rechaza
-  credenciales embebidas, consultas, fragmentos y URLs que terminen en
-  `/chat/completions`, `/responses` o `/models`; normaliza la barra final.
-- Primera vez en un host distinto de Reflection (`api.reflection.ai`): muestra
-  el host de destino, avisa de que el contenido aprobado se enviará a ese
-  servicio y exige escribir `CONFIRMAR`. El host queda autorizado en el perfil
-  no secreto; un host nuevo vuelve a pedir confirmación.
-- Si el almacén no está disponible o es inseguro (por ejemplo `keyrings.alt`,
-  backend nulo o sin backend), termina con código 1, muestra el motivo y sugiere
-  `PSE_AI_API_KEY`; no guarda la clave en archivos.
-- La clave se escribe solo en el almacén; `provider.json` no contiene secretos.
-- Códigos: `0` correcto; `1` fallo del almacén/escritura; `2` argumentos o
-  configuración inválidos o confirmación cancelada.
+- Providers: `fake`, `reflection`, `openai_compatible`. `fake` does not ask for a URL or
+  key.
+- Base URL validation: only `https`; `http` only on loopback (`localhost`,
+  `127.0.0.0/8`, `::1`) and private networks with an explicit warning; rejects
+  embedded credentials, queries, fragments, and URLs ending in
+  `/chat/completions`, `/responses`, or `/models`; normalizes the trailing slash.
+- First time on a host other than Reflection (`api.reflection.ai`): shows
+  the destination host, warns that approved content will be sent to that
+  service, and requires typing `CONFIRMAR`. The host is authorized in the non-secret
+  profile; a new host asks for confirmation again.
+- If the store is unavailable or insecure (for example `keyrings.alt`,
+  null backend, or no backend), it exits with code 1, shows the reason, and suggests
+  `PSE_AI_API_KEY`; it does not save the key to files.
+- The key is written only to the store; `provider.json` contains no secrets.
+- Codes: `0` success; `1` store/write failure; `2` invalid arguments or
+  configuration, or cancelled confirmation.
 
 ### `pse provider show`
 
-Muestra proveedor, URL base, host de destino, modelo, origen de la clave
-(`PSE_AI_API_KEY (entorno/configuración)`, `almacén de credenciales del
-sistema` o `ninguna`), backend de credenciales y perfil del almacén. Nunca
-muestra la clave ni usa red.
+Shows provider, base URL, destination host, model, key source
+(`PSE_AI_API_KEY (environment/configuration)`, `system credential store`,
+or `none`), credential backend, and store profile. It never
+displays the key or uses the network.
 
 ### `pse provider clear`
 
-Borra la clave del almacén para el perfil configurado. Sin `--yes` pide
-escribir `BORRAR`; si se cancela (o `EOF`) sale con código 2 sin borrar nada. Si
-no hay clave guardada lo informa y sale con `0`. No modifica el perfil no
-secreto ni `PSE_AI_API_KEY`. Códigos: `0` correcto, `1` fallo del almacén, `2`
-confirmación cancelada.
+Deletes the key from the store for the configured profile. Without `--yes` it asks you
+to type `BORRAR`; if cancelled (or `EOF`), it exits with code 2 without deleting anything. If
+there is no saved key, it reports so and exits with `0`. It does not modify the non-secret
+profile or `PSE_AI_API_KEY`. Codes: `0` success, `1` store failure, `2`
+cancelled confirmation.
 
-### Resolución de la clave
+### Key resolution
 
-Orden documentado y probado: `PSE_AI_API_KEY` (entorno o configuración cargada)
-> almacén de credenciales del sistema > ninguna. Solo se admiten backends
-seguros del sistema (Windows Credential Manager, macOS Keychain, Secret
-Service/libsecret, KWallet; cadena solo si todos son seguros) y se rechazan
-`keyrings.alt`, `fail`, nulo y desconocidos. Las lecturas usan siempre
-`get_password` explícito con servicio/ usuario. Los informes dicen el origen y
-el backend, nunca el valor.
+Documented and tested order: `PSE_AI_API_KEY` (environment or loaded configuration)
+> system credential store > none. Only secure system backends are accepted
+(Windows Credential Manager, macOS Keychain, Secret
+Service/libsecret, KWallet; chain only if all are secure) and
+`keyrings.alt`, `fail`, null, and unknown backends are rejected. Reads always use
+explicit `get_password` with service/user. Reports state the source and
+backend, never the value.
+## `pse language`
+
+```text
+pse language show
+pse language set {en,es}
+```
+
+`show` prints the active language (`Language: en` / `Idioma: es`) after applying
+the normal precedence: `--language` > `PSE_LANGUAGE` > `.env` > `pse.toml` >
+persisted `<data_dir>/provider.json` > English default. `set` validates and saves
+the default language in the non-secret provider profile without changing other
+provider fields. An unsupported language exits with code 2 and leaves persisted
+state unchanged.
 
 ## `pse context`
 
-Lee un proyecto en modo **solo lectura** y genera un contexto Markdown con
-árbol de directorios, archivos omitidos con su motivo, secretos enmascarados y
-contenido de archivos de texto. Sirve para pegarlo en un chat o guardarlo en un
-archivo.
+Reads a project in **read-only** mode and generates a Markdown context with
+a directory tree, omitted files with their reason, masked secrets, and text
+file contents. It is meant to be pasted into a chat or saved to a file.
 
 ```text
-pse context [RUTA] [opciones]
+pse context [PATH] [opciones]
 ```
 
-- `RUTA`: directorio del proyecto; por defecto el directorio actual. Acepta
-  rutas relativas y absolutas, con espacios y Unicode.
-- Salida por defecto: Markdown UTF-8 por `stdout`.
-- `-o`, `--output ARCHIVO`: escribe en `ARCHIVO` (UTF-8, saltos de línea LF) en
-  lugar de `stdout`. No sobrescribe un archivo existente sin `--force`.
-- `--force`: permite sobrescribir `ARCHIVO` con `--output`.
-- `--no-date`: omite la fecha de la cabecera para obtener salida determinista
-  (útil en tests y comparaciones).
-- `--tree-only`: muestra cabecera, árbol, archivos omitidos y secretos
-  enmascarados, sin la sección de contenidos.
-- `--no-tree`: omite la sección del árbol de directorios.
-- `--include PATRÓN` y `--exclude PATRÓN`: filtros repetibles con comodines de
-  `fnmatch` (`*`, `?`, `[secuencia]`) evaluados sobre la ruta relativa POSIX y
-  sobre el nombre cuando el patrón no contiene `/`. Los separadores `\` se
-  normalizan a `/`. Los patrones distinguen mayúsculas y minúsculas.
+- `PATH`: project directory; defaults to the current directory. Accepts
+  relative and absolute paths, with spaces and Unicode.
+- Default output: UTF-8 Markdown to `stdout`.
+- `-o`, `--output FILE`: writes to `FILE` (UTF-8, LF line endings) instead
+  of `stdout`. Does not overwrite an existing file without `--force`.
+- `--force`: allows overwriting `FILE` with `--output`.
+- `--no-date`: omits the header date to get deterministic output
+  (useful in tests and comparisons).
+- `--tree-only`: shows header, tree, omitted files, and masked secrets,
+  without the contents section.
+- `--no-tree`: omits the directory tree section.
+- `--include PATTERN` and `--exclude PATTERN`: repeatable filters with `fnmatch`
+  wildcards (`*`, `?`, `[secuencia]`) evaluated against the POSIX relative path
+  and against the name when the pattern contains no `/`. `\` separators are
+  normalized to `/`. Patterns are case-sensitive.
 
-### Límites y valores por defecto
+### Limits and defaults
 
-| Opción | Defecto | Descripción |
+| Option | Default | Description |
 |---|---:|---|
-| `--max-files N` | `100` | Máximo de archivos incluidos. |
-| `--max-bytes N` | `2000000` | Presupuesto total de bytes de contenido leídos. |
-| `--max-file-bytes N` | `200000` | Tamaño máximo por archivo; los mayores se omiten sin leerlos. |
-| `--max-depth N` | `6` | Profundidad máxima de directorios explorada (raíz = 0; mínimo 1). |
+| `--max-files N` | `100` | Maximum number of included files. |
+| `--max-bytes N` | `2000000` | Total byte budget of content read. |
+| `--max-file-bytes N` | `200000` | Maximum size per file; larger files are omitted without reading them. |
+| `--max-depth N` | `6` | Maximum directory depth explored (root = 0; minimum 1). |
 
-Todos los límites deben ser enteros positivos; un valor inválido termina con
-código 2. Los límites aplicados se muestran siempre en la cabecera.
+All limits must be positive integers; an invalid value exits with code 2. The
+applied limits are always shown in the header.
 
-### Contenido y orden de la salida
+### Output content and order
 
-La salida tiene estas secciones:
+The output has these sections:
 
-1. **Cabecera** con la ruta relativa del proyecto (`.`, `proyecto` o el nombre
-   del directorio si se pasa una ruta externa al directorio actual), fecha UTC
-   ISO 8601 salvo `--no-date`, número de archivos incluidos/omitidos, número de
-   directorios omitidos, archivos truncados, archivos con secretos
-   enmascarados, límites, patrones, estado de `.gitignore` y modos de árbol y
-   contenidos.
-2. **Árbol de directorios** de los archivos incluidos (se omite con `--no-tree`).
-3. **Archivos omitidos**, cada uno con su motivo: `binario`, `demasiado grande`,
-   `excluido`, `secreto`, `límite alcanzado`, `symlink`, nombres no seguros,
-   errores de lectura, etc.
-4. **Secretos enmascarados**, con la ruta de cada archivo donde se sustituyeron
-   valores por `***`, sin mostrar el valor original.
-5. **Contenidos**, con un bloque de código por archivo, su ruta relativa y el
-   lenguaje deducido de la extensión o del nombre. Si el contenido contiene
-   vallas de tres tildes (```` ``` ````), se usa una valla más larga. Los archivos
-   vacíos también se incluyen.
+1. **Header** with the project's relative path (`.`, `proyecto`, or the directory
+   name if a path outside the current directory is passed), UTC date in
+   ISO 8601 unless `--no-date`, number of included/omitted files, number of
+   omitted directories, truncated files, files with masked secrets, limits,
+   patterns, `.gitignore` status, and tree and contents modes.
+2. **Directory tree** of the included files (omitted with `--no-tree`).
+3. **Omitted files**, each with its reason: `binary`, `too large`,
+   `excluded`, `secret`, `limit reached`, `symlink`, unsafe names,
+   read errors, etc.
+4. **Masked secrets**, with the path of each file where values were replaced
+   by `***`, without showing the original value.
+5. **Contents**, with one code block per file, its relative path, and the
+   language inferred from the extension or name. If the content contains
+   triple-backtick fences (```` ``` ````), a longer fence is used. Empty files
+   are also included.
 
-El orden es determinista: árbol y listas ordenados por ruta, y contenidos
-ordenados por prioridad de contexto:
+The order is deterministic: tree and lists sorted by path, and contents sorted
+by context priority:
 
-1. `README*` en la raíz.
-2. Metadatos principales en la raíz (`pyproject.toml`, `package.json`,
-   `Cargo.toml`, `go.mod`, `Makefile`, `Dockerfile`, etc.).
-3. Documentación principal (`docs/**` y archivos `.md`/`.rst` de la raíz).
+1. `README*` at the root.
+2. Main metadata at the root (`pyproject.toml`, `package.json`, `Cargo.toml`,
+   `go.mod`, `Makefile`, `Dockerfile`, etc.).
+3. Main documentation (`docs/**` and root `.md`/`.rst` files).
 4. Entrypoints (`main`, `app`, `cli`, `__main__`, `index`, `server`, etc.).
-5. Resto de archivos.
+5. Remaining files.
 
-Cuando se alcanza `--max-files`, los archivos de menor prioridad se marcan como
-`límite alcanzado (máximo de archivos: N)`. Cuando el presupuesto de bytes no
-alcanza para un archivo completo, ese archivo se incluye **truncado** con la
-nota `(truncado: X de Y bytes)` y los siguientes se omiten con
-`límite alcanzado (presupuesto de bytes: N)`. Un archivo mayor que
-`--max-file-bytes` se omite como `demasiado grande` sin cargarlo en memoria.
+When `--max-files` is reached, lower-priority files are marked as
+`limit reached (file limit: N)`. When the byte budget is not enough for a
+complete file, that file is included **truncated** with the note
+`(truncated: X of Y bytes)` and subsequent ones are omitted with
+`limit reached (byte budget: N)`. A file larger than `--max-file-bytes` is
+omitted as `too large` without loading it into memory.
 
-### Exclusiones por defecto y `.gitignore`
+### Default exclusions and `.gitignore`
 
-Se excluyen por defecto:
+Excluded by default:
 
-- Directorios: `.git`, `.hg`, `.svn`, `node_modules`, `.venv*`, `venv`,
+- Directories: `.git`, `.hg`, `.svn`, `node_modules`, `.venv*`, `venv`,
   `__pycache__`, `dist`, `build`, `target`, `coverage`, `htmlcov`,
   `.pytest_cache`, `.mypy_cache`, `.ruff_cache`, `.tox`, `.nox`, `.cache`,
-  `.next`, `.nuxt`, `.eggs`, `.gradle`, `.terraform`, `bin`, `obj` y
+  `.next`, `.nuxt`, `.eggs`, `.gradle`, `.terraform`, `bin`, `obj`, and
   `*.egg-info`.
-- Archivos: `.coverage`, `Thumbs.db`, `.DS_Store`, `coverage.xml` y extensiones
+- Files: `.coverage`, `Thumbs.db`, `.DS_Store`, `coverage.xml`, and extensions
   `.log`, `.pyc`, `.pyo`, `.pyd`, `.tmp`, `.swp`, `.swo`, `.sqlite`,
   `.sqlite3`, `.sqlite3-wal`, `.sqlite3-shm`, `.db`.
 
-Se interpreta únicamente un subconjunto seguro del `.gitignore` **de la raíz**:
-líneas vacías, comentarios `#`, patrones con `*` y `?`, patrón de directorio
-terminado en `/`, patrón anclado con `/` inicial y patrones con `/` relativo a
-la raíz. Si el archivo contiene `!` (negación), `**`, clases `[...]`, escapes
-`\`, NUL, supera 64 KiB, no es UTF-8, es un directorio o un symlink, el archivo
-completo se considera **no interpretado** y la cabecera lo indica; no se simula
-ese soporte. Los `.gitignore` anidados no se leen; usa `--exclude` para casos
-adicionales.
+Only a safe subset of the **root** `.gitignore` is interpreted: empty lines,
+`#` comments, patterns with `*` and `?`, directory patterns ending in `/`,
+anchored patterns with a leading `/`, and patterns with `/` relative to the
+root. If the file contains `!` (negation), `**`, classes `[...]`, escapes `\`,
+NUL, exceeds 64 KiB, is not UTF-8, is a directory, or is a symlink, the whole
+file is considered **not interpreted** and the header indicates so; that
+support is not simulated. Nested `.gitignore` files are not read; use
+`--exclude` for additional cases.
 
-### Secretos
+### Secrets
 
-Nunca se incluyen por nombre (no existe opción para forzarlo, ni siquiera con
+Never included by name (there is no option to force it, not even with
 `--include`):
 
-- `.env`, `.env.*`, `.envrc` (incluido `.env.example` por la regla `.env*`).
-- Directorios `.ssh`, `.aws`, `.gnupg`.
+- `.env`, `.env.*`, `.envrc` (including `.env.example` due to the `.env*` rule).
+- Directories `.ssh`, `.aws`, `.gnupg`.
 - `.netrc`, `_netrc`, `.npmrc`, `.pypirc`, `.git-credentials`, `.htpasswd`,
   `credentials`, `credentials.*`, `secrets.json`, `secrets.yaml`,
   `secrets.yml`, `secrets.toml`.
 - `id_rsa*`, `id_dsa*`, `id_ecdsa*`, `id_ed25519*`, `id_xmss*`.
-- Extensiones `.pem`, `.key`, `.p12`, `.pfx`, `.jks`, `.keystore`, `.kdbx`,
+- Extensions `.pem`, `.key`, `.p12`, `.pfx`, `.jks`, `.keystore`, `.kdbx`,
   `.ppk`, `.gpg`.
 
-En archivos de texto se reutiliza la utilidad de redacción existente:
-`sk-...`, claves `AKIA...`, `Bearer ...`, asignaciones de
-`api_key`/`secret`/`token`/`password` y bloques completos de clave privada PEM
-se sustituyen por `***`. Cada exclusión y cada archivo enmascarado se informa en
-la salida sin revelar el valor.
+In text files, the existing redaction utility is reused: `sk-...`,
+`AKIA...` keys, `Bearer ...`, `api_key`/`secret`/`token`/`password`
+assignments, and full PEM private key blocks are replaced with `***`. Every
+exclusion and every masked file is reported in the output without revealing
+the value.
 
-### Seguridad y comportamiento de lectura
+### Security and read behavior
 
-- **Solo lectura:** no escribe nada en el proyecto leído. El único archivo que
-  puede crear o sobrescribir es el indicado con `--output`.
-- **Sin ejecución:** no usa `eval`, `exec`, `subprocess` ni importa módulos del
-  proyecto. Todo el contenido es texto inerte.
-- **Sin red y sin proveedor:** no inicializa proveedores de IA, no lee la
-  configuración `PSE_*`/`pse.toml` y no abre conexiones de red. `--data-dir` no
-  tiene efecto en este comando.
-- **Enlaces y rutas:** no sigue symlinks ni junctions; una entrada enlazada se
-  omite como `symlink (no seguido)`. Se rechazan nombres reservados de Windows
-  (`CON`, `NUL`, `COM1`...), caracteres prohibidos, controles, separadores de
-  ruta, travesía, nombres o rutas demasiado largas y bucles de directorios. Si
-  un archivo o directorio no se puede leer, se omite con motivo y se continúa.
-- **Binarios y codificaciones:** un archivo con bytes nulos o más de un 30 % de
-  bytes de control en los primeros 8 KiB se omite como `binario`. La lectura
-  está acotada por `--max-file-bytes` y el presupuesto restante; UTF-8 inválido
-  se decodifica sustituyendo bytes inválidos por `\ufffd`.
+- **Read-only:** writes nothing to the project being read. The only file it can
+  create or overwrite is the one specified with `--output`.
+- **No execution:** does not use `eval`, `exec`, `subprocess`, or import
+  modules from the project. All content is inert text.
+- **No network and no provider:** does not initialize AI providers, does not
+  load provider/configuration `PSE_*` or `pse.toml` settings (it only reads
+  `PSE_LANGUAGE` and the persisted language to localize output), and does not
+  open network connections.
+  `--data-dir` has no effect on this command.
+- **Links and paths:** does not follow symlinks or junctions; a linked entry is
+  omitted as `symlink (not followed)`. Windows reserved names (`CON`, `NUL`,
+  `COM1`...), forbidden characters, control characters, path separators,
+  traversal, names or paths that are too long, and directory loops are
+  rejected. If a file or directory cannot be read, it is omitted with a reason
+  and processing continues.
+- **Binaries and encodings:** a file with null bytes or more than 30% control
+  bytes in the first 8 KiB is omitted as `binary`. Reading is bounded by
+  `--max-file-bytes` and the remaining budget; invalid UTF-8 is decoded by
+  replacing invalid bytes with `\ufffd`.
 
-### Ejemplos de `pse context`
+### `pse context` examples
 
-A pantalla desde el directorio actual:
+To screen from the current directory:
 
 ```powershell
 pse context
 ```
 
-Guardar en archivo (sin sobrescribir si existe):
+Save to a file (without overwriting if it exists):
 
 ```powershell
 pse context "C:\ruta\mi proyecto" --output "C:\ruta\contexto.md"
 ```
 
-Sobrescribir de forma explícita:
+Overwrite explicitly:
 
 ```powershell
 pse context "C:\ruta\mi proyecto" -o "C:\ruta\contexto.md" --force
 ```
 
-Excluir carpetas y limitar tamaño y profundidad:
+Exclude folders and limit size and depth:
 
 ```powershell
 pse context -o contexto.md --max-files 40 --max-bytes 500000 --max-file-bytes 100000 --max-depth 5
 ```
 
-Incluir solo ciertos patrones y excluir otros (repetibles):
+Include only certain patterns and exclude others (repeatable):
 
 ```powershell
 pse context --include "*.py" --include "*.md" --exclude "tests/*" --exclude "docs/legacy/*" --tree-only
 ```
 
-Solo árbol, sin contenidos:
+Tree only, no contents:
 
 ```powershell
 pse context --tree-only
 ```
 
-Sin fecha para comparar salidas de forma determinista:
+Without a date to compare outputs deterministically:
 
 ```powershell
 pse context --no-date
 ```
 
-### Códigos de salida de `pse context`
+### Exit codes for `pse context`
 
-| Código | Significado |
+| Code | Meaning |
 |---|---|
-| `0` | Contexto generado correctamente (o `--help` / `--version`). |
-| `2` | Argumentos inválidos u opciones incompatibles (error de argparse). |
-| `3` | La ruta indicada no existe. |
-| `4` | La ruta indicada existe pero no es un directorio. |
-| `5` | Permisos insuficientes para leer el proyecto o escribir la salida. |
-| `6` | El archivo de `--output` ya existe y no se pasó `--force`. |
-| `7` | Otro error de E/S al escribir la salida (por ejemplo, directorio padre inexistente o error de escritura). |
+| `0` | Context generated successfully (or `--help` / `--version`). |
+| `2` | Invalid arguments or incompatible options (argparse error). |
+| `3` | The specified path does not exist. |
+| `4` | The specified path exists but is not a directory. |
+| `5` | Insufficient permissions to read the project or write the output. |
+| `6` | The `--output` file already exists and `--force` was not passed. |
+| `7` | Other I/O error while writing the output (for example, missing parent directory or write error). |
 
-Los errores se muestran en `stderr` con un mensaje claro y sin traza de
-Python. No se modifica el archivo de salida si falla la generación.
+Errors are shown on `stderr` with a clear message and no Python traceback. The
+output file is not modified if generation fails.
 
-### UTF-8 en Windows
+### UTF-8 on Windows
 
-`pse context` reconfigura `stdout` a UTF-8 cuando es posible y escribe los
-archivos con `--output` en UTF-8 con saltos LF. Si una consola antigua de
-Windows muestra mal los caracteres del árbol o las tildes:
+`pse context` reconfigures `stdout` to UTF-8 when possible and writes files
+with `--output` in UTF-8 with LF line endings. If an old Windows console
+displays the tree characters or accents incorrectly:
 
-- En CMD: ejecuta `chcp 65001` antes de `pse context`, o redirige a un archivo
-  UTF-8 y ábrelo con un editor UTF-8.
-- En PowerShell: `[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new()`.
-- Para uso programático, usa `--output` y lee el archivo como UTF-8.
+- In CMD: run `chcp 65001` before `pse context`, or redirect to a UTF-8 file
+  and open it with a UTF-8 editor.
+- In PowerShell: `[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new()`.
+- For programmatic use, use `--output` and read the file as UTF-8.
 
-## Solución de problemas
+## Troubleshooting
 
-| Síntoma | Comprobación y solución |
+| Symptom | Check and solution |
 |---|---|
-| `'pse' no se reconoce como comando` | Ejecuta `uv tool update-shell`, abre una terminal nueva o comprueba `where.exe pse`. En desarrollo usa `.\.venv\Scripts\pse.exe` o `uv run pse`. |
-| `pse context` termina con código 6 | El archivo de `--output` ya existe; usa otro nombre o `--force`. |
-| `pse context` termina con código 3 o 4 | Revisa la ruta: debe existir y ser un directorio; entrecomilla rutas con espacios. |
-| `pse context` termina con código 5 | Comprueba permisos de lectura del proyecto y de escritura del directorio de salida. |
-| `pse context` termina con código 7 | Comprueba que el directorio padre de `--output` existe y que la ruta no es un directorio ni un symlink. |
-| Acentos o árbol ilegibles en consola | Usa `chcp 65001` en CMD, ajusta `[Console]::OutputEncoding` en PowerShell o guarda con `--output`. |
-| `.gitignore` aparece como `no interpretado` | Contiene sintaxis fuera del subconjunto seguro (negaciones, `**`, clases o escapes); usa `--exclude` o simplifica el archivo. |
-| `.env.example` no aparece | Se excluye por la regla de secretos `.env*`; no hay opción para incluirlo. Mantén una plantilla con otro nombre si necesitas documentarla. |
-| Faltan archivos por límite o tamaño | Revisa la sección de omitidos; ajusta `--max-files`, `--max-bytes`, `--max-file-bytes` o `--max-depth`. |
-| El proveedor o la configuración fallan | No afecta a `pse context`: no lee `PSE_*` ni `pse.toml`. Para la TUI usa `pse doctor`, `pse provider show` y revisa [`CONFIGURATION.md`](CONFIGURATION.md) y [`PROVIDERS.md`](PROVIDERS.md). |
-| `pse provider set` no guarda la clave | El backend no está disponible o es inseguro (`keyrings.alt`, nulo o sin sesión gráfica). Revisa el mensaje; usa `PSE_AI_API_KEY` en el entorno sin guardar la clave en archivos. |
-| La TUI no arranca o falla la base de datos | Ejecuta `pse doctor`; revisa `logs/pse.log` y restaura un respaldo si es necesario (`pse restore`). |
+| `'pse' is not recognized as a command` | Run `uv tool update-shell`, open a new terminal, or check `where.exe pse`. In development, use `.\.venv\Scripts\pse.exe` or `uv run pse`. |
+| `pse context` exits with code 6 | The `--output` file already exists; use another name or `--force`. |
+| `pse context` exits with code 3 or 4 | Check the path: it must exist and be a directory; quote paths with spaces. |
+| `pse context` exits with code 5 | Check read permissions on the project and write permissions on the output directory. |
+| `pse context` exits with code 7 | Check that the parent directory of `--output` exists and that the path is not a directory or a symlink. |
+| Unreadable accents or tree in the console | Use `chcp 65001` in CMD, adjust `[Console]::OutputEncoding` in PowerShell, or save with `--output`. |
+| `.gitignore` appears as `not interpreted` | It contains syntax outside the safe subset (negations, `**`, classes, or escapes); use `--exclude` or simplify the file. |
+| `.env.example` does not appear | It is excluded by the `.env*` secrets rule; there is no option to include it. Keep a template with another name if you need to document it. |
+| Files are missing due to limits or size | Check the omitted section; adjust `--max-files`, `--max-bytes`, `--max-file-bytes` or `--max-depth`. |
+| The provider or configuration fails | It does not affect `pse context`: it does not load provider configuration or `pse.toml` (only language selection). For the TUI, use `pse doctor`, `pse provider show`, and review [`CONFIGURATION.md`](CONFIGURATION.md) and [`PROVIDERS.md`](PROVIDERS.md). |
+| `pse provider set` does not save the key | The backend is unavailable or insecure (`keyrings.alt`, null, or no graphical session). Check the message; use `PSE_AI_API_KEY` in the environment without saving the key to files. |
+| The TUI does not start or the database fails | Run `pse doctor`; check `logs/pse.log` and restore a backup if necessary (`pse restore`). |
 
-## Documentación relacionada
+## Related documentation
 
-- [`GUIA_USO.md`](GUIA_USO.md): guía práctica de uso diario en Windows, con ejemplos y casos de uso.
-- [`PROVIDERS.md`](PROVIDERS.md): proveedores, `openai_compatible`, validación de URL, comandos `pse provider` y almacén de credenciales.
-- [`USER_GUIDE.md`](USER_GUIDE.md): flujos de la TUI y uso de la CLI.
-- [`CONFIGURATION.md`](CONFIGURATION.md): variables `PSE_*`, `.env`, `pse.toml` y precedencia.
-- [`RELEASE.md`](RELEASE.md): construcción, verificación y lanzamiento.
-- [`DECISIONS.md`](DECISIONS.md): arquitectura, ADR-049 de `pse context` y ADR-050 de proveedor genérico y credenciales.
-- [`PROVIDERS.md`](PROVIDERS.md): proveedores, validación de URL y almacén seguro.
-- [`QUALITY_GATES.md`](QUALITY_GATES.md): puertas de calidad y validación.
+- [`USAGE_GUIDE.md`](USAGE_GUIDE.md): practical guide to daily use on Windows, with examples and use cases.
+- [`PROVIDERS.md`](PROVIDERS.md): providers, `openai_compatible`, URL validation, `pse provider` commands, and credential store.
+- [`USER_GUIDE.md`](USER_GUIDE.md): TUI flows and CLI usage.
+- [`CONFIGURATION.md`](CONFIGURATION.md): `PSE_*` variables, `.env`, `pse.toml`, and precedence.
+- [`RELEASE.md`](RELEASE.md): build, verification, and release.
+- [`DECISIONS.md`](DECISIONS.md): architecture, ADR-049 for `pse context`, and ADR-050 for the generic provider and credentials.
+- [`PROVIDERS.md`](PROVIDERS.md): providers, URL validation, and secure store.
+- [`QUALITY_GATES.md`](QUALITY_GATES.md): quality gates and validation.

@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 
+from pse.domain.i18n import t
+
 MASK = "***"
 
 _BEARER_PATTERN = re.compile(r"(?i)(bearer\s+)[A-Za-z0-9._~+/=-]{4,}")
@@ -15,7 +17,7 @@ _SK_PATTERN = re.compile(r"\bsk-[A-Za-z0-9_-]{8,}\b")
 def mask_secret(value: str | None) -> str:
     """Return a fixed mask for a configured secret, or a clear empty marker."""
     if value is None or not value.strip():
-        return "(no configurada)"
+        return t("extra4.domain.redaction.mask_secret.001")
     return MASK
 
 

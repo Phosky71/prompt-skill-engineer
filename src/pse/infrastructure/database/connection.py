@@ -16,6 +16,7 @@ from typing import Self
 import aiosqlite
 
 from pse.domain.errors import PersistenceError
+from pse.domain.i18n import t
 from pse.infrastructure.permissions import restrict_file
 
 BUSY_TIMEOUT_LITERAL = "PRAGMA busy_timeout = 5000"
@@ -65,7 +66,9 @@ class Database:
                 row = await cursor.fetchone()
             if row is None or int(row[0]) != 1:
                 raise PersistenceError("SQLite foreign key enforcement could not be enabled")
-            async with connection.execute("PRAGMA quick_check(1)") as cursor:
+            async with connection.execute(
+                t("extra5.infrastructure.database.connection.Database.connect.001")
+            ) as cursor:
                 check = await cursor.fetchone()
             if check is None or str(check[0]) != "ok":
                 raise PersistenceError(
@@ -113,7 +116,9 @@ class Database:
             await connection.execute(BUSY_TIMEOUT_LITERAL)
             await connection.execute("PRAGMA query_only = ON")
             await connection.execute("PRAGMA foreign_keys = ON")
-            async with connection.execute("PRAGMA quick_check(1)") as cursor:
+            async with connection.execute(
+                t("extra5.infrastructure.database.connection.Database.connect_read_only.001")
+            ) as cursor:
                 check = await cursor.fetchone()
             if check is None or str(check[0]) != "ok":
                 raise PersistenceError(

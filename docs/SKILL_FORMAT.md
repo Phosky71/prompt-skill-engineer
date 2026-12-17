@@ -1,23 +1,26 @@
-# Formato de skill, importación y exportación
+# Skill format, import, and export
 
-## Fuentes verificadas
+**English** | [Español](es/SKILL_FORMAT.md)
 
-Reverificado el **2026-12-12**:
+
+## Verified sources
+
+Re-verified on **2026-12-12**:
 
 - OpenCode Skills: <https://opencode.ai/docs/skills/>
 
-La documentación vigente describe skills como instrucciones reutilizables
-descubiertas por el agente. La forma recomendada es un directorio con
-`SKILL.md` y recursos relativos; también se admiten archivos Markdown planos
-en la raíz de una fuente. El frontmatter es **totalmente opcional**: `name` es
-solo una etiqueta visible y el **ID se deriva de la ruta**, no de `name`. Una
-skill sin `description` no se anuncia al modelo.
+The current documentation describes skills as reusable instructions
+discovered by compatible clients. The recommended form is a directory with
+`SKILL.md` and relative resources; flat Markdown files at the root of a source are also
+accepted. Frontmatter is **fully optional**: `name` is
+only a visible label and the **ID is derived from the path**, not from `name`. A
+skill without a `description` is not advertised to the model.
 
-PSE Fase 6 importa el formato verificado en dos variantes: un directorio con
-`SKILL.md` o un archivo `SKILL.md` suelto. Los archivos `.md` planos con otro
-nombre no se importan en esta fase; quedan como pendiente documentado.
+PSE imports the verified format in two variants: a directory with
+`SKILL.md` or a standalone `SKILL.md` file. Flat `.md` files with any other
+name are not imported currently; they remain documented as pending work.
 
-## Estructura
+## Structure
 
 ```text
 <skill>/
@@ -27,36 +30,36 @@ nombre no se importan en esta fase; quedan como pendiente documentado.
   scripts/...
 ```
 
-OpenCode busca en estas fuentes:
+OpenCode searches these sources:
 
-| Ámbito | Rutas |
+| Scope | Paths |
 |---|---|
 | Global | `~/.config/opencode/skills` |
-| Compatibilidad global | `~/.claude/skills`, `~/.agents/skills` |
-| Proyecto | `.opencode/skills` |
-| Compatibilidad de proyecto | `.claude/skills`, `.agents/skills` |
+| Global compatibility | `~/.claude/skills`, `~/.agents/skills` |
+| Project | `.opencode/skills` |
+| Project compatibility | `.claude/skills`, `.agents/skills` |
 
-La búsqueda de proyecto recorre desde el directorio actual hasta la raíz. Los
-archivos ocultos y `node_modules` se ignoran; la búsqueda se detiene seis
-niveles por debajo de la fuente. PSE replica esos límites de forma configurable
-y conservadora al importar.
+Project search walks from the current directory up to the root. Hidden
+files and `node_modules` are ignored; the search stops six
+levels below the source. PSE replicates those limits in a configurable and
+conservative way when importing.
 
-Rutas típicas de exportación:
+Typical export paths:
 
 ```text
 .opencode/skills/<skill-id>/SKILL.md
 ```
 
-PSE no impone la ruta de descubrimiento: exporta al directorio indicado y
-mantiene las rutas relativas. La interfaz propone
-`<data_dir>/exports/<skill-id>` y exige confirmación antes de sobrescribir.
+PSE does not impose the discovery path: it exports to the specified directory and
+keeps relative paths. The interface proposes
+`<data_dir>/exports/<skill-id>` and requires confirmation before overwriting.
 
 ## `SKILL.md`
 
 ```markdown
 ---
 name: "Git Release"
-description: "Prepara notas, versión y release cuando el usuario lo pide."
+description: "Prepares notes, version, and release when the user asks for it."
 metadata:
   opencode/autoinvoke: false
 ---
@@ -68,40 +71,40 @@ metadata:
 ...
 ```
 
-Campos documentados:
+Documented fields:
 
-| Campo | Comportamiento |
+| Field | Behavior |
 |---|---|
-| `name` | Etiqueta visible; si falta, se usa el ID derivado de la ruta |
-| `description` | Resumen para descubrimiento; sin él la skill no se anuncia |
-| `metadata.opencode/autoinvoke` | `false` oculta la skill del listado automático |
-| `disable-model-invocation` | `true` equivale al anterior |
+| `name` | Visible label; if missing, the ID derived from the path is used |
+| `description` | Summary for discovery; without it the skill is not advertised |
+| `metadata.opencode/autoinvoke` | `false` hides the skill from automatic listing |
+| `disable-model-invocation` | `true` is equivalent to the above |
 
-PSE aplica estas reglas adicionales de calidad, no impuestas por OpenCode:
+PSE applies these additional quality rules, not imposed by OpenCode:
 
-- ID portable kebab-case `^[a-z0-9]+(-[a-z0-9]+)*$`, 1–64 caracteres.
-- `description` no vacía y con límite configurable (`skill_max_description_chars`,
-  por defecto 1024) para una activación fiable.
-- Frontmatter serializado como strings JSON válidos, que también son YAML.
-- Secciones Markdown `## <título>`.
-- Recursos solo en `references/`, `templates/` o `scripts/`.
-- `SKILL.md` solo puede estar en la raíz de la skill; los anidados se rechazan.
+- Portable kebab-case ID `^[a-z0-9]+(-[a-z0-9]+)*$`, 1–64 characters.
+- Non-empty `description` with a configurable limit (`skill_max_description_chars`,
+  default 1024) for reliable activation.
+- Frontmatter serialized as valid JSON strings, which are also valid YAML.
+- Markdown sections `## <title>`.
+- Resources only in `references/`, `templates/`, or `scripts/`.
+- `SKILL.md` can only be at the skill root; nested ones are rejected.
 
-## Recursos
+## Resources
 
-- `references/`: notas y material de consulta.
-- `templates/`: plantillas reutilizables.
-- `scripts/`: automatizaciones auxiliares, siempre tratadas como datos inertes.
+- `references/`: notes and reference material.
+- `templates/`: reusable templates.
+- `scripts/`: auxiliary automations, always treated as inert data.
 
-PSE escanea scripts y recursos en busca de comandos destructivos, ejecución
-remota, secretos y exfiltración. **Nunca los ejecuta**. Los archivos binarios,
-no UTF-8, ocultos, symlinks, rutas peligrosas o fuera de los límites se omiten
-y se informan en el informe de importación.
+PSE scans scripts and resources for destructive commands, remote
+execution, secrets, and exfiltration. **It never executes them**. Binary,
+non-UTF-8, hidden, symlink, dangerous, or out-of-bounds files are skipped
+and reported in the import report.
 
-## Artefacto compuesto y versionado
+## Composite, versioned artifact
 
-La fuente de verdad interna no depende del formato OpenCode. Cada generación o
-importación se guarda como manifiesto JSON canónico en:
+The internal source of truth does not depend on the OpenCode format. Each generation or
+import is saved as a canonical JSON manifest at:
 
 ```text
 skills/<session_id>/manifest.json
@@ -113,7 +116,7 @@ skills/<session_id>/manifest.json
   "format_version": 1,
   "skill_id": "review-changes",
   "name": "Review changes",
-  "description": "Revisa cambios cuando el usuario pide una revisión.",
+  "description": "Reviews changes when the user asks for a review.",
   "files": [
     {
       "path": "SKILL.md",
@@ -125,31 +128,31 @@ skills/<session_id>/manifest.json
 }
 ```
 
-`ArtifactStore` versiona el conjunto de forma atómica. La versión 1 de una
-skill importada conserva el estado original y es inmutable. Reimportar la misma
-ruta detecta el cambio por hash y crea una versión nueva o una sesión nueva,
-sin sobrescribir la anterior. El original en disco no se modifica salvo una
-exportación explícita con confirmación reforzada.
+`ArtifactStore` versions the set atomically. Version 1 of an
+imported skill preserves the original state and is immutable. Reimporting the same
+path detects the change by hash and creates a new version or a new session,
+without overwriting the previous one. The original on disk is not modified except for an explicit
+export with reinforced confirmation.
 
-## Límites de importación
+## Import limits
 
-| Límite | Por defecto |
+| Limit | Default |
 |---|---|
-| Archivos | 100 |
-| Bytes por archivo | 200.000 |
-| Bytes totales | 2.000.000 |
-| Profundidad | 6 |
-| Codificación | UTF-8 estricto |
-| Symlinks | No seguidos |
+| Files | 100 |
+| Bytes per file | 200,000 |
+| Total bytes | 2,000,000 |
+| Depth | 6 |
+| Encoding | Strict UTF-8 |
+| Symlinks | Not followed |
 
-Todo lo omitido aparece en el informe con ruta relativa y motivo. Los
-comprimidos y las URL no se soportan en esta fase.
+Everything skipped appears in the report with its relative path and reason. Archives
+and URLs are not supported currently.
 
-## Compatibilidad
+## Compatibility
 
-- PSE valida el formato que importa y exporta; no instala ni registra skills.
-- No se añadió PyYAML: el frontmatter se interpreta con un subconjunto de
-  escalares de nivel superior y el resto se conserva como texto.
-- Las rutas de exportación se validan y no se sobrescriben silenciosamente.
-- Cambios futuros de OpenCode deben resolverse en el importador/exportador sin
-  alterar el modelo interno.
+- PSE validates the format it imports and exports; it does not install or register skills.
+- PyYAML was not added: frontmatter is parsed with a subset of
+  top-level scalars and the rest is preserved as text.
+- Export paths are validated and are not overwritten silently.
+- Future OpenCode changes must be handled in the importer/exporter without
+  altering the internal model.

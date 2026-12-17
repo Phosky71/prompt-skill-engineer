@@ -13,6 +13,7 @@ from pse.application.skill_architect.linter import parse_skill_sections
 from pse.application.skill_optimizer.schemas import SkillAnalysisOutput
 from pse.application.skill_optimizer.service_base import SkillOptimizerBase
 from pse.domain.errors import PromptModelError, SkillImportError
+from pse.domain.i18n import t
 from pse.domain.models import utc_now
 from pse.domain.prompt import (
     FindingCategory,
@@ -44,8 +45,8 @@ class SkillAnalysisOperations(SkillOptimizerBase):
         error_message: str | None = None
         if include_ai:
             if self._model is None:
-                error_message = (
-                    "Proveedor de IA no disponible; se guardó solo el análisis determinista."
+                error_message = t(
+                    "application.skill_optimizer.service_analysis.SkillAnalysisOperations.analyze.001"
                 )
             else:
                 try:
@@ -74,8 +75,10 @@ class SkillAnalysisOperations(SkillOptimizerBase):
                                 section="",
                                 excerpt="",
                                 justification=(
-                                    f"{discarded} hallazgos de IA descartados por "
-                                    "ubicación o cita inexistente."
+                                    t(
+                                        "application.skill_optimizer.service_analysis.SkillAnalysisOperations.analyze.002",
+                                        p1=discarded,
+                                    )
                                 ),
                             )
                         )

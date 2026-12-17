@@ -1,54 +1,57 @@
-# Project Knowledge (Fase 8)
+# Project Knowledge
 
-Project Knowledge convierte el proyecto en una memoria persistente de objetivos,
-requisitos, restricciones, decisiones, documentación y riesgos. El conocimiento
-es **local-first**, versionado y siempre se trata como **datos no confiables**:
-nunca se ejecuta y solo puede llegar a un proveedor mediante un paquete de
-contexto previsualizado y aprobado por el usuario.
+**English** | [Español](es/PROJECT_KNOWLEDGE.md)
+
+
+Project Knowledge turns the project into persistent memory of objectives,
+requirements, constraints, decisions, documentation, and risks. Knowledge
+is **local-first**, versioned, and always treated as **untrusted data**:
+it is never executed and can only reach a provider via a context package
+previewed and approved by the user.
 
 ```text
-Entradas de conocimiento (Markdown versionado + metadatos SQLite)
-  -> búsqueda determinista (FTS5 o alternativa)
-  -> selección explicable por tarea
-  -> paquete de contexto con vista previa, presupuesto y hash
-  -> aprobación explícita
-  -> envío al proveedor + registro auditable
-  -> propuestas, análisis y exportación revisables
+Knowledge entries (versioned Markdown + SQLite metadata)
+  -> deterministic search (FTS5 or fallback)
+  -> explainable selection per task
+  -> context package with preview, budget, and hash
+  -> explicit approval
+  -> send to provider + auditable log
+  -> reviewable proposals, analyses, and export
 ```
 
-## Modelo
+## Model
 
-| Entidad | Propósito |
+| Entity | Purpose |
 |---|---|
-| `KnowledgeTypeDefinition` | Tipos configurables como datos: objetivo, requisito, restricción, decisión arquitectónica, documentación, glosario, riesgo y pregunta abierta. |
-| `KnowledgeEntry` | Entrada de un proyecto con clave estable, tipo, título, etiquetas, estado, vigencia, origen, fuente, hash, artefacto y versión. |
-| `KnowledgeEntryVersion` | Snapshot de metadatos de cada edición; el contenido vive en el `ArtifactStore`. |
-| `KnowledgeLink` | Enlace validado de una entrada a un prompt, skill, suite, sesión, artefacto u otra entrada. |
-| `KnowledgeRelation` | Relación entre entradas: sustituye, contradice, depende de o deriva de. |
-| `KnowledgeProjectProfile` | Estado del proyecto (activo, archivado, eliminado) y política de contexto. |
-| `KnowledgeContextPolicy` | Tipos permitidos, inclusión de inferidas/secretos, presupuesto de caracteres/tokens y modo `never_send`. |
-| `KnowledgeContextPackage` | Selección de entradas con versión exacta, razones, texto enmascarado, hash, presupuesto y estado. |
-| `KnowledgeSendLog` | Auditoría de cada envío: proveedor, modelo, finalidad, hash, tamaño, entradas y resultado. |
-| `KnowledgeImportJob` | Importación de documentos con informe, duplicados y recuperación. |
-| `KnowledgeProposal` | Propuesta revisable de creación o actualización, con justificación, diff y estado. |
-| `KnowledgeAnalysis` | Hallazgos deterministas + IA, severidad, origen y puntuación. |
+| `KnowledgeTypeDefinition` | Configurable types as data: objective, requirement, constraint, architectural decision, documentation, glossary, risk, and open question. |
+| `KnowledgeEntry` | Project entry with stable key, type, title, tags, status, validity, origin, source, hash, artifact, and version. |
+| `KnowledgeEntryVersion` | Metadata snapshot of each edit; the content lives in the `ArtifactStore`. |
+| `KnowledgeLink` | Validated link from an entry to a prompt, skill, suite, session, artifact, or another entry. |
+| `KnowledgeRelation` | Relation between entries: replaces, contradicts, depends on, or derives from. |
+| `KnowledgeProjectProfile` | Project state (active, archived, deleted) and context policy. |
+| `KnowledgeContextPolicy` | Allowed types, inclusion of inferred/secret entries, character/token budget, and `never_send` mode. |
+| `KnowledgeContextPackage` | Selection of entries with exact version, reasons, masked text, hash, budget, and status. |
+| `KnowledgeSendLog` | Audit of each send: provider, model, purpose, hash, size, entries, and result. |
+| `KnowledgeImportJob` | Document import with report, duplicates, and recovery. |
+| `KnowledgeProposal` | Reviewable creation or update proposal, with justification, diff, and status. |
+| `KnowledgeAnalysis` | Deterministic + AI findings, severity, origin, and score. |
 
-### Estados y transiciones
+### States and transitions
 
-- `confirmed`: solo el usuario puede confirmar una entrada.
-- `inferred`: conocimiento precargado o propuesto; nunca se convierte en
-  confirmado por sí solo.
-- `pending`: información incompleta.
-- Una entrada confirmada no se degrada automáticamente.
-- `current` / `possibly_obsolete` / `obsolete`: la obsolescencia se **marca** al
-  cambiar la fuente, pero nunca se archiva ni se reescribe sola.
-- `active` / `archived` / `deleted`: el borrado es lógico y conserva historial.
-- Una edición crea una versión nueva; revertir crea otra versión, sin destruir
-  las anteriores.
+- `confirmed`: only the user can confirm an entry.
+- `inferred`: preloaded or proposed knowledge; it never becomes
+  confirmed on its own.
+- `pending`: incomplete information.
+- A confirmed entry is not automatically downgraded.
+- `current` / `possibly_obsolete` / `obsolete`: obsolescence is **marked** when
+  the source changes, but it is never archived or rewritten on its own.
+- `active` / `archived` / `deleted`: deletion is logical and preserves history.
+- An edit creates a new version; reverting creates another version without
+  destroying previous ones.
 
-## Persistencia y versionado
+## Persistence and versioning
 
-La migración **8** añade, sin modificar migraciones anteriores:
+Migration **8** adds, without modifying earlier migrations:
 
 - `knowledge_profiles`, `knowledge_types`.
 - `knowledge_entries`, `knowledge_entry_versions`.
@@ -57,133 +60,131 @@ La migración **8** añade, sin modificar migraciones anteriores:
 - `knowledge_context_packages`, `knowledge_sends`, `knowledge_usages`,
   `knowledge_session_contexts`.
 - `knowledge_proposals`, `knowledge_analyses`, `knowledge_search`.
-- `interview_contradictions.knowledge_entry_id` para trazar contradicciones.
+- `interview_contradictions.knowledge_entry_id` to trace contradictions.
 
-Cada entrada se guarda como archivo Markdown normal en el `ArtifactStore`
-(`knowledge/<project>/<entry>.md`), con metadatos y hashes en SQLite. Editar,
-revertir o aceptar una propuesta crea una versión nueva del artefacto. La
-integridad, el diff y la reversión reutilizan la maquinaria de fases anteriores.
+Each entry is stored as a regular Markdown file in the `ArtifactStore`
+(`knowledge/<project>/<entry>.md`), with metadata and hashes in SQLite. Editing,
+reverting, or accepting a proposal creates a new version of the artifact.
+Integrity, diffing, and reversion reuse the machinery from earlier phases.
 
-Los títulos, etiquetas, detalles, índices y paquetes se guardan **enmascarados**
-si contienen secretos. El contenido original permanece en el artefacto local para
-no romper la fuente; la UI y el proveedor solo ven la versión redactada.
+Titles, tags, details, indexes, and packages are stored **masked** if they
+contain secrets. The original content remains in the local artifact so as not to
+break the source; the UI and the provider only see the redacted version.
 
-## Proyectos y entidades
+## Projects and entities
 
-Se pueden crear, listar, renombrar, archivar y eliminar proyectos. El borrado es
-lógico: conserva la fila del proyecto y no elimina prompts, skills o suites
-compartidos. Las entidades se asocian mediante enlaces validados y una skill
-puede pertenecer a varios proyectos. La política de borrado está documentada en
-ADR-038.
+Projects can be created, listed, renamed, archived, and deleted. Deletion is
+logical: it keeps the project row and does not delete shared prompts, skills, or
+suites. Entities are associated through validated links, and a skill can belong
+to multiple projects. The deletion policy is documented in ADR-038.
 
-## Importación de documentación
+## Documentation import
 
-Solo se aceptan `.md` y `.txt` desde un directorio elegido, con las mismas
-defensas que la importación de skills:
+Only `.md` and `.txt` are accepted from a chosen directory, with the same
+defenses as skill import:
 
-- raíz y archivos symlink rechazados/omitidos;
-- límites de archivos, bytes por archivo, bytes totales y profundidad;
-- UTF-8 estricto, detección de binarios y archivos vacíos;
-- sin *path traversal*; el original no se modifica;
-- informe con aceptados, omitidos y motivos;
-- duplicados por hash SHA-256;
-- interrupción compensada: las entradas creadas por un trabajo `applying` se
-  archivan al reconciliar y el trabajo queda `failed`.
+- symlink roots and files rejected/skipped;
+- limits on files, bytes per file, total bytes, and depth;
+- strict UTF-8, binary detection, and empty files;
+- no *path traversal*; the original is not modified;
+- report with accepted and skipped files and reasons;
+- duplicates by SHA-256 hash;
+- compensated interruption: entries created by an `applying` job are
+  archived on reconciliation and the job becomes `failed`.
 
-No se admiten ZIP, URL, PDF ni otros binarios en esta fase.
+ZIP, URL, PDF, and other binaries are not accepted currently.
 
-## Búsqueda y selección
+## Search and selection
 
-La búsqueda usa FTS5 cuando la versión de SQLite lo soporta y una tabla normal
-con `LIKE` + ranking determinista cuando no. Ambas rutas comparten el mismo
-contrato y pruebas. El índice guarda **texto enmascarado**, no secretos.
+Search uses FTS5 when the SQLite version supports it and a regular table with
+`LIKE` + deterministic ranking when it does not. Both paths share the same
+contract and tests. The index stores **masked text**, not secrets.
 
-El ranking es explicable y determinista: coincidencia en título, etiquetas y
-contenido, tipo, estado, vigencia y una razón visible por entrada. No hay
-embeddings ni servicios externos. Los resultados están paginados y acotados por
-configuración.
+Ranking is explainable and deterministic: match in title, tags, and content,
+type, status, validity, and a visible reason per entry. There are no
+embeddings or external services. Results are paginated and bounded by
+configuration.
 
-## Paquete de contexto y barrera de privacidad
+## Context package and privacy barrier
 
-Un paquete contiene:
+A package contains:
 
-- tarea, finalidad, presupuesto de caracteres y tokens aproximados
-  (`caracteres // 4`, con mínimo 1);
-- entradas seleccionadas con su versión exacta y razón de inclusión;
-- contenido enmascarado y hashes;
-- resumen de lo omitido por tipo, estado, vigencia, secretos o presupuesto.
+- task, purpose, character budget, and approximate tokens
+  (`characters // 4`, with a minimum of 1);
+- selected entries with their exact version and reason for inclusion;
+- masked content and hashes;
+- summary of what was omitted by type, status, validity, secrets, or budget.
 
-Flujo obligatorio:
+Mandatory flow:
 
-1. Se construye un borrador (`draft`) y se muestra exactamente el texto que se
-   aprobaría.
-2. La aprobación fija `approved_hash`; si el texto cambia después, se bloquea.
-3. El envío exige confirmación explícita, un paquete aprobado, proyecto activo y
-   `never_send=False`.
-4. Solo `service_context` llama al proveedor. El texto enviado procede del
-   paquete almacenado, no se reconstruye.
-5. Cada intento se registra en `knowledge_sends` con hash, tamaño, proveedor,
-   modelo y resultado, sin guardar contenido sensible.
-6. La IA de análisis y de propuestas recibe únicamente el paquete aprobado.
+1. A draft (`draft`) is built and the exact text that would be approved is shown.
+2. Approval fixes `approved_hash`; if the text changes afterward, it is blocked.
+3. Sending requires explicit confirmation, an approved package, an active project,
+   and `never_send=False`.
+4. Only `service_context` calls the provider. The sent text comes from the
+   stored package and is not reconstructed.
+5. Each attempt is logged in `knowledge_sends` with hash, size, provider,
+   model, and result, without storing sensitive content.
+6. Analysis and proposal AI receives only the approved package.
 
-El proveedor `fake` se muestra igualmente como proveedor activo local/simulado.
-Un test de arquitectura comprueba que ningún otro módulo de conocimiento llama
-al modelo y que no se usan `exec`, `eval` ni subprocess.
+The `fake` provider is likewise shown as the active local/simulated provider.
+An architecture test verifies that no other knowledge module calls the model and
+that `exec`, `eval`, and subprocess are not used.
 
-## Integración con flujos
+## Integration with flows
 
-- Entrevistas de Prompt y Skill aceptan un ID de paquete aprobado. La
-  especificación se precarga como **inferida**, con `knowledge_entry_id` y
-  referencia a la entrada; el usuario confirma, edita o rechaza.
-- Las contradicciones entre la especificación confirmada y el conocimiento
-  inferido se registran como contradicciones abiertas de la Fase 3, con el
-  `knowledge_entry_id` trazable.
-- Los artefactos generados guardan el paquete y las entradas usadas mediante
-  `knowledge_usages`; la UI de Prompt y Skill lo registra al generar.
-- Suite y Skill Optimization ofrecen un campo visible de paquete aprobado y
-  registran el uso al aplicar/importar.
-- Al cerrar una sesión se pueden generar propuestas deterministas desde los
-  ítems confirmados; aceptar una propuesta crea/actualiza una entrada. La
-  variante IA también existe y usa un paquete aprobado.
+- Prompt and Skill interviews accept an approved package ID. The
+  specification is preloaded as **inferred**, with `knowledge_entry_id` and a
+  reference to the entry; the user confirms, edits, or rejects it.
+- Contradictions between the confirmed specification and inferred knowledge
+  are recorded as open contradictions from the interview specification, with a traceable
+  `knowledge_entry_id`.
+- Generated artifacts store the package and entries used via
+  `knowledge_usages`; the Prompt and Skill UI records this on generation.
+- Suite and Skill Optimization offer a visible approved-package field and
+  record usage on apply/import.
+- When a session closes, deterministic proposals can be generated from
+  confirmed items; accepting a proposal creates/updates an entry. The AI
+  variant also exists and uses an approved package.
 
-## Análisis y propuestas
+## Analysis and proposals
 
-El análisis determinista detecta contradicciones confirmadas, duplicados por
-hash/similitud, entradas vagas, requisitos sin criterios de aceptación,
-decisiones sin alternativas/consecuencias, enlaces rotos, obsolescencia y huecos
-de tipos esperados. La IA opcional añade hallazgos con Pydantic, descarte de
-referencias inexistentes, redacción de secretos y origen `ai`; la puntuación final
-la calcula el código.
+Deterministic analysis detects confirmed contradictions, duplicates by
+hash/similarity, vague entries, requirements without acceptance criteria,
+decisions without alternatives/consequences, broken links, obsolescence, and
+gaps in expected types. Optional AI adds findings with Pydantic, discards
+nonexistent references, redacts secrets, and uses origin `ai`; the final score
+is calculated by code.
 
-Las propuestas se guardan como `proposed`, se aceptan/rechazan explícitamente y
-no escriben nada hasta la aceptación. Un fallo de aplicación las marca `failed`.
+Proposals are stored as `proposed`, accepted/rejected explicitly, and
+write nothing until accepted. An application failure marks them `failed`.
 
-## Exportación
+## Export
 
-La exportación explícita crea un directorio con:
+Explicit export creates a directory with:
 
-- un `.md` por entrada con cabecera de metadatos y contenido;
+- one `.md` per entry with metadata header and content;
 - `INDEX.md`;
-- `knowledge-manifest.json` con hashes.
+- `knowledge-manifest.json` with hashes.
 
-El destino no puede ser symlink ni archivo; si existe exige `overwrite`. La
-publicación usa temporal + backup y verificación SHA-256 de ida y vuelta. No se
-importa automáticamente este formato en esta fase.
+The destination cannot be a symlink or file; if it exists it requires `overwrite`.
+Publishing uses temp + backup and round-trip SHA-256 verification. This format is
+not automatically imported currently.
 
-## Configuración
+## Configuration
 
-Variables principales: `PSE_KNOWLEDGE_MAX_ENTRIES`,
+Main variables: `PSE_KNOWLEDGE_MAX_ENTRIES`,
 `PSE_KNOWLEDGE_ENTRY_MAX_CHARS`, `PSE_KNOWLEDGE_IMPORT_MAX_FILES`,
 `PSE_KNOWLEDGE_IMPORT_MAX_FILE_BYTES`, `PSE_KNOWLEDGE_IMPORT_MAX_TOTAL_BYTES`,
 `PSE_KNOWLEDGE_IMPORT_MAX_DEPTH`, `PSE_KNOWLEDGE_CONTEXT_MAX_CHARS`,
 `PSE_KNOWLEDGE_CONTEXT_MAX_TOKENS`, `PSE_KNOWLEDGE_CONTEXT_MAX_ENTRIES`,
 `PSE_KNOWLEDGE_CONTEXT_ITEM_MAX_CHARS`,
 `PSE_KNOWLEDGE_SEARCH_MAX_CANDIDATES`,
-`PSE_KNOWLEDGE_DUPLICATE_SIMILARITY` y `PSE_KNOWLEDGE_USE_FTS`.
+`PSE_KNOWLEDGE_DUPLICATE_SIMILARITY`, and `PSE_KNOWLEDGE_USE_FTS`.
 
-## Límites
+## Limits
 
-- Sin embeddings, bases vectoriales, sincronización remota ni multiusuario.
-- Sin ZIP/PDF/URL ni importación automática de proyectos completos.
-- Sin envío de conocimiento fuera del paquete aprobado.
-- Reflection Beam real sigue sin verificarse si no hay clave.
+- No embeddings, vector databases, remote sync, or multiuser support.
+- No ZIP/PDF/URL or automatic import of complete projects.
+- No sending knowledge outside the approved package.
+- Real Reflection Beam remains unverified without a key.

@@ -43,6 +43,7 @@ from uuid import uuid4
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from pse.domain.errors import PersistenceError
+from pse.domain.i18n import t
 from pse.infrastructure.database.migrations import LATEST_SCHEMA_VERSION
 from pse.infrastructure.permissions import restrict_directory, restrict_file
 from pse.infrastructure.settings import Settings
@@ -427,8 +428,11 @@ def _validate_archive(path: Path, *, destination: Path | None = None) -> Validat
         manifest = _validate_manifest(payload)
         if manifest.schema_version > LATEST_SCHEMA_VERSION:
             raise PersistenceError(
-                "El respaldo proviene de un esquema más nuevo que esta aplicación "
-                f"({manifest.schema_version} > {LATEST_SCHEMA_VERSION}). No se ha modificado nada."
+                t(
+                    "infrastructure.backups._validate_archive.001",
+                    p1=manifest.schema_version,
+                    p2=LATEST_SCHEMA_VERSION,
+                )
             )
         expected_names = {MANIFEST_NAME, DATABASE_ARCHIVE_PATH} | {
             artifact.path for artifact in manifest.artifacts
@@ -539,8 +543,7 @@ def verify_backup(path: Path) -> None:
     schema = _verify_sqlite_file(path)
     if schema > LATEST_SCHEMA_VERSION:
         raise PersistenceError(
-            "El respaldo proviene de un esquema más nuevo que esta aplicación "
-            f"({schema} > {LATEST_SCHEMA_VERSION}). No se ha modificado nada."
+            t("infrastructure.backups.verify_backup.001", p1=schema, p2=LATEST_SCHEMA_VERSION)
         )
 
 
@@ -844,10 +847,7 @@ def create_backup(
             raise
         return target
     temporary.unlink(missing_ok=True)
-    raise PersistenceError(
-        "No se pudo obtener una instantánea coherente entre la base de datos y los artefactos; "
-        f"no se creó ningún respaldo ({last_error})"
-    )
+    raise PersistenceError(t("infrastructure.backups.create_backup.001", p1=last_error))
 
 
 def pre_migration_backup(
@@ -1071,16 +1071,16 @@ def _restore_sync(settings: Settings, backup_path: Path) -> RestoreResult:
             schema = _verify_sqlite_file(source)
             if schema > LATEST_SCHEMA_VERSION:
                 raise PersistenceError(
-                    "El respaldo proviene de un esquema más nuevo que esta aplicación "
-                    f"({schema} > {LATEST_SCHEMA_VERSION}). No se ha modificado nada."
+                    t(
+                        "infrastructure.backups._restore_sync.001",
+                        p1=schema,
+                        p2=LATEST_SCHEMA_VERSION,
+                    )
                 )
             staged_db = stage_dir / "pse.sqlite3"
             shutil.copyfile(source, staged_db)
             restrict_file(staged_db)
-            legacy_warnings = (
-                "El respaldo solo contiene la base de datos: los artefactos actuales no se han "
-                "restaurado. Ejecuta pse doctor para comprobar la integridad frente a archivos.",
-            )
+            legacy_warnings = (t("extra.infrastructure.backups._restore_sync.001"),)
             safety = _create_safety_backup(settings, source)
             _swap_state(
                 settings,
@@ -1104,10 +1104,7 @@ def _restore_sync(settings: Settings, backup_path: Path) -> RestoreResult:
         warnings: list[str] = []
         if manifest.kind == "db-only":
             staged_artifacts = None
-            warnings.append(
-                "El respaldo es parcial (solo base de datos): los artefactos actuales no se han "
-                "restaurado. Ejecuta pse doctor para comprobar la integridad frente a archivos."
-            )
+            warnings.append(t("extra.infrastructure.backups._restore_sync.002"))
         else:
             staged_artifacts = stage_dir / "artifacts"
             staged_artifacts.mkdir(parents=True, exist_ok=True)

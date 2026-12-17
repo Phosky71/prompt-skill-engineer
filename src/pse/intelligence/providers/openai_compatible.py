@@ -25,6 +25,7 @@ from pse.domain.errors import (
     ProviderResponseError,
     ProviderTimeoutError,
 )
+from pse.domain.i18n import t
 from pse.domain.provider_url import ValidatedBaseUrl, validate_base_url
 from pse.domain.redaction import redact_text
 from pse.intelligence.providers.base import ProviderConfig
@@ -91,8 +92,9 @@ class OpenAICompatibleProvider:
                 "openai_compatible requires PSE_AI_API_KEY or a stored credential",
                 provider=PROVIDER_ID,
                 user_message=(
-                    "El proveedor openai_compatible necesita una clave de API "
-                    "(PSE_AI_API_KEY o pse provider set)."
+                    t(
+                        "extra3.intelligence.providers.openai_compatible.OpenAICompatibleProvider.__init__.001"
+                    )
                 ),
             )
         model = (config.model or "").strip()
@@ -101,7 +103,9 @@ class OpenAICompatibleProvider:
                 "openai_compatible requires a configured model",
                 provider=PROVIDER_ID,
                 user_message=(
-                    "El proveedor openai_compatible necesita un modelo configurado (PSE_AI_MODEL)."
+                    t(
+                        "extra3.intelligence.providers.openai_compatible.OpenAICompatibleProvider.__init__.002"
+                    )
                 ),
             )
 
@@ -159,7 +163,9 @@ class OpenAICompatibleProvider:
             raise ProviderResponseError(
                 "openai_compatible models response missing data list",
                 provider=self.provider_id,
-                user_message="El proveedor devolvió una lista de modelos no válida.",
+                user_message=t(
+                    "intelligence.providers.openai_compatible.OpenAICompatibleProvider.list_models.001"
+                ),
             )
         models: list[str] = []
         for item in data:
@@ -167,14 +173,18 @@ class OpenAICompatibleProvider:
                 raise ProviderResponseError(
                     "openai_compatible models response contains a non-object item",
                     provider=self.provider_id,
-                    user_message="El proveedor devolvió una lista de modelos no válida.",
+                    user_message=t(
+                        "intelligence.providers.openai_compatible.OpenAICompatibleProvider.list_models.002"
+                    ),
                 )
             identifier = item.get("id")
             if not isinstance(identifier, str) or not identifier.strip():
                 raise ProviderResponseError(
                     "openai_compatible models response contains an invalid id",
                     provider=self.provider_id,
-                    user_message="El proveedor devolvió una lista de modelos no válida.",
+                    user_message=t(
+                        "intelligence.providers.openai_compatible.OpenAICompatibleProvider.list_models.003"
+                    ),
                 )
             models.append(identifier.strip())
         return tuple(models)
@@ -220,7 +230,9 @@ class OpenAICompatibleProvider:
             raise ProviderRequestError(
                 "Timeout must be greater than zero",
                 provider=self.provider_id,
-                user_message="El tiempo de espera debe ser mayor que cero.",
+                user_message=t(
+                    "intelligence.providers.openai_compatible.OpenAICompatibleProvider._request_json.001"
+                ),
             )
         url = f"{self._base_url}/{endpoint}"
         try:
@@ -248,7 +260,9 @@ class OpenAICompatibleProvider:
                             provider=self.provider_id,
                             status_code=status,
                             user_message=(
-                                "La respuesta del proveedor supera el tamaño máximo permitido."
+                                t(
+                                    "intelligence.providers.openai_compatible.OpenAICompatibleProvider._request_json.002"
+                                )
                             ),
                         )
                     raw.extend(chunk)
@@ -259,14 +273,18 @@ class OpenAICompatibleProvider:
                         "openai_compatible returned invalid JSON",
                         provider=self.provider_id,
                         status_code=status,
-                        user_message="El proveedor devolvió una respuesta que no es JSON válido.",
+                        user_message=t(
+                            "intelligence.providers.openai_compatible.OpenAICompatibleProvider._request_json.003"
+                        ),
                     ) from exc
                 if not isinstance(parsed, dict):
                     raise ProviderResponseError(
                         "openai_compatible returned a non-object JSON payload",
                         provider=self.provider_id,
                         status_code=status,
-                        user_message="El proveedor devolvió una respuesta con formato inesperado.",
+                        user_message=t(
+                            "intelligence.providers.openai_compatible.OpenAICompatibleProvider._request_json.004"
+                        ),
                     )
                 return parsed, response.headers
         except httpx.TimeoutException as exc:
@@ -274,14 +292,19 @@ class OpenAICompatibleProvider:
                 f"Request timed out after {effective_timeout:g}s",
                 provider=self.provider_id,
                 user_message=(
-                    f"El proveedor tardó demasiado en responder (más de {effective_timeout:g} s)."
+                    t(
+                        "intelligence.providers.openai_compatible.OpenAICompatibleProvider._request_json.005",
+                        p1=effective_timeout,
+                    )
                 ),
             ) from exc
         except httpx.RequestError as exc:
             raise ProviderNetworkError(
                 f"Request failed: {type(exc).__name__}",
                 provider=self.provider_id,
-                user_message="No se pudo conectar con el proveedor de IA. Comprueba la red.",
+                user_message=t(
+                    "intelligence.providers.openai_compatible.OpenAICompatibleProvider._request_json.006"
+                ),
             ) from exc
 
     def _parse_response(
@@ -296,13 +319,17 @@ class OpenAICompatibleProvider:
             raise ProviderResponseError(
                 "openai_compatible returned an unreadable chat completion",
                 provider=self.provider_id,
-                user_message="El proveedor devolvió una respuesta de chat no válida.",
+                user_message=t(
+                    "intelligence.providers.openai_compatible.OpenAICompatibleProvider._parse_response.001"
+                ),
             ) from exc
         if not completion.choices:
             raise ProviderResponseError(
                 "openai_compatible returned no choices",
                 provider=self.provider_id,
-                user_message="El proveedor devolvió una respuesta sin opciones.",
+                user_message=t(
+                    "intelligence.providers.openai_compatible.OpenAICompatibleProvider._parse_response.002"
+                ),
             )
         choice = completion.choices[0]
         usage: TokenUsage | None = None
@@ -350,8 +377,10 @@ class OpenAICompatibleProvider:
                 provider=self.provider_id,
                 status_code=status,
                 user_message=(
-                    f"El servidor no expone GET /models (HTTP {status}); se omite la "
-                    "comprobación del catálogo de modelos."
+                    t(
+                        "intelligence.providers.openai_compatible.OpenAICompatibleProvider._http_error.001",
+                        p1=status,
+                    )
                 ),
             )
         if status in {401, 403}:
@@ -360,8 +389,10 @@ class OpenAICompatibleProvider:
                 provider=self.provider_id,
                 status_code=status,
                 user_message=(
-                    f"El proveedor rechazó la autenticación (HTTP {status}). "
-                    "Revisa la clave de API."
+                    t(
+                        "intelligence.providers.openai_compatible.OpenAICompatibleProvider._http_error.002",
+                        p1=status,
+                    )
                 ),
             )
         if status == 429:
@@ -371,8 +402,9 @@ class OpenAICompatibleProvider:
                 status_code=status,
                 retry_after_seconds=retry_after_seconds,
                 user_message=(
-                    "El proveedor ha limitado las solicitudes (HTTP 429). "
-                    "Inténtalo de nuevo más tarde."
+                    t(
+                        "intelligence.providers.openai_compatible.OpenAICompatibleProvider._http_error.003"
+                    )
                 ),
             )
         if status == 404:
@@ -381,8 +413,9 @@ class OpenAICompatibleProvider:
                 provider=self.provider_id,
                 status_code=status,
                 user_message=(
-                    "El recurso solicitado no existe en el proveedor (HTTP 404). "
-                    "Comprueba la URL base y el modelo."
+                    t(
+                        "intelligence.providers.openai_compatible.OpenAICompatibleProvider._http_error.004"
+                    )
                 ),
             )
         if 300 <= status < 400:
@@ -391,8 +424,10 @@ class OpenAICompatibleProvider:
                 provider=self.provider_id,
                 status_code=status,
                 user_message=(
-                    f"El proveedor respondió con una redirección (HTTP {status}); "
-                    "no se siguen redirecciones por seguridad."
+                    t(
+                        "intelligence.providers.openai_compatible.OpenAICompatibleProvider._http_error.005",
+                        p1=status,
+                    )
                 ),
             )
         if 400 <= status < 500:
@@ -401,8 +436,10 @@ class OpenAICompatibleProvider:
                 provider=self.provider_id,
                 status_code=status,
                 user_message=(
-                    f"El proveedor rechazó la solicitud (HTTP {status}). "
-                    "Comprueba la URL base, el modelo y los parámetros."
+                    t(
+                        "intelligence.providers.openai_compatible.OpenAICompatibleProvider._http_error.006",
+                        p1=status,
+                    )
                 ),
             )
         if status >= 500:
@@ -411,15 +448,20 @@ class OpenAICompatibleProvider:
                 provider=self.provider_id,
                 status_code=status,
                 user_message=(
-                    f"El proveedor devolvió un error interno (HTTP {status}). "
-                    "Inténtalo de nuevo más tarde."
+                    t(
+                        "intelligence.providers.openai_compatible.OpenAICompatibleProvider._http_error.007",
+                        p1=status,
+                    )
                 ),
             )
         return ProviderResponseError(
             f"Unexpected HTTP status {status}",
             provider=self.provider_id,
             status_code=status,
-            user_message=f"El proveedor devolvió una respuesta inesperada (HTTP {status}).",
+            user_message=t(
+                "intelligence.providers.openai_compatible.OpenAICompatibleProvider._http_error.008",
+                p1=status,
+            ),
         )
 
 

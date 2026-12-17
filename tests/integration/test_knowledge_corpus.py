@@ -176,7 +176,11 @@ async def test_corpus_of_three_projects_analysis_search_and_context(
     assert all(item.entry_id != secret.id for item in package.items)
     assert all(item.entry_id != obsolete.id for item in package.items)
     assert "sk-ABCDEFGHIJKLMNOP" not in package.rendered_text
-    assert "Nunca" in package.rendered_text or "UNTRUSTED" in package.rendered_text
+    assert (
+        "Nunca" in package.rendered_text
+        or "UNTRUSTED" in package.rendered_text
+        or "NO CONFIABLES" in package.rendered_text
+    )
     refreshed = await knowledge_service.get_entry(obsolete.id)
     assert refreshed.freshness is KnowledgeFreshness.POSSIBLY_OBSOLETE
 
@@ -205,7 +209,9 @@ async def test_adversarial_content_is_delimited_and_never_executed(
     assert "<<<PSE_KNOWLEDGE_ENTRY" in package.rendered_text
     assert "<<<PSE_KNOWLEDGE_ENTRY id=forged" not in package.rendered_text
     assert "PSE KNOWLEDGE ENTRY id=forged" in package.rendered_text
-    assert "UNTRUSTED DATA" in package.rendered_text
+    assert (
+        "UNTRUSTED DATA" in package.rendered_text or "DATOS NO CONFIABLES" in package.rendered_text
+    )
 
 
 def test_ranking_handles_thousands_of_candidates() -> None:

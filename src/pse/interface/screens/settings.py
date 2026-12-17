@@ -5,10 +5,11 @@ from __future__ import annotations
 from rich.text import Text
 from textual.app import ComposeResult
 from textual.containers import VerticalScroll
-from textual.screen import Screen
 from textual.widgets import Footer, Header, Static
 
 from pse.bootstrap import ApplicationContext
+from pse.domain.i18n import t
+from pse.interface.localized import LocalizedScreen as Screen
 
 
 class SettingsScreen(Screen[None]):
@@ -20,8 +21,18 @@ class SettingsScreen(Screen[None]):
 
     def compose(self) -> ComposeResult:
         rows = list(self._app_context.settings.public_summary())
-        rows.append(("Esquema SQLite", str(self._app_context.schema_version)))
-        rows.append(("Ruta del log", str(self._app_context.log_path)))
+        rows.append(
+            (
+                t("extra4.interface.screens.settings.SettingsScreen.compose.001"),
+                str(self._app_context.schema_version),
+            )
+        )
+        rows.append(
+            (
+                t("extra3.interface.screens.settings.SettingsScreen.compose.001"),
+                str(self._app_context.log_path),
+            )
+        )
 
         body = Text()
         for label, value in rows:
@@ -30,18 +41,16 @@ class SettingsScreen(Screen[None]):
 
         yield Header()
         yield Static(
-            "Settings — configuración efectiva",
+            t("interface.screens.settings.SettingsScreen.compose.001"),
             id="settings-title",
             markup=False,
         )
         with VerticalScroll(id="settings-scroll"):
             yield Static(body, id="settings-body", markup=False)
             yield Static(
-                "Los secretos se muestran enmascarados. La selección de proveedor "
-                "no implica que se haya enviado ningún dato: la Fase 1 no realiza "
-                "llamadas externas.",
+                t("interface.screens.settings.SettingsScreen.compose.002"),
                 id="settings-note",
                 markup=False,
             )
-        yield Static("Esc Volver · Q Salir", id="key-hints", markup=False)
+        yield Static(t("hint.esc_back_quit"), id="key-hints", markup=False)
         yield Footer()

@@ -13,7 +13,7 @@ MAX_REPAIR_ATTEMPTS_DEFAULT = 1
 
 @dataclass(frozen=True, slots=True)
 class InterviewConfig:
-    language: str = "es"
+    language: str = "en"
     history_limit: int = HISTORY_LIMIT_DEFAULT
     max_repair_attempts: int = MAX_REPAIR_ATTEMPTS_DEFAULT
     max_critical_pending: int = 0

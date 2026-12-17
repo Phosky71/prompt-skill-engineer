@@ -13,9 +13,10 @@ import os
 import tempfile
 from pathlib import Path
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from pse.domain.errors import ConfigurationError
+from pse.domain.i18n import normalize_language, t
 from pse.infrastructure.permissions import restrict_directory, restrict_file
 
 PROFILE_FILENAME = "provider.json"
@@ -31,7 +32,15 @@ class ProviderProfile(BaseModel):
     provider: str | None = None
     base_url: str | None = None
     model: str | None = None
+    language: str | None = None
     approved_hosts: list[str] = Field(default_factory=list)
+
+    @field_validator("language", mode="before")
+    @classmethod
+    def _validate_language(cls, value: object) -> object:
+        if value is None:
+            return None
+        return normalize_language(value)
 
     def is_host_approved(self, host: str) -> bool:
         normalised = host.strip().casefold()
@@ -55,7 +64,7 @@ def load_provider_profile(data_dir: Path) -> ProviderProfile:
     if path.is_symlink() or not path.is_file():
         raise ConfigurationError(
             f"Provider profile is not a regular file: {path}",
-            user_message="El perfil de proveedor no es un archivo regular válido.",
+            user_message=t("infrastructure.provider_profile.load_provider_profile.001"),
         )
     try:
         raw = path.read_text(encoding="utf-8")
@@ -64,7 +73,7 @@ def load_provider_profile(data_dir: Path) -> ProviderProfile:
     except (OSError, ValueError, ValidationError) as exc:
         raise ConfigurationError(
             f"Could not load provider profile {path}: {type(exc).__name__}",
-            user_message="No se pudo leer el perfil de proveedor guardado.",
+            user_message=t("extra.infrastructure.provider_profile.load_provider_profile.001"),
         ) from exc
 
 
@@ -73,17 +82,20 @@ def save_provider_profile(data_dir: Path, profile: ProviderProfile) -> Path:
     if path.exists() and (path.is_symlink() or not path.is_file()):
         raise ConfigurationError(
             f"Provider profile target is not a regular file: {path}",
-            user_message="La ruta del perfil de proveedor no es un archivo regular válido.",
+            user_message=t("infrastructure.provider_profile.save_provider_profile.001"),
         )
     try:
         data_dir.mkdir(parents=True, exist_ok=True)
     except OSError as exc:
         raise ConfigurationError(
             f"Cannot create provider profile directory {data_dir}: {exc}",
-            user_message="No se pudo crear el directorio de datos para el perfil de proveedor.",
+            user_message=t("infrastructure.provider_profile.save_provider_profile.002"),
         ) from exc
     restrict_directory(data_dir)
-    serialised = json.dumps(profile.model_dump(mode="json"), ensure_ascii=False, indent=2) + "\n"
+    payload = profile.model_dump(mode="json")
+    if payload.get("language") is None:
+        payload.pop("language", None)
+    serialised = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
     temp_path: Path | None = None
     try:
         descriptor, temp_name = tempfile.mkstemp(
@@ -101,7 +113,7 @@ def save_provider_profile(data_dir: Path, profile: ProviderProfile) -> Path:
     except OSError as exc:
         raise ConfigurationError(
             f"Could not save provider profile {path}: {exc}",
-            user_message="No se pudo guardar el perfil de proveedor.",
+            user_message=t("infrastructure.provider_profile.save_provider_profile.003"),
         ) from exc
     finally:
         if temp_path is not None:
@@ -122,4 +134,6 @@ def profile_settings_values(data_dir: Path) -> dict[str, object]:
         values["ai_base_url"] = profile.base_url
     if profile.model is not None:
         values["ai_model"] = profile.model
+    if profile.language is not None:
+        values["language"] = profile.language
     return values

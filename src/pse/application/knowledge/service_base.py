@@ -25,7 +25,6 @@ from pse.application.prompt_generation.ports import (
 from pse.application.suite.ports import SuiteRepositories
 from pse.domain.errors import KnowledgeError, KnowledgeNotFoundError, PSEError
 from pse.domain.knowledge import (
-    DEFAULT_KNOWLEDGE_TYPES,
     KnowledgeContextItem,
     KnowledgeContextPackage,
     KnowledgeContextPolicy,
@@ -37,6 +36,7 @@ from pse.domain.knowledge import (
     KnowledgeProjectStatus,
     KnowledgeUsage,
     KnowledgeWorkspace,
+    default_knowledge_types,
 )
 from pse.domain.models import ArtifactKind, Project, utc_now
 
@@ -102,7 +102,7 @@ class KnowledgeServiceBase:
             ) from error
 
     async def _ensure_defaults(self) -> None:
-        await self._repos.types.ensure(DEFAULT_KNOWLEDGE_TYPES)
+        await self._repos.types.ensure(default_knowledge_types())
 
     async def _project(self, project_id: UUID) -> Project:
         project = await self._repositories.projects.get(project_id)

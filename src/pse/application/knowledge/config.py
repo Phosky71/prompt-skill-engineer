@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True, slots=True)
 class KnowledgeConfig:
-    language: str = "es"
+    language: str = "en"
     max_entries_per_project: int = 5_000
     max_entry_content_chars: int = 200_000
     max_import_files: int = 50

@@ -10,6 +10,7 @@ from uuid import UUID, uuid4
 
 from pse.application.knowledge.service_base import KnowledgeServiceBase
 from pse.domain.errors import KnowledgeImportError, KnowledgeNotFoundError
+from pse.domain.i18n import t
 from pse.domain.knowledge import (
     KnowledgeEntry,
     KnowledgeEntryState,
@@ -79,7 +80,12 @@ class KnowledgeImportOperations(KnowledgeServiceBase):
                     )
                 )
         if duplicate_ids:
-            warnings.append(f"{len(duplicate_ids)} documento(s) duplicado(s) por hash.")
+            warnings.append(
+                t(
+                    "extra3.application.knowledge.service_imports.KnowledgeImportOperations.preview_documents.001",
+                    p1=len(duplicate_ids),
+                )
+            )
         return KnowledgeImportReport(
             job_id=uuid4(),
             project_id=project_id,
@@ -237,17 +243,32 @@ class KnowledgeImportOperations(KnowledgeServiceBase):
         while stack:
             directory, depth = stack.pop()
             if depth > self._config.max_import_depth:
-                warnings.append(f"Profundidad máxima alcanzada en {directory.name}.")
+                warnings.append(
+                    t(
+                        "application.knowledge.service_imports.KnowledgeImportOperations._scan.001",
+                        p1=directory.name,
+                    )
+                )
                 continue
             try:
                 entries = sorted(os.scandir(directory), key=lambda entry: entry.name)
             except OSError as error:
-                warnings.append(f"No se pudo leer {directory.name}: {type(error).__name__}.")
+                warnings.append(
+                    t(
+                        "extra.application.knowledge.service_imports.KnowledgeImportOperations._scan.001",
+                        p1=directory.name,
+                        p2=type(error).__name__,
+                    )
+                )
                 continue
             for entry in entries:
                 scanned += 1
                 if scanned > self._config.max_import_files:
-                    warnings.append("Se alcanzó el límite de archivos escaneados.")
+                    warnings.append(
+                        t(
+                            "application.knowledge.service_imports.KnowledgeImportOperations._scan.002"
+                        )
+                    )
                     stack.clear()
                     break
                 path = Path(entry.path)

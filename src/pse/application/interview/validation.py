@@ -11,6 +11,7 @@ from pse.application.interview.schemas import (
     InterviewModelOutput,
     ProposedQuestion,
 )
+from pse.domain.i18n import t
 from pse.domain.interview import (
     ChangeKind,
     Contradiction,
@@ -290,7 +291,9 @@ class OutputValidator:
                     session_id=session_id,
                     dimension=dimension.key,
                     text=text,
-                    rationale="Pregunta determinista para cubrir una dimensión obligatoria.",
+                    rationale=t(
+                        "application.interview.validation.OutputValidator._select_question.001"
+                    ),
                     priority=80,
                     status=QuestionStatus.ASKED,
                     source_turn_id=assistant_turn_id,

@@ -22,6 +22,7 @@ from pse.domain.errors import (
     PromptModelError,
     PromptValidationError,
 )
+from pse.domain.i18n import t
 from pse.domain.models import (
     SpecificationState,
     utc_now,
@@ -50,9 +51,13 @@ class SkillReviewOperations(SkillServiceBase):
     async def review(self, generation_id: UUID, *, include_ai: bool = True) -> PromptReview:
         generation = await self._repos.generations.get(generation_id)
         if generation is None or generation.status is not SkillGenerationStatus.GENERATED:
-            raise PromptValidationError("La generación de skill no está disponible")
+            raise PromptValidationError(
+                t("application.skill_architect.review.SkillReviewOperations.review.001")
+            )
         if generation.artifact_id is None:
-            raise PromptValidationError("La generación no tiene manifiesto")
+            raise PromptValidationError(
+                t("application.skill_architect.review.SkillReviewOperations.review.002")
+            )
         current = await self._current(generation.artifact_id, generation)
         state = await self._state(generation.session_id)
         findings = list(self._lint(generation, state))
@@ -101,8 +106,10 @@ class SkillReviewOperations(SkillServiceBase):
                             section="",
                             excerpt="",
                             justification=(
-                                f"{discarded} hallazgos de IA descartados por ubicación "
-                                "inexistente."
+                                t(
+                                    "application.skill_architect.review.SkillReviewOperations._ai_review.001",
+                                    p1=discarded,
+                                )
                             ),
                         ),
                     )
@@ -145,10 +152,14 @@ class SkillReviewOperations(SkillServiceBase):
     async def create_proposals(self, review_id: UUID) -> tuple[PromptProposal, ...]:
         review = await self._repos.reviews.get(review_id)
         if review is None:
-            raise PromptValidationError("El informe de skill no existe")
+            raise PromptValidationError(
+                t("application.skill_architect.review.SkillReviewOperations.create_proposals.001")
+            )
         generation = await self._repos.generations.get(review.generation_id)
         if generation is None:
-            raise PromptValidationError("La generación de skill no existe")
+            raise PromptValidationError(
+                t("application.skill_architect.review.SkillReviewOperations.create_proposals.002")
+            )
         targets = {section.key: section.content for section in generation.sections}
         targets.update({file.path: file.content for file in generation.files})
         existing = await self._repos.proposals.list_for_report(review.id)
@@ -183,9 +194,13 @@ class SkillReviewOperations(SkillServiceBase):
     async def decide_proposal(self, proposal_id: UUID, *, accept: bool) -> PromptProposal:
         proposal = await self._repos.proposals.get(proposal_id)
         if proposal is None:
-            raise PromptValidationError("La propuesta de skill no existe")
+            raise PromptValidationError(
+                t("application.skill_architect.review.SkillReviewOperations.decide_proposal.001")
+            )
         if proposal.status not in {ProposalStatus.PROPOSED, ProposalStatus.ACCEPTED}:
-            raise PromptValidationError("La propuesta ya no admite decisión")
+            raise PromptValidationError(
+                t("application.skill_architect.review.SkillReviewOperations.decide_proposal.002")
+            )
         updated = proposal.model_copy(
             update={
                 "status": ProposalStatus.ACCEPTED if accept else ProposalStatus.REJECTED,

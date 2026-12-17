@@ -37,6 +37,7 @@ from pse.domain.errors import (
     PSEError,
     SkillImportError,
 )
+from pse.domain.i18n import t
 from pse.domain.models import (
     Artifact,
     Session,
@@ -141,13 +142,17 @@ class SkillOptimizerBase:
         if record is None:
             raise SkillImportError(
                 "No imported skill exists for this session",
-                user_message="La sesión no tiene una skill importada.",
+                user_message=t(
+                    "application.skill_optimizer.service_base.SkillOptimizerBase.workspace.001"
+                ),
             )
         generation = await self._skill_repos.generations.get(record.generation_id)
         if generation is None:
             raise SkillImportError(
                 "Imported generation is missing",
-                user_message="La copia importada ya no está disponible.",
+                user_message=t(
+                    "application.skill_optimizer.service_base.SkillOptimizerBase.workspace.002"
+                ),
             )
         content = ""
         files: tuple[SkillFile, ...] = ()
@@ -196,9 +201,17 @@ class SkillOptimizerBase:
     async def _require_optimization_session(self, session_id: UUID) -> Session:
         session = await self._sessions.get(session_id)
         if session is None:
-            raise PromptStateError("La sesión de optimización no existe")
+            raise PromptStateError(
+                t(
+                    "application.skill_optimizer.service_base.SkillOptimizerBase._require_optimization_session.001"
+                )
+            )
         if session.role is not SessionRole.SKILL_OPTIMIZATION:
-            raise PromptStateError("La sesión no es de optimización de skills")
+            raise PromptStateError(
+                t(
+                    "application.skill_optimizer.service_base.SkillOptimizerBase._require_optimization_session.002"
+                )
+            )
         return session
 
     async def _context(self, session_id: UUID) -> OptimizerContext:
@@ -207,13 +220,17 @@ class SkillOptimizerBase:
         if record is None or record.artifact_id is None:
             raise SkillImportError(
                 "Import is incomplete",
-                user_message="La importación no está completa; vuelve a importar la skill.",
+                user_message=t(
+                    "application.skill_optimizer.service_base.SkillOptimizerBase._context.001"
+                ),
             )
         generation = await self._skill_repos.generations.get(record.generation_id)
         if generation is None or generation.artifact_id is None:
             raise SkillImportError(
                 "Imported generation is incomplete",
-                user_message="La copia importada está incompleta.",
+                user_message=t(
+                    "application.skill_optimizer.service_base.SkillOptimizerBase._context.002"
+                ),
             )
         current = await self._current(generation)
         files, _ = parse_skill_manifest(current.content)
@@ -245,8 +262,7 @@ class SkillOptimizerBase:
             raise SkillImportError(
                 "Imported artifact was edited outside the application",
                 user_message=(
-                    "La copia importada fue editada fuera de PSE. "
-                    "Adopta la edición como versión nueva antes de continuar."
+                    t("application.skill_optimizer.service_base.SkillOptimizerBase._current.001")
                 ),
             ) from error
         if (
@@ -256,8 +272,7 @@ class SkillOptimizerBase:
             raise SkillImportError(
                 "Imported artifact hash does not match the generation",
                 user_message=(
-                    "La copia importada cambió fuera de PSE. "
-                    "Adopta la edición como versión nueva antes de continuar."
+                    t("application.skill_optimizer.service_base.SkillOptimizerBase._current.002")
                 ),
             )
         return current

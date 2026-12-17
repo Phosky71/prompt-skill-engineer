@@ -26,6 +26,7 @@ from pse.domain.errors import (
     ContextPathNotFoundError,
     ContextPermissionError,
 )
+from pse.domain.i18n import t
 from pse.domain.paths import FORBIDDEN_CHARACTERS, RESERVED_SEGMENTS
 
 DEFAULT_CONTEXT_LIMITS = ImportLimits()
@@ -358,19 +359,19 @@ def _gitignore_matches(
 
 def _unsafe_segment(name: str) -> str | None:
     if not name or name in {".", ".."}:
-        return "segmento vacío"
+        return t("application.context._unsafe_segment.001")
     if len(name) > _MAX_NAME_LENGTH:
-        return "nombre demasiado largo"
+        return t("extra4.application.context._unsafe_segment.001")
     if any(ord(character) < 32 for character in name):
-        return "caracteres de control"
+        return t("extra3.application.context._unsafe_segment.001")
     if "/" in name or "\\" in name:
-        return "separadores de ruta"
+        return t("extra3.application.context._unsafe_segment.002")
     if any(character in FORBIDDEN_CHARACTERS for character in name):
-        return "caracteres no permitidos"
+        return t("extra4.application.context._unsafe_segment.002")
     if name.endswith((".", " ")):
-        return "termina en punto o espacio"
+        return t("extra4.application.context._unsafe_segment.003")
     if name.split(".", 1)[0].upper() in RESERVED_SEGMENTS:
-        return "nombre reservado de Windows"
+        return t("extra3.application.context._unsafe_segment.003")
     return None
 
 
@@ -414,23 +415,23 @@ def _looks_binary(sample: bytes) -> bool:
 def _parse_gitignore(root: Path) -> tuple[tuple[_GitignoreRule, ...], str]:
     path = root / ".gitignore"
     if _is_link_like(path):
-        return (), "no interpretado (symlink)"
+        return (), t("extra4.application.context._parse_gitignore.001")
     try:
         if not path.exists():
-            return (), "no presente"
+            return (), t("extra4.application.context._parse_gitignore.002")
         if not path.is_file():
-            return (), "no interpretado (no es un archivo regular)"
+            return (), t("extra.application.context._parse_gitignore.001")
         data = _read_bounded(path, _GITIGNORE_MAX_BYTES + 1)
     except PermissionError:
-        return (), "no interpretado (permisos insuficientes)"
+        return (), t("extra4.application.context._parse_gitignore.003")
     except OSError:
-        return (), "no interpretado (no se pudo leer)"
+        return (), t("extra.application.context._parse_gitignore.002")
     if len(data) > _GITIGNORE_MAX_BYTES:
-        return (), "no interpretado (demasiado grande)"
+        return (), t("extra4.application.context._parse_gitignore.004")
     try:
         text = data.decode("utf-8")
     except UnicodeDecodeError:
-        return (), "no interpretado (codificación no UTF-8)"
+        return (), t("application.context._parse_gitignore.001")
     rules: list[_GitignoreRule] = []
     for raw_line in text.splitlines():
         stripped = raw_line.strip()
@@ -444,7 +445,7 @@ def _parse_gitignore(root: Path) -> tuple[tuple[_GitignoreRule, ...], str]:
             or "\\" in stripped
             or "\x00" in stripped
         ):
-            return (), "no interpretado (sintaxis no soportada)"
+            return (), t("extra.application.context._parse_gitignore.003")
         anchored = stripped.startswith("/")
         pattern = stripped[1:] if anchored else stripped
         directory_only = pattern.endswith("/")
@@ -452,7 +453,7 @@ def _parse_gitignore(root: Path) -> tuple[tuple[_GitignoreRule, ...], str]:
         if not pattern:
             continue
         if pattern.startswith("/"):
-            return (), "no interpretado (sintaxis no soportada)"
+            return (), t("extra.application.context._parse_gitignore.004")
         rules.append(
             _GitignoreRule(
                 pattern=pattern,
@@ -460,7 +461,7 @@ def _parse_gitignore(root: Path) -> tuple[tuple[_GitignoreRule, ...], str]:
                 relative_pattern=anchored or "/" in pattern,
             )
         )
-    return tuple(rules), f"interpretado ({len(rules)} patrones)"
+    return tuple(rules), t("extra5.application.context._parse_gitignore.001", p1=len(rules))
 
 
 def _priority_key(parts: tuple[str, ...]) -> tuple[int, int, str, str]:
@@ -603,7 +604,10 @@ class _ContextScanner:
         if parts and depth > self.options.limits.max_depth:
             self._omit(
                 parts,
-                f"límite alcanzado (profundidad máxima: {self.options.limits.max_depth})",
+                t(
+                    "application.context._ContextScanner._walk.001",
+                    p1=self.options.limits.max_depth,
+                ),
                 is_directory=True,
             )
             return
@@ -611,15 +615,21 @@ class _ContextScanner:
             try:
                 resolved_dir = resolve_inside_root(self.root, directory)
             except OSError:
-                self._omit(parts, "no se pudo resolver el directorio", is_directory=True)
+                self._omit(
+                    parts,
+                    t("extra.application.context._ContextScanner._walk.001"),
+                    is_directory=True,
+                )
                 return
         else:
             resolved_dir = self.root
         if resolved_dir is None:
-            self._omit(parts, "ruta fuera de la raíz", is_directory=True)
+            self._omit(parts, t("application.context._ContextScanner._walk.002"), is_directory=True)
             return
         if resolved_dir in self._visited_dirs:
-            self._omit(parts, "bucle detectado", is_directory=True)
+            self._omit(
+                parts, t("extra4.application.context._ContextScanner._walk.001"), is_directory=True
+            )
             return
         self._visited_dirs.add(resolved_dir)
         try:
@@ -628,12 +638,16 @@ class _ContextScanner:
         except PermissionError as exc:
             if not parts:
                 raise ContextPermissionError(f"Cannot read project directory: {directory}") from exc
-            self._omit(parts, "permisos insuficientes", is_directory=True)
+            self._omit(
+                parts, t("extra4.application.context._ContextScanner._walk.002"), is_directory=True
+            )
             return
         except OSError as exc:
             if not parts:
                 raise ContextPermissionError(f"Cannot read project directory: {directory}") from exc
-            self._omit(parts, "no se pudo leer el directorio", is_directory=True)
+            self._omit(
+                parts, t("extra.application.context._ContextScanner._walk.002"), is_directory=True
+            )
             return
         for entry in entries:
             if self._scan_stopped:
@@ -644,8 +658,8 @@ class _ContextScanner:
                 self._scan_stopped = True
                 self._omitted.append(
                     OmittedEntry(
-                        "(resto del proyecto)",
-                        "límite alcanzado (exploración truncada)",
+                        t("extra3.application.context._ContextScanner._walk.001"),
+                        t("application.context._ContextScanner._walk.003"),
                     )
                 )
                 break
@@ -657,26 +671,47 @@ class _ContextScanner:
         relative = "/".join(parts)
         unsafe = _unsafe_segment(name)
         if unsafe is not None:
-            self._omitted.append(OmittedEntry(relative, f"nombre no seguro ({unsafe})"))
+            self._omitted.append(
+                OmittedEntry(
+                    relative,
+                    t("extra5.application.context._ContextScanner._inspect_entry.001", p1=unsafe),
+                )
+            )
             return
         if len(relative) > _MAX_RELATIVE_PATH_LENGTH:
-            self._omitted.append(OmittedEntry(relative, "ruta demasiado larga"))
+            self._omitted.append(
+                OmittedEntry(
+                    relative, t("extra4.application.context._ContextScanner._inspect_entry.001")
+                )
+            )
             return
         child = self.root.joinpath(*parts)
         if _is_link_like(child, entry):
-            self._omitted.append(OmittedEntry(relative, "symlink (no seguido)"))
+            self._omitted.append(
+                OmittedEntry(
+                    relative, t("extra4.application.context._ContextScanner._inspect_entry.002")
+                )
+            )
             return
         try:
             is_dir = entry.is_dir(follow_symlinks=False)
             is_file = entry.is_file(follow_symlinks=False)
         except OSError:
-            self._omitted.append(OmittedEntry(relative, "no se pudo inspeccionar"))
+            self._omitted.append(
+                OmittedEntry(
+                    relative, t("extra.application.context._ContextScanner._inspect_entry.001")
+                )
+            )
             return
         if is_dir:
             self._inspect_directory(child, parts, relative, name)
             return
         if not is_file:
-            self._omitted.append(OmittedEntry(relative, "no es un archivo regular"))
+            self._omitted.append(
+                OmittedEntry(
+                    relative, t("extra.application.context._ContextScanner._inspect_entry.002")
+                )
+            )
             return
         self._inspect_file(child, relative, name)
 
@@ -684,42 +719,76 @@ class _ContextScanner:
         self, child: Path, parts: tuple[str, ...], relative: str, name: str
     ) -> None:
         if _is_secret_name(name, is_directory=True):
-            self._omit(parts, "secreto (directorio sensible)", is_directory=True)
+            self._omit(
+                parts,
+                t("extra4.application.context._ContextScanner._inspect_directory.001"),
+                is_directory=True,
+            )
             return
         if _is_default_excluded_dir(name):
-            self._omit(parts, "excluido (patrón por defecto)", is_directory=True)
+            self._omit(
+                parts,
+                t("application.context._ContextScanner._inspect_directory.001"),
+                is_directory=True,
+            )
             return
         if _matches_pattern(self.options.exclude, relative, name):
             self._omit(parts, "excluido (--exclude)", is_directory=True)
             return
         if _gitignore_matches(self._gitignore_rules, relative, name, is_directory=True):
-            self._omit(parts, "excluido (.gitignore)", is_directory=True)
+            self._omit(
+                parts,
+                t("extra4.application.context._ContextScanner._inspect_directory.002"),
+                is_directory=True,
+            )
             return
         self._walk(child, parts, len(parts))
 
     def _inspect_file(self, child: Path, relative: str, name: str) -> None:
         if _is_secret_name(name, is_directory=False):
-            self._omitted.append(OmittedEntry(relative, "secreto (nombre de archivo sensible)"))
+            self._omitted.append(
+                OmittedEntry(
+                    relative, t("extra3.application.context._ContextScanner._inspect_file.001")
+                )
+            )
             return
         if _is_default_excluded_file(name):
-            self._omitted.append(OmittedEntry(relative, "excluido (patrón por defecto)"))
+            self._omitted.append(
+                OmittedEntry(relative, t("application.context._ContextScanner._inspect_file.001"))
+            )
             return
         if _matches_pattern(self.options.exclude, relative, name):
             self._omitted.append(OmittedEntry(relative, "excluido (--exclude)"))
             return
         if _gitignore_matches(self._gitignore_rules, relative, name, is_directory=False):
-            self._omitted.append(OmittedEntry(relative, "excluido (.gitignore)"))
+            self._omitted.append(
+                OmittedEntry(
+                    relative, t("extra4.application.context._ContextScanner._inspect_file.001")
+                )
+            )
             return
         if self.options.include and not _matches_pattern(self.options.include, relative, name):
-            self._omitted.append(OmittedEntry(relative, "excluido (no coincide con --include)"))
+            self._omitted.append(
+                OmittedEntry(
+                    relative, t("extra.application.context._ContextScanner._inspect_file.001")
+                )
+            )
             return
         try:
             info = child.stat(follow_symlinks=False)
         except OSError:
-            self._omitted.append(OmittedEntry(relative, "no se pudo leer"))
+            self._omitted.append(
+                OmittedEntry(
+                    relative, t("extra.application.context._ContextScanner._inspect_file.002")
+                )
+            )
             return
         if not stat.S_ISREG(info.st_mode):
-            self._omitted.append(OmittedEntry(relative, "no es un archivo regular"))
+            self._omitted.append(
+                OmittedEntry(
+                    relative, t("extra.application.context._ContextScanner._inspect_file.003")
+                )
+            )
             return
         size = max(int(info.st_size), 0)
         if size > self.options.limits.max_file_bytes:
@@ -727,7 +796,7 @@ class _ContextScanner:
             self._omitted.append(
                 OmittedEntry(
                     relative,
-                    f"demasiado grande ({size} bytes; máximo {limit} bytes)",
+                    t("application.context._ContextScanner._inspect_file.002", p1=size, p2=limit),
                 )
             )
             return
@@ -749,7 +818,10 @@ class _ContextScanner:
                 self._omitted.append(
                     OmittedEntry(
                         candidate.relative,
-                        f"límite alcanzado (máximo de archivos: {limits.max_files})",
+                        t(
+                            "application.context._ContextScanner._process_candidates.001",
+                            p1=limits.max_files,
+                        ),
                     )
                 )
                 continue
@@ -757,27 +829,50 @@ class _ContextScanner:
                 self._omitted.append(
                     OmittedEntry(
                         candidate.relative,
-                        f"límite alcanzado (presupuesto de bytes: {limits.max_total_bytes})",
+                        t(
+                            "application.context._ContextScanner._process_candidates.002",
+                            p1=limits.max_total_bytes,
+                        ),
                     )
                 )
                 continue
             try:
                 resolved = resolve_inside_root(self.root, candidate.path)
             except OSError:
-                self._omitted.append(OmittedEntry(candidate.relative, "no se pudo resolver"))
+                self._omitted.append(
+                    OmittedEntry(
+                        candidate.relative,
+                        t("extra.application.context._ContextScanner._process_candidates.001"),
+                    )
+                )
                 continue
             if resolved is None:
-                self._omitted.append(OmittedEntry(candidate.relative, "ruta fuera de la raíz"))
+                self._omitted.append(
+                    OmittedEntry(
+                        candidate.relative,
+                        t("application.context._ContextScanner._process_candidates.003"),
+                    )
+                )
                 continue
             sample_limit = min(candidate.size, _BINARY_SAMPLE_BYTES)
             try:
                 with resolved.open("rb") as handle:
                     sample = handle.read(sample_limit)
             except PermissionError:
-                self._omitted.append(OmittedEntry(candidate.relative, "permisos insuficientes"))
+                self._omitted.append(
+                    OmittedEntry(
+                        candidate.relative,
+                        t("extra4.application.context._ContextScanner._process_candidates.001"),
+                    )
+                )
                 continue
             except OSError:
-                self._omitted.append(OmittedEntry(candidate.relative, "no se pudo leer"))
+                self._omitted.append(
+                    OmittedEntry(
+                        candidate.relative,
+                        t("extra.application.context._ContextScanner._process_candidates.002"),
+                    )
+                )
                 continue
             if _looks_binary(sample):
                 self._omitted.append(OmittedEntry(candidate.relative, "binario"))
@@ -790,10 +885,20 @@ class _ContextScanner:
                 try:
                     data = _read_bounded(resolved, read_limit)
                 except PermissionError:
-                    self._omitted.append(OmittedEntry(candidate.relative, "permisos insuficientes"))
+                    self._omitted.append(
+                        OmittedEntry(
+                            candidate.relative,
+                            t("extra4.application.context._ContextScanner._process_candidates.002"),
+                        )
+                    )
                     continue
                 except OSError:
-                    self._omitted.append(OmittedEntry(candidate.relative, "no se pudo leer"))
+                    self._omitted.append(
+                        OmittedEntry(
+                            candidate.relative,
+                            t("extra.application.context._ContextScanner._process_candidates.003"),
+                        )
+                    )
                     continue
             text = data.decode("utf-8-sig", errors="replace")
             text = text.replace("\r\n", "\n").replace("\r", "\n")
@@ -865,38 +970,64 @@ def render_context(result: ContextResult) -> str:
     def line(text: str = "") -> None:
         chunks.append(text + "\n")
 
-    line("# Contexto del proyecto")
+    line(t("extra3.application.context.render_context.001"))
     line()
-    line(f"- **Proyecto:** `{result.project_label}`")
+    line(t("context.render.project", p1=result.project_label))
     if result.generated_at is not None:
-        line(f"- **Fecha:** `{result.generated_at}`")
+        line(t("context.render.date", p1=result.generated_at))
     omitted_files = sum(1 for item in result.omitted if not item.is_directory)
     omitted_dirs = sum(1 for item in result.omitted if item.is_directory)
     truncated = sum(1 for item in result.files if item.truncated)
     masked = sum(1 for item in result.files if item.masked)
-    line(f"- **Archivos incluidos:** {len(result.files)}")
-    line(f"- **Archivos omitidos:** {omitted_files}")
-    line(f"- **Directorios omitidos:** {omitted_dirs}")
-    line(f"- **Archivos truncados:** {truncated}")
-    line(f"- **Archivos con secretos enmascarados:** {masked}")
+    line(t("extra5.application.context.render_context.001", p1=len(result.files)))
+    line(t("extra5.application.context.render_context.002", p1=omitted_files))
+    line(t("extra5.application.context.render_context.003", p1=omitted_dirs))
+    line(t("extra5.application.context.render_context.004", p1=truncated))
+    line(t("extra3.application.context.render_context.002", p1=masked))
     limits = result.limits
     line(
-        "- **Límites:** "
-        f"max-files={limits.max_files}, max-bytes={limits.max_total_bytes}, "
-        f"max-file-bytes={limits.max_file_bytes}, max-depth={limits.max_depth}"
+        t(
+            "application.context.render_context.001",
+            p1=limits.max_files,
+            p2=limits.max_total_bytes,
+            p3=limits.max_file_bytes,
+            p4=limits.max_depth,
+        )
     )
-    include = ", ".join(f"`{pattern}`" for pattern in result.include) or "(ninguno)"
-    exclude = ", ".join(f"`{pattern}`" for pattern in result.exclude) or "(ninguno)"
-    line(f"- **Incluir:** {include}")
-    line(f"- **Excluir:** {exclude}")
+    include = ", ".join(f"`{pattern}`" for pattern in result.include) or t(
+        "extra4.application.context.render_context.001"
+    )
+    exclude = ", ".join(f"`{pattern}`" for pattern in result.exclude) or t(
+        "extra4.application.context.render_context.002"
+    )
+    line(t("extra5.application.context.render_context.005", p1=include))
+    line(t("extra5.application.context.render_context.006", p1=exclude))
     line(f"- **.gitignore:** {result.gitignore_status}")
-    line(f"- **Árbol:** {'omitido (--no-tree)' if result.no_tree else 'incluido'}")
-    line(f"- **Contenidos:** {'omitidos (--tree-only)' if result.tree_only else 'incluidos'}")
+    line(
+        t(
+            "application.context.render_context.002",
+            p1=(
+                t("context.render.tree.omitted_no_tree")
+                if result.no_tree
+                else t("context.render.tree.included")
+            ),
+        )
+    )
+    line(
+        t(
+            "extra5.application.context.render_context.007",
+            p1=(
+                t("context.render.contents.omitted_tree_only")
+                if result.tree_only
+                else t("context.render.contents.included")
+            ),
+        )
+    )
     if result.scan_truncated:
-        line("- **Exploración:** truncada por límite de entradas")
+        line(t("application.context.render_context.003"))
     line()
     if not result.no_tree:
-        line("## Árbol de directorios")
+        line(t("application.context.render_context.004"))
         line()
         line("```text")
         for tree_line in _render_tree(
@@ -905,36 +1036,42 @@ def render_context(result: ContextResult) -> str:
             line(tree_line)
         line("```")
         line()
-    line("## Archivos omitidos")
+    line(t("extra4.application.context.render_context.003"))
     line()
     if result.omitted:
         for item in result.omitted:
             suffix = "/" if item.is_directory and not item.relative_path.endswith("/") else ""
             line(f"- `{item.relative_path}{suffix}` — {item.reason}")
     else:
-        line("(ninguno)")
+        line(t("extra4.application.context.render_context.004"))
     line()
-    line("## Secretos enmascarados")
+    line(t("extra4.application.context.render_context.005"))
     line()
     if result.masked_paths:
         for path in result.masked_paths:
             line(f"- `{path}`")
     else:
-        line("(ninguno)")
+        line(t("extra4.application.context.render_context.006"))
     line()
     if not result.tree_only:
-        line("## Contenidos")
+        line(t("extra4.application.context.render_context.007"))
         line()
         if not result.files:
-            line("(ninguno)")
+            line(t("extra4.application.context.render_context.008"))
         else:
             for file in result.files:
                 heading = f"### `{file.relative_path}`"
                 notes: list[str] = []
                 if file.masked:
-                    notes.append("secretos enmascarados")
+                    notes.append(t("extra4.application.context.render_context.009"))
                 if file.truncated:
-                    notes.append(f"truncado: {file.included_size} de {file.original_size} bytes")
+                    notes.append(
+                        t(
+                            "extra3.application.context.render_context.003",
+                            p1=file.included_size,
+                            p2=file.original_size,
+                        )
+                    )
                 if notes:
                     heading += f" ({'; '.join(notes)})"
                 line(heading)

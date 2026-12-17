@@ -6,10 +6,11 @@ from dataclasses import dataclass
 
 from textual.app import ComposeResult
 from textual.containers import Vertical
-from textual.screen import Screen
 from textual.widgets import Footer, Header, Label, ListItem, ListView, Static
 
 from pse.bootstrap import ApplicationContext
+from pse.domain.i18n import t
+from pse.interface.localized import LocalizedScreen as Screen
 from pse.interface.screens.history import HistoryScreen
 from pse.interface.screens.knowledge_management import KnowledgeManagementScreen
 from pse.interface.screens.optimization_engineering import SkillOptimizationScreen
@@ -32,37 +33,37 @@ class MenuItem:
 MENU_ITEMS: tuple[MenuItem, ...] = (
     MenuItem(
         "Prompt Engineering",
-        "Entrevista adaptativa para construir una especificación viva.",
+        "menu.prompt_engineering.description",
         False,
     ),
     MenuItem(
         "Skill Creation",
-        "Diseñar una skill portable, validarla y exportarla.",
+        "menu.skill_creation.description",
         False,
     ),
     MenuItem(
         "Skill Optimization",
-        "Importar y revisar una skill existente con propuestas justificadas.",
+        "menu.skill_optimization.description",
         False,
     ),
     MenuItem(
         "Skill Suite Management",
-        "Gestionar dependencias, contratos y validación de una suite.",
+        "menu.suite_management.description",
         False,
     ),
     MenuItem(
         "Project Knowledge",
-        "Conservar objetivos, requisitos, decisiones y contexto del proyecto.",
+        "menu.project_knowledge.description",
         False,
     ),
     MenuItem(
         "History & Versions",
-        "Consultar artefactos, versiones, contenido y diff.",
+        "menu.history.description",
         False,
     ),
     MenuItem(
         "Settings",
-        "Mostrar la configuración efectiva y el estado de la base de datos.",
+        "menu.settings.description",
         False,
     ),
 )
@@ -84,7 +85,7 @@ class MainMenuScreen(Screen[None]):
                 markup=False,
             )
             yield Static(
-                "Fase 8 · conocimiento por proyecto. Selecciona una sección con ↑/↓ y Enter.",
+                t("interface.screens.main_menu.MainMenuScreen.compose.001"),
                 id="menu-subtitle",
                 markup=False,
             )
@@ -92,7 +93,15 @@ class MainMenuScreen(Screen[None]):
                 *[
                     ListItem(
                         Label(
-                            f"{item.name} · {'pendiente' if item.pending else 'disponible'}",
+                            t(
+                                "menu.item.label",
+                                p1=item.name,
+                                p2=(
+                                    t("menu.status.pending")
+                                    if item.pending
+                                    else t("menu.status.available")
+                                ),
+                            ),
                             markup=False,
                         ),
                         id=f"menu-item-{index}",
@@ -102,7 +111,7 @@ class MainMenuScreen(Screen[None]):
                 id="main-menu",
             )
             yield Static(
-                "↑/↓ Navegar · Enter Abrir · Esc Volver · Q Salir",
+                t("hint.navigate_enter_open_esc_back_quit"),
                 id="key-hints",
                 markup=False,
             )
@@ -131,4 +140,4 @@ class MainMenuScreen(Screen[None]):
         elif item.name == "History & Versions":
             self.app.push_screen(HistoryScreen(self._app_context))
         else:
-            self.app.push_screen(PendingScreen(item.name, item.description))
+            self.app.push_screen(PendingScreen(item.name, t(item.description)))

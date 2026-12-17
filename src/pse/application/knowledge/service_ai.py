@@ -15,6 +15,7 @@ from pse.application.knowledge.schemas import (
 from pse.application.knowledge.security import redact_knowledge
 from pse.application.knowledge.service_base import KnowledgeServiceBase
 from pse.domain.errors import KnowledgeError, KnowledgePrivacyError
+from pse.domain.i18n import t
 from pse.domain.knowledge import (
     KnowledgeAnalysis,
     KnowledgeAnalysisCategory,
@@ -71,8 +72,7 @@ class KnowledgeAIOperations(KnowledgeServiceBase):
             package_items = {item.entry_id for item in package.items}
             instruction = Template(self.templates.analysis_user).safe_substitute(
                 instruction=(
-                    "Analiza el conocimiento aprobado y devuelve solo hallazgos "
-                    "semánticos que el análisis determinista no cubra."
+                    t("application.knowledge.service_ai.KnowledgeAIOperations.analyze.001")
                 )
             )
             result = await self.send_package(
@@ -133,8 +133,7 @@ class KnowledgeAIOperations(KnowledgeServiceBase):
             package_id,
             system_prompt=self.templates.proposal_system,
             instruction=(
-                "Propón entradas nuevas o actualizaciones justificadas. "
-                "No escribas nada directamente."
+                t("application.knowledge.service_ai.KnowledgeAIOperations.generate_proposals.001")
             ),
             confirm=True,
             purpose="knowledge_proposals",

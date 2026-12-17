@@ -1,139 +1,142 @@
-# Generación, revisión y optimización de prompts
+# Prompt generation, review, and optimization
 
-## Alcance
+**English** | [Español](es/PROMPT_GENERATION.md)
 
-La Fase 4 completa el flujo del **Prompt Architect**: a partir de una entrevista cerrada, genera un prompt profesional, lo revisa con reglas deterministas y con el modelo, propone optimizaciones revisables y versiona cada aplicación. **No genera skills ni suites** y no ejecuta el prompt generado.
 
-El principio se mantiene: el modelo propone JSON; la aplicación valida, normaliza y aplica. Nada se escribe en el artefacto sin aceptación explícita.
+## Scope
 
-## Flujo
+The **Prompt Architect** flow: from a closed interview, it generates a professional prompt, reviews it with deterministic rules and with the model, proposes reviewable optimizations, and versions each application. It **does not generate skills or suites** and does not execute the generated prompt.
+
+The principle holds: the model proposes JSON; the application validates, normalizes, and applies. Nothing is written to the artifact without explicit acceptance.
+
+## Flow
 
 ```text
-Entrevista cerrada
-  -> generar prompt (validación + reparación acotada)
-  -> artefacto Markdown versionado
-  -> revisión determinista
-  -> revisión IA (opt-in por el botón V de la TUI)
-  -> propuestas con diff
-  -> aceptar / rechazar
-  -> aplicar aceptadas
-  -> nueva versión + revalidación determinista
-  -> exportar (ruta explícita)
+Closed interview
+  -> generate prompt (validation + bounded repair)
+  -> versioned Markdown artifact
+  -> deterministic review
+  -> AI review (opt-in via the TUI V button)
+  -> proposals with diff
+  -> accept / reject
+  -> apply accepted
+  -> new version + deterministic revalidation
+  -> export (explicit path)
 ```
 
-La generación exige una sesión `completed`. Si la especificación no es suficiente, solo se permite cuando la entrevista se cerró explícitamente con `closed_with_pending` o con `allow_pending=True` en la API.
+Generation requires a `completed` session. If the specification is not sufficient, it is only allowed when the interview was explicitly closed with `closed_with_pending` or with `allow_pending=True` in the API.
 
-## Plantilla y secciones
+## Template and sections
 
-Las secciones viven como datos en `application/prompt_generation/config.py`:
+Sections live as data in `application/prompt_generation/config.py`:
 
-| Clave | Título | Obligatoria | Dimensión de especificación |
+| Key | Title | Required | Specification dimension |
 |---|---|---|---|
-| `role` | Rol | Sí | — |
-| `context` | Contexto | Si hay audiencia confirmada | `audience` |
-| `objective` | Objetivo | Sí | `objective` |
-| `inputs` | Entradas | Si hay entradas confirmadas | `inputs` |
-| `instructions` | Instrucciones | Sí | — |
-| `output_format` | Formato de salida | Si hay salidas confirmadas | `outputs` |
-| `constraints` | Restricciones | Si hay restricciones confirmadas | `constraints` |
-| `examples` | Ejemplos | Solo si hay ejemplos | `examples` |
-| `quality_criteria` | Criterios de calidad | Si hay calidad confirmada | `quality` |
+| `role` | Role | Yes | — |
+| `context` | Context | If there is a confirmed audience | `audience` |
+| `objective` | Objective | Yes | `objective` |
+| `inputs` | Inputs | If there are confirmed inputs | `inputs` |
+| `instructions` | Instructions | Yes | — |
+| `output_format` | Output format | If there are confirmed outputs | `outputs` |
+| `constraints` | Constraints | If there are confirmed constraints | `constraints` |
+| `examples` | Examples | Only if there are examples | `examples` |
+| `quality_criteria` | Quality criteria | If there is confirmed quality | `quality` |
 
-El modelo recibe la lista permitida y las claves obligatorias para esa especificación. No puede añadir secciones fuera de la plantilla. Una sección sin elementos de especificación no se genera; no se rellena con datos inventados.
+The model receives the allowed list and the required keys for that specification. It cannot add sections outside the template. A section without specification items is not generated; it is not filled with invented data.
 
-Plantillas versionadas como recursos del paquete:
+Templates versioned as package resources:
 
-- `prompts/system_v1.md` y `prompts/user_v1.md` para generación.
-- `prompts/review_system_v1.md` y `prompts/review_user_v1.md` para revisión.
-- Versión registrada en cada generación (`template_version`).
+- `prompts/system_v1.md` and `prompts/user_v1.md` for generation.
+- `prompts/review_system_v1.md` and `prompts/review_user_v1.md` for review.
+- Version recorded on each generation (`template_version`).
 
-## Contrato estructurado
+## Structured contract
 
-`PromptGenerationOutput` incluye `title`, `sections` y `variables`. Cada sección aporta `key`, `title`, `content` e `item_ids`.
+`PromptGenerationOutput` includes `title`, `sections`, and `variables`. Each section provides `key`, `title`, `content`, and `item_ids`.
 
-Validaciones de la aplicación:
+Application validations:
 
-- claves permitidas y secciones obligatorias presentes;
-- sin claves duplicadas y sin secciones vacías (Pydantic);
-- todos los `item_ids` existen en la especificación de la sesión;
-- ninguna sección usa elementos pendientes como hechos;
-- todo elemento confirmado de una dimensión mapeada queda cubierto por al menos una sección;
-- variables declaradas con nombre válido y sin duplicados.
+- allowed keys and required sections present;
+- no duplicate keys and no empty sections (Pydantic);
+- all `item_ids` exist in the session's specification;
+- no section uses pending items as facts;
+- every confirmed item of a mapped dimension is covered by at least one section;
+- declared variables have valid names and no duplicates.
 
-Si falla el JSON o la semántica, se reintenta con feedback acotado (`prompt_max_repair_attempts`). Si se agota, se devuelve `PromptModelError` y no se crea artefacto.
+If the JSON or semantics fail, it is retried with bounded feedback (`prompt_max_repair_attempts`). If exhausted, `PromptModelError` is returned and no artifact is created.
 
-## Trazabilidad
+## Traceability
 
-Cada sección persistida guarda los UUID de los elementos que la sustentan. La UI muestra la traza (`sección: dimensión:estado`) y el informe advierte sobre inferidos o pendientes. La traza **no se incrusta en el Markdown entregable**: es metadato en SQLite. El prompt solo contiene contenido profesional.
+Each persisted section stores the UUIDs of the items that support it. The UI shows the trace (`section: dimension:state`) and the report warns about inferred or pending items. The trace is **not embedded in the deliverable Markdown**: it is metadata in SQLite. The prompt contains only professional content.
 
-El artefacto es `prompts/<session_id>.md`, de tipo `prompt`, con autor `PSE`, origen `model` y nota de plantilla. Se versiona con `ArtifactStore`; nunca se sobrescribe una versión.
+The artifact is `prompts/<session_id>.md`, of type `prompt`, with author `PSE`, origin `model`, and template note. It is versioned with `ArtifactStore`; a version is never overwritten.
 
-## Linter determinista
+## Deterministic linter
 
-El informe combina reglas deterministas y hallazgos de IA. El determinista comprueba:
+The report combines deterministic rules and AI findings. The deterministic part checks:
 
-- secciones obligatorias presentes y no vacías;
-- secciones duplicadas o no declaradas;
-- longitud total y por sección (`prompt_max_chars`, `prompt_max_section_chars`);
-- marcadores sin resolver (`TODO`, `TBD`, `PENDIENTE`, `FIXME`), expresiones `${...}` y variables `{{...}}` usadas sin declarar o declaradas sin usar;
-- párrafos idénticos de 80+ caracteres en secciones distintas;
-- contradicciones simples: idioma inglés/español, incluir/no incluir ejemplos, citar/no citar fuentes, listas/no listas;
-- secretos con formato conocido, peticiones de ejecutar comandos y exfiltración;
-- cobertura de elementos confirmados y trazabilidad de inferidos (advertencia) y pendientes (error);
-- referencias a elementos de especificación inexistentes.
+- required sections present and non-empty;
+- duplicate or undeclared sections;
+- total and per-section length (`prompt_max_chars`, `prompt_max_section_chars`);
+- unresolved markers (`TODO`, `TBD`, `PENDIENTE`, `FIXME`), `${...}` expressions, and `{{...}}` variables used without being declared or declared without being used;
+- identical paragraphs of 80+ characters in different sections;
+- simple contradictions: English/Spanish language, include/do not include examples, cite/do not cite sources, lists/no lists;
+- secrets with known formats, requests to execute commands, and exfiltration;
+- coverage of confirmed items and traceability of inferred (warning) and pending (error) items;
+- references to nonexistent specification items.
 
-**Límites:** no evalúa semántica fina, calidad real de las instrucciones ni contradicciones que no encajen en las reglas. Esas comprobaciones corresponden a la revisión IA y a la revisión humana. Tampoco verifica que el texto de una sección mencione literalmente el elemento trazado; comprueba la cobertura declarada por el modelo.
+**Limits:** it does not evaluate fine semantics, real quality of the instructions, or contradictions that do not fit the rules. Those checks belong to AI review and human review. It also does not verify that a section's text literally mentions the traced item; it checks the coverage declared by the model.
 
-## Revisión IA
+## AI review
 
-`PromptReviewOutput` devuelve hallazgos con categoría, severidad, sección, fragmento exacto, justificación y cambio propuesto opcional. La aplicación:
+`PromptReviewOutput` returns findings with category, severity, section, exact fragment, justification, and optional proposed change. The application:
 
-- descarta hallazgos que referencien secciones inexistentes o fragmentos que no estén literalmente en la sección;
-- añade un hallazgo informativo con el número de descartes;
-- combina deterministas e IA en un único informe con `source` por hallazgo;
-- guarda el informe con sus hallazgos y permite recuperarlo.
+- discards findings that reference nonexistent sections or fragments that are not literally in the section;
+- adds an informational finding with the number of discards;
+- combines deterministic and AI findings in a single report with `source` per finding;
+- saves the report with its findings and allows retrieving it.
 
-## Propuestas y aplicación
+## Proposals and application
 
-Cada hallazgo IA con `proposed_text` puede convertirse en `PromptProposal`: sección, texto original, texto propuesto, justificación, hallazgos que la motivan y estado (`proposed`, `accepted`, `rejected`, `obsolete`, `applied`).
+Each AI finding with `proposed_text` can become a `PromptProposal`: section, original text, proposed text, justification, findings motivating it, and state (`proposed`, `accepted`, `rejected`, `obsolete`, `applied`).
 
-Al aplicar:
+When applying:
 
-1. se exige que el hash actual del artefacto coincida con el de la generación;
-2. se comprueban propuestas aceptadas, sección existente y aparición **exacta una vez** del texto original;
-3. se rechazan solapamientos entre rangos de la misma sección;
-4. se crea una iteración `pending` con el hash esperado;
-5. se guarda una nueva versión con `ArtifactStore`;
-6. se marcan propuestas e iteración como aplicadas y se actualiza la generación;
-7. se reejecuta el linter y se guarda un nuevo informe determinista.
+1. the artifact's current hash is required to match the one from generation;
+2. accepted proposals, existing section, and **exactly one** occurrence of the original text are checked;
+3. overlaps between ranges in the same section are rejected;
+4. a `pending` iteration is created with the expected hash;
+5. a new version is saved with `ArtifactStore`;
+6. proposals and iteration are marked as applied and the generation is updated;
+7. the linter is re-run and a new deterministic report is saved.
 
-El límite `prompt_max_optimization_iterations` evita bucles. Una interrupción entre 4 y 6 se reconcilia al arrancar: si el hash actual coincide con el esperado, la iteración queda aplicada; si no, queda fallida y no se crea una versión parcial.
+The `prompt_max_optimization_iterations` limit prevents loops. An interruption between 4 and 6 is reconciled on startup: if the current hash matches the expected one, the iteration is marked applied; otherwise it is marked failed and no partial version is created.
 
-## Edición manual y exportación
+## Manual editing and export
 
-- `adopt_manual_edit` detecta que el archivo canónico difiere de su versión registrada y lo adopta como **nueva versión** con origen usuario. No se pierde historial.
-- La exportación exige una ruta explícita, directorio existente, destino que no sea directorio ni symlink y no sobrescribe sin `overwrite=True`. Se escribe con temporal y `os.replace`.
-- La TUI exporta por defecto a `<data_dir>/exports/prompt-<session_id>.md` si el campo se deja vacío.
+- `adopt_manual_edit` detects that the canonical file differs from its recorded version and adopts it as a **new version** with user origin. No history is lost.
+- Export requires an explicit path, an existing directory, a destination that is neither a directory nor a symlink, and does not overwrite without `overwrite=True`. It is written with a temporary file and `os.replace`.
+- By default, the TUI exports to `<data_dir>/exports/prompt-<session_id>.md` if the field is left empty.
 
-## Recuperación
+## Recovery
 
-`PromptService.reconcile()` se ejecuta al arrancar, después de `ArtifactStore.reconcile()`:
+`PromptService.reconcile()` runs on startup, after `ArtifactStore.reconcile()`:
 
-- generaciones `pending`: si el artefacto actual coincide con el hash esperado, se marca `generated`; si no, `failed`;
-- iteraciones `pending`: se aplican lógicamente si el hash coincide; si no, `failed`.
+- `pending` generations: if the current artifact matches the expected hash, it is marked `generated`; otherwise `failed`;
+- `pending` iterations: logically applied if the hash matches; otherwise `failed`.
 
-`ArtifactStore` garantiza que no haya archivos o versiones a medias. Una interrupción puede dejar metadatos pendientes, pero no un artefacto corrupto.
+`ArtifactStore` guarantees there are no half-written files or versions. An interruption may leave pending metadata, but not a corrupt artifact.
 
-## Proveedores
+## Providers
 
-`ProviderPromptModel` adapta el `AIProvider` existente al puerto `PromptModel`. No hay streaming, tool calling ni structured outputs nativos. El proveedor `fake` genera respuestas deterministas a partir de la especificación para generación y revisión, y acepta guiones por escenario (`scripts={marcador: (...)}`) para pruebas adversarias.
+`ProviderPromptModel` adapts the existing `AIProvider` to the `PromptModel` port. There is no streaming, tool calling, or native structured outputs. The `fake` provider generates deterministic responses from the specification for generation and review, and accepts per-scenario scripts (`scripts={marker: (...)}`) for adversarial tests.
 
-No se ha verificado Reflection Beam en vivo: no hay clave en el entorno. Los tests no usan red.
+Reflection Beam has not been verified live: there is no key in the environment. Tests do not use the network.
 
-## Límites y pendientes
+## Limits and pending work
 
-- No se genera ni revisa el prompt final de una skill.
-- No hay edición libre del prompt desde la TUI (solo edición externa adoptada).
-- La revisión IA depende del proveedor; sus hallazgos no se consideran verdad objetiva.
-- El linter determinista es deliberadamente conservador y limitado.
-- La exportación no ofrece un diálogo interactivo de confirmación de sobrescritura; la API exige `overwrite=True` y la UI informa del conflicto.
+- The final prompt of a skill is not generated or reviewed.
+- There is no free-form prompt editing from the TUI (only adopted external edits).
+- AI review depends on the provider; its findings are not considered objective truth.
+- The deterministic linter is deliberately conservative and limited.
+- Export does not offer an interactive overwrite confirmation dialog; the API requires `overwrite=True` and the UI reports the conflict.

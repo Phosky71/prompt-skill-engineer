@@ -29,6 +29,7 @@ from pse.domain.errors import (
     PromptModelError,
     PromptValidationError,
 )
+from pse.domain.i18n import t
 from pse.domain.models import Provenance, SpecificationState, utc_now
 from pse.domain.prompt import (
     FindingCategory,
@@ -52,16 +53,26 @@ class PromptOptimizationOperations(PromptServiceBase):
     async def review(self, generation_id: UUID, *, include_ai: bool = True) -> PromptReview:
         generation = await self._prompt_repos.generations.get(generation_id)
         if generation is None or generation.status is not PromptGenerationStatus.GENERATED:
-            raise PromptValidationError("La generación no está disponible para revisión")
+            raise PromptValidationError(
+                t(
+                    "application.prompt_generation.optimization.PromptOptimizationOperations.review.001"
+                )
+            )
         if generation.artifact_id is None:
-            raise PromptValidationError("La generación no tiene artefacto")
+            raise PromptValidationError(
+                t(
+                    "application.prompt_generation.optimization.PromptOptimizationOperations.review.002"
+                )
+            )
         current = await self._current(generation.artifact_id)
         if (
             generation.content_hash is not None
             and current.version.content_hash != generation.content_hash
         ):
             raise PromptArtifactEditedError(
-                "El archivo del prompt fue editado fuera de la aplicación"
+                t(
+                    "application.prompt_generation.optimization.PromptOptimizationOperations.review.003"
+                )
             )
         context = await self._load_context(generation.session_id)
         findings = list(
@@ -117,8 +128,10 @@ class PromptOptimizationOperations(PromptServiceBase):
                             section="",
                             excerpt="",
                             justification=(
-                                f"{discarded} hallazgos de IA descartados por referenciar "
-                                "secciones o fragmentos inexistentes."
+                                t(
+                                    "extra3.application.prompt_generation.optimization.PromptOptimizationOperations._ai_review.001",
+                                    p1=discarded,
+                                )
                             ),
                         )
                     )
@@ -164,10 +177,18 @@ class PromptOptimizationOperations(PromptServiceBase):
     async def create_proposals(self, review_id: UUID) -> tuple[PromptProposal, ...]:
         review = await self._prompt_repos.reviews.get(review_id)
         if review is None:
-            raise PromptValidationError("El informe de revisión no existe")
+            raise PromptValidationError(
+                t(
+                    "application.prompt_generation.optimization.PromptOptimizationOperations.create_proposals.001"
+                )
+            )
         generation = await self._prompt_repos.generations.get(review.generation_id)
         if generation is None or generation.artifact_id is None:
-            raise PromptValidationError("La generación no tiene artefacto")
+            raise PromptValidationError(
+                t(
+                    "application.prompt_generation.optimization.PromptOptimizationOperations.create_proposals.002"
+                )
+            )
         current = await self._current(generation.artifact_id)
         parsed = {
             section.key: section for section in parse_sections(current.content, PROMPT_SECTIONS)
@@ -204,9 +225,17 @@ class PromptOptimizationOperations(PromptServiceBase):
     async def decide_proposal(self, proposal_id: UUID, *, accept: bool) -> PromptProposal:
         proposal = await self._prompt_repos.proposals.get(proposal_id)
         if proposal is None:
-            raise PromptValidationError("La propuesta no existe")
+            raise PromptValidationError(
+                t(
+                    "extra.application.prompt_generation.optimization.PromptOptimizationOperations.decide_proposal.001"
+                )
+            )
         if proposal.status not in {ProposalStatus.PROPOSED, ProposalStatus.ACCEPTED}:
-            raise PromptValidationError("La propuesta ya no admite decisión")
+            raise PromptValidationError(
+                t(
+                    "application.prompt_generation.optimization.PromptOptimizationOperations.decide_proposal.001"
+                )
+            )
         updated = proposal.model_copy(
             update={
                 "status": ProposalStatus.ACCEPTED if accept else ProposalStatus.REJECTED,
@@ -229,14 +258,20 @@ class PromptOptimizationOperations(PromptServiceBase):
     ) -> PromptOptimizationResult:
         generation = await self._prompt_repos.generations.get(generation_id)
         if generation is None or generation.artifact_id is None:
-            raise PromptValidationError("La generación no tiene artefacto")
+            raise PromptValidationError(
+                t(
+                    "application.prompt_generation.optimization.PromptOptimizationOperations.apply_accepted.001"
+                )
+            )
         current = await self._current(generation.artifact_id)
         if (
             generation.content_hash is not None
             and current.version.content_hash != generation.content_hash
         ):
             raise PromptArtifactEditedError(
-                "El archivo del prompt fue editado fuera de la aplicación"
+                t(
+                    "application.prompt_generation.optimization.PromptOptimizationOperations.apply_accepted.002"
+                )
             )
         accepted = [
             proposal
@@ -245,10 +280,18 @@ class PromptOptimizationOperations(PromptServiceBase):
             and (proposal_ids is None or proposal.id in proposal_ids)
         ]
         if not accepted:
-            raise PromptValidationError("No hay propuestas aceptadas para aplicar")
+            raise PromptValidationError(
+                t(
+                    "extra.application.prompt_generation.optimization.PromptOptimizationOperations.apply_accepted.001"
+                )
+            )
         iterations = await self._prompt_repos.iterations.list_for_generation(generation.id)
         if len(iterations) >= self._config.max_optimization_iterations:
-            raise PromptValidationError("Se alcanzó el límite de iteraciones de optimización")
+            raise PromptValidationError(
+                t(
+                    "application.prompt_generation.optimization.PromptOptimizationOperations.apply_accepted.003"
+                )
+            )
         new_content = self._apply_replacements(current.content, accepted)
         expected_hash = self._content_hash(new_content)
         iteration = PromptIteration(
@@ -265,7 +308,10 @@ class PromptOptimizationOperations(PromptServiceBase):
                 author="PSE",
                 origin=Provenance.MODEL,
                 note=(
-                    "Optimización aceptada: " + ", ".join(str(proposal.id) for proposal in accepted)
+                    t(
+                        "application.prompt_generation.optimization.PromptOptimizationOperations.apply_accepted.004"
+                    )
+                    + ", ".join(str(proposal.id) for proposal in accepted)
                 ),
             )
         except ArtifactIntegrityError as error:
@@ -278,7 +324,9 @@ class PromptOptimizationOperations(PromptServiceBase):
                 )
             )
             raise PromptArtifactEditedError(
-                "El archivo del prompt fue editado fuera de la aplicación"
+                t(
+                    "application.prompt_generation.optimization.PromptOptimizationOperations.apply_accepted.005"
+                )
             ) from error
         except Exception as error:
             await self._prompt_repos.iterations.update(
@@ -289,7 +337,11 @@ class PromptOptimizationOperations(PromptServiceBase):
                     }
                 )
             )
-            raise PromptValidationError("No se pudo guardar la nueva versión del prompt") from error
+            raise PromptValidationError(
+                t(
+                    "application.prompt_generation.optimization.PromptOptimizationOperations.apply_accepted.006"
+                )
+            ) from error
         parsed = {section.key: section for section in parse_sections(new_content, PROMPT_SECTIONS)}
         sections = tuple(
             section.model_copy(update={"content": parsed[section.key].content})
@@ -346,14 +398,23 @@ class PromptOptimizationOperations(PromptServiceBase):
             section = parsed.get(proposal.section)
             if section is None:
                 raise PromptValidationError(
-                    f"La propuesta referencia una sección inexistente: {proposal.section}"
+                    t(
+                        "application.prompt_generation.optimization.PromptOptimizationOperations._apply_replacements.001",
+                        p1=proposal.section,
+                    )
                 )
             count = section.content.count(proposal.original_text)
             if count == 0:
-                raise PromptValidationError("Propuesta obsoleta: el texto original cambió")
+                raise PromptValidationError(
+                    t(
+                        "application.prompt_generation.optimization.PromptOptimizationOperations._apply_replacements.002"
+                    )
+                )
             if count > 1:
                 raise PromptValidationError(
-                    "Propuesta ambigua: el texto original aparece varias veces"
+                    t(
+                        "extra3.application.prompt_generation.optimization.PromptOptimizationOperations._apply_replacements.001"
+                    )
                 )
             start = section.content.index(proposal.original_text)
             positions.setdefault(proposal.section, []).append(
@@ -363,7 +424,11 @@ class PromptOptimizationOperations(PromptServiceBase):
             spans.sort(key=lambda item: item[0])
             for previous, current in zip(spans, spans[1:], strict=False):
                 if current[0] < previous[1]:
-                    raise PromptValidationError("Propuestas solapadas en la misma sección")
+                    raise PromptValidationError(
+                        t(
+                            "application.prompt_generation.optimization.PromptOptimizationOperations._apply_replacements.003"
+                        )
+                    )
         new_content = content
         for proposal in proposals:
             section = parsed[proposal.section]
@@ -381,16 +446,24 @@ class PromptOptimizationOperations(PromptServiceBase):
     async def adopt_manual_edit(self, session_id: UUID) -> PromptWorkspace:
         generation = await self._latest_generation(session_id)
         if generation is None or generation.artifact_id is None:
-            raise PromptValidationError("No hay un prompt generado que adoptar")
+            raise PromptValidationError(
+                t(
+                    "extra.application.prompt_generation.optimization.PromptOptimizationOperations.adopt_manual_edit.001"
+                )
+            )
         try:
             version = await self._artifact_store.adopt_external_changes(
                 generation.artifact_id,
                 author="user",
-                note="Edición manual adoptada como nueva versión.",
+                note=t(
+                    "application.prompt_generation.optimization.PromptOptimizationOperations.adopt_manual_edit.001"
+                ),
             )
         except Exception as error:
             raise PromptValidationError(
-                "No se pudo adoptar la edición manual; el archivo no cambió"
+                t(
+                    "application.prompt_generation.optimization.PromptOptimizationOperations.adopt_manual_edit.002"
+                )
             ) from error
         parsed_by_key = {
             parsed.key: parsed for parsed in parse_sections(version.content, PROMPT_SECTIONS)
@@ -422,25 +495,47 @@ class PromptOptimizationOperations(PromptServiceBase):
     ) -> PromptExportResult:
         generation = await self._latest_generation(session_id)
         if generation is None or generation.artifact_id is None:
-            raise PromptValidationError("No hay un prompt generado para exportar")
+            raise PromptValidationError(
+                t(
+                    "extra.application.prompt_generation.optimization.PromptOptimizationOperations.export_prompt.001"
+                )
+            )
         current = await self._current(generation.artifact_id)
         target = Path(destination).expanduser()
         if not target.is_absolute():
             target = Path.cwd() / target
         if target.exists() and target.is_dir():
-            raise PromptValidationError("La ruta de exportación es un directorio")
+            raise PromptValidationError(
+                t(
+                    "application.prompt_generation.optimization.PromptOptimizationOperations.export_prompt.001"
+                )
+            )
         if target.is_symlink():
-            raise PromptValidationError("La ruta de exportación no puede ser un symlink")
+            raise PromptValidationError(
+                t(
+                    "application.prompt_generation.optimization.PromptOptimizationOperations.export_prompt.002"
+                )
+            )
         if target.exists() and not overwrite:
             raise PromptValidationError(
-                "El archivo de destino ya existe; confirma la sobrescritura"
+                t(
+                    "application.prompt_generation.optimization.PromptOptimizationOperations.export_prompt.003"
+                )
             )
         parent = target.parent
         if not parent.is_dir():
-            raise PromptValidationError("El directorio de destino no existe")
+            raise PromptValidationError(
+                t(
+                    "application.prompt_generation.optimization.PromptOptimizationOperations.export_prompt.004"
+                )
+            )
         try:
             if current.content == "":
-                raise PromptValidationError("El prompt está vacío")
+                raise PromptValidationError(
+                    t(
+                        "application.prompt_generation.optimization.PromptOptimizationOperations.export_prompt.005"
+                    )
+                )
             fd, temp_name = tempfile.mkstemp(
                 prefix=".pse-export-",
                 suffix=".md",
@@ -456,7 +551,11 @@ class PromptOptimizationOperations(PromptServiceBase):
                 Path(temp_name).unlink(missing_ok=True)
                 raise
         except OSError as error:
-            raise PromptValidationError("No se pudo escribir el archivo de exportación") from error
+            raise PromptValidationError(
+                t(
+                    "application.prompt_generation.optimization.PromptOptimizationOperations.export_prompt.006"
+                )
+            ) from error
         return PromptExportResult(
             artifact_id=current.artifact.id,
             destination=str(target),

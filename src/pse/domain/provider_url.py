@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from ipaddress import IPv4Address, IPv6Address, ip_address, ip_network
 from urllib.parse import urlsplit
 
+from pse.domain.i18n import t
+
 DEFAULT_REFLECTION_BASE_URL = "https://api.reflection.ai/openai/v1"
 REFLECTION_HOST = "api.reflection.ai"
 DEFAULT_REFLECTION_MODEL = "Beam-1.0-501B-A23B"
@@ -45,51 +47,48 @@ def _authority(hostname: str, port: int | None) -> str:
 def validate_base_url(value: str) -> ValidatedBaseUrl:
     """Validate and normalise *value* or raise ``ValueError`` with a safe message."""
     if not isinstance(value, str):
-        raise ValueError("La URL base debe ser texto.")
+        raise ValueError(t("domain.provider_url.validate_base_url.001"))
     raw = value.strip()
     if not raw:
-        raise ValueError("La URL base no puede estar vacía.")
+        raise ValueError(t("domain.provider_url.validate_base_url.002"))
     if any(
         character.isspace() or ord(character) < 32 or ord(character) == 127 for character in raw
     ):
-        raise ValueError("La URL base no puede contener espacios ni caracteres de control.")
+        raise ValueError(t("domain.provider_url.validate_base_url.003"))
 
     try:
         parsed = urlsplit(raw)
         port = parsed.port
     except ValueError as exc:
-        raise ValueError("La URL base no tiene un puerto o formato válido.") from exc
+        raise ValueError(t("domain.provider_url.validate_base_url.004")) from exc
 
     scheme = parsed.scheme.lower()
     if scheme not in {"http", "https"}:
-        raise ValueError("La URL base debe usar https (o http solo en loopback o red privada).")
+        raise ValueError(t("extra3.domain.provider_url.validate_base_url.001"))
     if parsed.username is not None or parsed.password is not None or "@" in parsed.netloc:
-        raise ValueError("La URL base no puede incluir credenciales embebidas (usuario:clave@).")
+        raise ValueError(t("extra2.domain.provider_url.validate_base_url.001"))
     if parsed.query or parsed.fragment or "?" in raw or "#" in raw:
-        raise ValueError("La URL base no puede incluir parámetros de consulta ni fragmentos.")
+        raise ValueError(t("domain.provider_url.validate_base_url.005"))
     if not parsed.netloc:
-        raise ValueError("La URL base debe incluir un host.")
+        raise ValueError(t("domain.provider_url.validate_base_url.006"))
     if port is not None and not 1 <= port <= 65535:
-        raise ValueError("La URL base tiene un puerto fuera de rango.")
+        raise ValueError(t("domain.provider_url.validate_base_url.007"))
 
     hostname = parsed.hostname
     if hostname is None or not hostname.strip():
-        raise ValueError("La URL base debe incluir un host.")
+        raise ValueError(t("domain.provider_url.validate_base_url.008"))
     hostname = hostname.lower().rstrip(".")
     if not hostname:
-        raise ValueError("La URL base debe incluir un host.")
+        raise ValueError(t("domain.provider_url.validate_base_url.009"))
 
     path = parsed.path or ""
     if path and not path.startswith("/"):
-        raise ValueError("La URL base debe ser una URL absoluta.")
+        raise ValueError(t("domain.provider_url.validate_base_url.010"))
     normalised_path = path.rstrip("/")
     lowered_path = normalised_path.lower()
     for suffix in FORBIDDEN_ENDPOINT_SUFFIXES:
         if lowered_path.endswith(suffix):
-            raise ValueError(
-                "La URL base no debe terminar en un endpoint "
-                f"({suffix}); usa la URL base, por ejemplo la que termina en /v1."
-            )
+            raise ValueError(t("domain.provider_url.validate_base_url.011", p1=suffix))
 
     loopback = hostname == "localhost"
     private_network = False
@@ -108,15 +107,9 @@ def validate_base_url(value: str) -> ValidatedBaseUrl:
     warning: str | None = None
     if is_http:
         if not (loopback or private_network):
-            raise ValueError(
-                "La URL base debe usar https. Solo se permite http en loopback "
-                "(localhost, 127.0.0.0/8, ::1) o direcciones de red privada."
-            )
-        scope = "loopback" if loopback else "red privada"
-        warning = (
-            f"La URL base usa HTTP sin TLS sobre {scope}; el tráfico y la clave "
-            "pueden ser observados en la red local."
-        )
+            raise ValueError(t("extra2.domain.provider_url.validate_base_url.002"))
+        scope = "loopback" if loopback else t("provider_url.scope.private_network")
+        warning = t("domain.provider_url.validate_base_url.012", p1=scope)
 
     host = _authority(hostname, port)
     url = f"{scheme}://{host}{normalised_path}"

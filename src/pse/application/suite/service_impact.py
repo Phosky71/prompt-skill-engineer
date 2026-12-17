@@ -15,6 +15,7 @@ from pse.application.suite.analysis import analyze_suite, impact_classification
 from pse.application.suite.graph import build_graph, direct, transitive
 from pse.application.suite.service_base import SuiteServiceBase
 from pse.domain.errors import PromptValidationError, PSEError, SuiteError
+from pse.domain.i18n import t
 from pse.domain.models import Provenance, utc_now
 from pse.domain.prompt import (
     FindingCategory,
@@ -84,7 +85,9 @@ class SuiteImpactOperations(SuiteServiceBase):
                         skill_id=member.skill_id,
                         generation_id=member.generation_id,
                         proposal_ids=accepted,
-                        description="Propuestas aceptadas.",
+                        description=t(
+                            "extra4.application.suite.service_impact.SuiteImpactOperations.accepted_items.001"
+                        ),
                     )
                 )
         return tuple(items)
@@ -108,7 +111,9 @@ class SuiteImpactOperations(SuiteServiceBase):
                         category=FindingCategory.IMPACT,
                         severity=FindingSeverity.ERROR,
                         member_skill_id=item.skill_id,
-                        justification="El miembro del cambio no existe o no tiene manifiesto.",
+                        justification=t(
+                            "application.suite.service_impact.SuiteImpactOperations._impact_for.001"
+                        ),
                     )
                 )
                 continue
@@ -125,7 +130,9 @@ class SuiteImpactOperations(SuiteServiceBase):
                         category=FindingCategory.IMPACT,
                         severity=FindingSeverity.ERROR,
                         member_skill_id=item.skill_id,
-                        justification="El cambio no contiene propuestas aceptadas aplicables.",
+                        justification=t(
+                            "extra.application.suite.service_impact.SuiteImpactOperations._impact_for.001"
+                        ),
                     )
                 )
                 continue
@@ -137,7 +144,10 @@ class SuiteImpactOperations(SuiteServiceBase):
                         category=FindingCategory.IMPACT,
                         severity=FindingSeverity.ERROR,
                         member_skill_id=item.skill_id,
-                        justification=f"El cambio no se puede aplicar: {type(error).__name__}.",
+                        justification=t(
+                            "application.suite.service_impact.SuiteImpactOperations._impact_for.002",
+                            p1=type(error).__name__,
+                        ),
                     )
                 )
                 continue
@@ -176,15 +186,19 @@ class SuiteImpactOperations(SuiteServiceBase):
                     severity=(
                         FindingSeverity.ERROR if proposed_rank == 2 else FindingSeverity.WARNING
                     ),
-                    justification="La revalidación simulada empeora el veredicto de la suite.",
+                    justification=t(
+                        "application.suite.service_impact.SuiteImpactOperations._impact_for.003"
+                    ),
                 )
             )
         if any(item.severity is FindingSeverity.ERROR for item in findings):
             classification = SuiteImpactClassification.INCOMPATIBLE
-        summary = (
-            f"Cambio {classification.value}: {len(changed)} skill(s), "
-            f"{len(direct_members)} dependiente(s) directo(s) y "
-            f"{len(indirect_members)} indirecto(s)."
+        summary = t(
+            "extra5.application.suite.service_impact.SuiteImpactOperations._impact_for.001",
+            p1=classification.value,
+            p2=len(changed),
+            p3=len(direct_members),
+            p4=len(indirect_members),
         )
         impact = SuiteImpactReport(
             suite_id=suite.id,
@@ -224,16 +238,14 @@ class SuiteImpactOperations(SuiteServiceBase):
             raise SuiteError(
                 "The suite impact requires confirmation",
                 user_message=(
-                    "El cambio de suite es potencialmente incompatible o incompatible. "
-                    "Confírmalo explícitamente antes de aplicar."
+                    t("application.suite.service_impact.SuiteImpactOperations.apply_change_set.001")
                 ),
             )
         if impact.regression and not confirm_regression:
             raise SuiteError(
                 "Suite revalidation regresses",
                 user_message=(
-                    "La revalidación simulada empeora la suite. "
-                    "Confirma la regresión para aplicar igualmente."
+                    t("application.suite.service_impact.SuiteImpactOperations.apply_change_set.002")
                 ),
             )
         snapshots = await self.snapshots(suite)

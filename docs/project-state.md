@@ -1,209 +1,216 @@
-# Estado del proyecto
+# Project state
 
-## Identidad
+**English** | [Español](es/project-state.md)
 
-**Prompt & Skill Engineer (PSE)** es una aplicación local de terminal (TUI)
-para ingeniería de prompts, creación de skills y composición de suites de
-skills. El estado vive en SQLite y los artefactos son archivos normales y
-editables. No es un servicio web ni depende de un agente externo para arrancar.
 
-- Repositorio: remoto privado en Gitea (URL interna solo en la configuración
-  local de Git; sin URL pública); el remoto anterior se conserva localmente
-  como `github-archive` sin push nuevo
-- Versión: **0.10.0** · tag anotado **v0.10.0** creado tras la CI de Gitea en
-  verde; tags `v0.9.0` en `97858f9`, `v0.8.2` en `5ceed7e` y `v0.8.1` en
-  `2554dc7` (historial no reescrito)
-- Licencia: **MIT** (Antonio Juan González-Conde Abril, 2026)
-- Proveedores: `fake` (por defecto), `reflection` y `openai_compatible`;
-  credenciales en `PSE_AI_API_KEY` o almacén seguro `keyring` (servicio `pse`)
+> **Internal document:** repository development notes; not required to use PSE.
+
+## Identity
+
+**Prompt & Skill Engineer (PSE)** is a local terminal application (TUI)
+for prompt engineering, skill creation, and skill suite composition.
+State lives in SQLite and artifacts are regular, editable files.
+It is not a web service and does not depend on an external agent to start.
+
+- Repository: private remote on Gitea (internal URL only in local Git
+  configuration; no public URL); the previous remote is kept locally
+  as `github-archive` with no new pushes
+- Version: **0.11.0** · annotated tag **v0.11.0** created after CI
+  passed green; tags `v0.9.0` at `97858f9`, `v0.8.2` at `5ceed7e`, and `v0.8.1` at
+  `2554dc7` (history not rewritten)
+- License: **MIT** (Antonio Juan González-Conde Abril, 2026)
+- Providers: `fake` (default), `reflection`, and `openai_compatible`;
+  credentials in `PSE_AI_API_KEY` or secure `keyring` store (service `pse`)
 - Textual: **8.2.8** (`>=8.2.8,<9.0`)
-- Esquema SQLite vigente: **8**
-- Lenguaje: Python **3.11-3.14**
-- Comando: `pse` (`src/pse/interface/app.py:main`)
-- CI remota: **Gitea Actions** (`.gitea/workflows/ci.yml`), runner de instancia
-  `operiasystems-runner` online con etiquetas `ubuntu-latest` y `operia-trusted`
-  (0 runners de repositorio/org); sin runners Windows ni macOS en Gitea
+- Current SQLite schema: **8**
+- Language: Python **3.11-3.14**
+- Command: `pse` (`src/pse/interface/app.py:main`)
+- Remote CI: **Gitea Actions** (`.gitea/workflows/ci.yml`), instance runner
+  `operiasystems-runner` online with labels `ubuntu-latest` and `operia-trusted`
+  (0 repository/org runners); no Windows or macOS runners on Gitea
 
-## Estado actual
+## Current state
 
-La **Fase 9.1 - Licencia MIT, respaldos completos, cobertura y Textual** está
-implementada. La **Fase 10 - Preparación de lanzamiento y primera CI remota**
-quedó completada en GitHub, pero su CI fue bloqueada por límite de gasto y el
-remoto se conserva localmente como `github-archive`, sin uso actual. La **Fase 11 - Migración a
-Gitea y versión 0.8.2** migró el remoto activo a Gitea 1.27.3 (privado), adaptó
-la CI a `.gitea/workflows/ci.yml` con runner Linux, retiró las URLs de GitHub
-de metadatos/README y subió la versión a 0.8.2. El historial no se reescribió.
-La **Fase 12 - `pse context` y CLI documentada** quedó completada en la versión
-0.9.0. La **Fase 13 - Proveedor `openai_compatible` y almacén de credenciales**
-está completada en la versión 0.10.0: proveedor genérico solo Chat Completions
-sin streaming y `GET /models` opcional, validación estricta de URL, comandos
-`pse provider set|show|clear`, clave en `keyring` con backends seguros
-únicamente, resolución entorno/configuración > almacén > ninguna y
-`doctor --verify-provider` con host, modelo y origen sin exponer la clave.
-Quedan pendientes la URL pública, la publicación en PyPI/GitHub Releases, los
-runners Windows/macOS en Gitea, la verificación real de Reflection sin clave y
-la decisión sobre el correo de autoría en el historial. Sobre las fases
-anteriores, la aplicación cubre:
+**Phase 9.1 - MIT License, full backups, coverage, and Textual** is
+implemented. **Phase 10 - Launch preparation and first remote CI**
+was completed on GitHub, but its CI was blocked by a spending limit and the
+remote is kept locally as `github-archive`, currently unused. **Phase 11 - Migration to
+Gitea and version 0.8.2** migrated the active remote to Gitea 1.27.3 (private), adapted
+CI to `.gitea/workflows/ci.yml` with a Linux runner, removed GitHub URLs
+from metadata/README, and bumped the version to 0.8.2. History was not rewritten.
+**Phase 12 - `pse context` and documented CLI** was completed in version
+0.9.0. **Phase 13 - `openai_compatible` provider and credential store**
+is completed in version 0.10.0: generic Chat Completions-only provider
+without streaming and optional `GET /models`, strict URL validation, commands
+`pse provider set|show|clear`, key in `keyring` with secure backends
+only, resolution order environment/configuration > store > none, and
+`doctor --verify-provider` with host, model, and source without exposing the key.
+Still pending are the public URL, publication to PyPI/GitHub Releases,
+Windows/macOS runners on Gitea, real verification of Reflection without a key,
+and the decision on the authorship email in history. Beyond the
+earlier phases, the application covers:
 
-1. Prompt Architect: entrevista, generación, linter, revisión IA, propuestas,
-   aplicación atómica y exportación.
-2. Skill Architect: creación de skills portables con recursos y exportación
-   OpenCode.
-3. Skill Optimizer: importación segura, análisis determinista + IA, propuestas,
-   versionado, comparación y exportación.
-4. Skill Suite Architect: suites versionadas con dependencias, contratos,
-   interfaces, convenciones, validación conjunta, análisis de impacto y cambios
-   coordinados todo-o-nada.
-5. Project Knowledge: entradas versionadas por proyecto, enlaces, relaciones, búsqueda FTS5/alternativa, paquetes de contexto aprobados, registro de envíos, importación, obsolescencia, análisis, propuestas y exportación.
-6. History & Versions: consulta de artefactos, versiones, contenido y diff.
+1. Prompt Architect: interview, generation, linter, AI review, proposals,
+   atomic apply, and export.
+2. Skill Architect: creation of portable skills with resources and OpenCode
+   export.
+3. Skill Optimizer: safe import, deterministic + AI analysis, proposals,
+   versioning, comparison, and export.
+4. Skill Suite Architect: versioned suites with dependencies, contracts,
+   interfaces, conventions, joint validation, impact analysis, and
+   coordinated all-or-nothing changes.
+5. Project Knowledge: project-versioned entries, links, relations, FTS5/fallback
+   search, approved context packages, send log, import, staleness, analysis,
+   proposals, and export.
+6. History & Versions: browsing artifacts, versions, content, and diffs.
 
-Todas las secciones del menú principal están disponibles.
+All main menu sections are available.
 
-## Cambios recientes
+## Recent changes
 
-- Fase 13 (proveedor genérico, clave segura y versión 0.10.0): `openai_compatible` (Chat Completions sin streaming y `GET /models` opcional para verificación) con URL base validada (`https`, `http` solo loopback/red privada con aviso, sin credenciales/consultas/fragmentos/endpoints, barra final normalizada), TLS siempre verificado, sin redirecciones, timeout y respuesta acotados a 2 MiB y errores 401/403/404/429/5xx traducidos sin cuerpos ni cabeceras; perfil no secreto `<data_dir>/provider.json` bajo la precedencia actual; `keyring>=25.7,<26.0` con servicio `pse`, usuario `proveedor@host`, solo backends seguros, rechazo de `keyrings.alt`/fail/nulo/desconocidos y orden `PSE_AI_API_KEY` > almacén > ninguna; comandos `pse provider set|show|clear` con entrada oculta/`--key-stdin` y confirmación textual de host nuevo; `doctor`/`--verify-provider` muestran host, modelo, origen y backend; `docs/PROVIDERS.md`, ADR-050 y tests sin red con keyring en memoria; `fake`, `reflection` y `pse context` conservan su comportamiento; verificación manual Windows con servidor simulado y entrada temporal del Administrador de credenciales limpiada.
-- Fase 12 (`pse context`, CLI y versión 0.9.0): nuevo comando de solo lectura `pse context [RUTA]` con `--output`/`--force`, límites `--max-files` (100), `--max-bytes` (2.000.000), `--max-file-bytes` (200.000), `--max-depth` (6), `--include`/`--exclude` repetibles, `--tree-only`, `--no-tree` y `--no-date`; salida Markdown determinista con cabecera, árbol, omitidos con motivo, secretos enmascarados y contenidos con lenguaje/vallas seguras; priorización README/metadatos/docs/entrypoints y truncado explícito; secretos excluidos siempre y enmascarados con `redact_knowledge` ampliado a bloques PEM; `.gitignore` de raíz con subconjunto seguro informado; symlinks/junctions no seguidos; binarios omitidos; UTF-8 inválido sustituido; códigos 0/2/3/4/5/6/7; `docs/CLI.md` con ayuda real y guía de instalación global; ADR-049; versión 0.9.0, `uv.lock` verificado y tag `v0.9.0` tras CI en verde.
-- Guía de uso diario [`GUIA_USO.md`](GUIA_USO.md) en español para Windows (CMD y PowerShell): instalación global, uso desde cualquier directorio, ejemplos reales de todos los comandos, `pse context` en profundidad, configuración, backups, solución de problemas y límites conocidos; enlazada desde README y `CLI.md`, con test determinista de sincronización con la ayuda real y verificación del sdist.
-- Fase 11 (migración a Gitea y versión 0.8.2): bundle de seguridad verificado; remoto Gitea privado configurado localmente como `origin` (sin URL interna en archivos versionados); CI movida a `.gitea/workflows/ci.yml` con runner de instancia `operiasystems-runner` (etiquetas `ubuntu-latest`/`operia-trusted`), acciones fijadas por SHA, audit, build y clean-install; workflow duplicado anterior eliminado; versión 0.8.2 en `src/pse/__init__.py` y `uv.lock`; `[project.urls]` retirado y README con enlaces relativos; notas renombradas a `docs/RELEASE_NOTES_0.8.2.md`; historial no reescrito.
-- Fase 10 (remoto completado, después archivado): commits `dcc267d` (CI con acciones Node 24 fijadas por SHA, job `audit` con `pip-audit==2.10.1`, instalación limpia de wheel/sdist, tests de regresión, ADR-047/048 y corrección de doble carga de pantallas), `c2d3497` (`.gitattributes` LF para Windows) y `2554dc7` (esperas deterministas a workers en el test de Knowledge UI); remoto anterior archivado localmente como `github-archive` por bloqueo de CI por límite de gasto; sin publicación ni cambio de visibilidad.
-- Fase 9.1 (commits locales de la sesión): licencia MIT, respaldos completos ZIP con manifiesto y restauración recuperable, compatibilidad legacy/--db-only, cobertura ≥96 %, Textual 8.2.8 y versión 0.8.1.
-- Fase 9 (commits `7f2619e`, `faf835e`, `7dddaad`, `0289e01`, `9259c72`, `ada592e`, `0306e08`): `pse doctor`, backups de base, recursos empaquetados, instalación limpia, estabilidad de tests, CI endurecida y documentación de usuario.
-- Corrección de una carrera real en Project Knowledge: recargas concurrentes dejaban el listado sin selección y Archivar/Eliminar inertes.
-- La suite pasa de 167-191 s seriales a 38-70 s con 4 workers y orden aleatorio.
-- El conocimiento solo llega al proveedor mediante un paquete aprobado, con vista previa, hash, enmascarado y registro de envíos.
-- Proyectos y entradas usan borrado lógico; los artefactos compartidos no se eliminan.
+- Phase 13 (generic provider, secure key, and version 0.10.0): `openai_compatible` (non-streaming Chat Completions and optional `GET /models` for verification) with validated base URL (`https`, `http` only loopback/private network with warning, no credentials/queries/fragments/endpoints, trailing slash normalized), TLS always verified, no redirects, timeout and response capped at 2 MiB, and 401/403/404/429/5xx errors translated without bodies or headers; non-secret profile `<data_dir>/provider.json` under the current precedence; `keyring>=25.7,<26.0` with service `pse`, user `provider@host`, secure backends only, rejection of `keyrings.alt`/fail/null/unknown, and order `PSE_AI_API_KEY` > store > none; commands `pse provider set|show|clear` with hidden input/`--key-stdin` and textual confirmation for a new host; `doctor`/`--verify-provider` show host, model, source, and backend; `docs/PROVIDERS.md`, ADR-050, and offline tests with in-memory keyring; `fake`, `reflection`, and `pse context` keep their behavior; manual Windows verification with a simulated server and temporary Windows Credential Manager entry cleaned up.
+- Phase 12 (`pse context`, CLI, and version 0.9.0): new read-only command `pse context [RUTA]` with `--output`/`--force`, limits `--max-files` (100), `--max-bytes` (2,000,000), `--max-file-bytes` (200,000), `--max-depth` (6), repeatable `--include`/`--exclude`, `--tree-only`, `--no-tree`, and `--no-date`; deterministic Markdown output with header, tree, omitted items with reason, masked secrets, and contents with language/safe fences; README/metadata/docs/entrypoints prioritization and explicit truncation; secrets always excluded and masked with `redact_knowledge` extended to PEM blocks; root `.gitignore` with reported safe subset; symlinks/junctions not followed; binaries omitted; invalid UTF-8 replaced; codes 0/2/3/4/5/6/7; `docs/CLI.md` with real help and global install guide; ADR-049; version 0.9.0, verified `uv.lock`, and tag `v0.9.0` after green CI.
+- Daily usage guide [`USAGE_GUIDE.md`](USAGE_GUIDE.md) in Spanish for Windows (CMD and PowerShell): global installation, usage from any directory, real examples of every command, `pse context` in depth, configuration, backups, troubleshooting, and known limits; linked from README and `CLI.md`, with a deterministic sync test against real help and sdist verification.
+- Phase 11 (Gitea migration and version 0.8.2): verified safety bundle; private Gitea remote configured locally as `origin` (no internal URL in versioned files); CI moved to `.gitea/workflows/ci.yml` with instance runner `operiasystems-runner` (labels `ubuntu-latest`/`operia-trusted`), SHA-pinned actions, audit, build, and clean-install; previous duplicate workflow removed; version 0.8.2 in `src/pse/__init__.py` and `uv.lock`; `[project.urls]` removed and README with relative links; notes renamed to `docs/RELEASE_NOTES_0.8.2.md`; history not rewritten.
+- Phase 10 (remote completed, later archived): commits `dcc267d` (CI with Node 24 actions pinned by SHA, `audit` job with `pip-audit==2.10.1`, clean install of wheel/sdist, regression tests, ADR-047/048, and fix for double screen loading), `c2d3497` (`.gitattributes` LF for Windows), and `2554dc7` (deterministic waits for workers in the Knowledge UI test); previous remote archived locally as `github-archive` due to CI spending-limit block; no publication or visibility change.
+- Phase 9.1 (local session commits): MIT license, full ZIP backups with manifest and recoverable restore, legacy/--db-only compatibility, coverage ≥96%, Textual 8.2.8, and version 0.8.1.
+- Phase 9 (commits `7f2619e`, `faf835e`, `7dddaad`, `0289e01`, `9259c72`, `ada592e`, `0306e08`): `pse doctor`, database backups, packaged resources, clean install, test stability, hardened CI, and user documentation.
+- Fix for a real race in Project Knowledge: concurrent reloads left the list without a selection and Archive/Delete inert.
+- The suite goes from 167-191 s serial to 38-70 s with 4 workers and random order.
+- Knowledge reaches the provider only through an approved package, with preview, hash, masking, and send log.
+- Projects and entries use soft deletion; shared artifacts are not removed.
 
-## Validación registrada
+## Recorded validation
 
-- **Fase 13 (0.10.0):** **781 tests** pasados en Python 3.11.18, 3.12.16, 3.13.18 y 3.14.10; 0 fallos y 0 omitidos; cobertura global **96,40 %** (15.817 statements; 569/570 missing según versión; `--cov-fail-under=96`). `ruff check`, `ruff format --check`, `mypy src` (171 archivos), `uv lock --check` (proyecto 0.10.0, `keyring` 25.7.0), `actionlint` y `pip-audit` (sin vulnerabilidades conocidas; proyecto no publicado en PyPI y omitido) en verde. `uv build` con wheel y sdist 0.10.0, `twine check` efímero superado e instalación limpia 8/8 de wheel/sdist en 3.11–3.14 con smoke de `pse provider show` y `pse context` desde otro directorio. Verificación manual Windows con servidor loopback simulado: host nuevo confirmado con `CONFIRMAR`, clave en el Administrador de credenciales (`pse`, usuario único `openai_compatible@127.0.0.1:<puerto>`), `provider show` sin clave, `doctor --verify-provider` con `GET /models` + 3 Chat Completions y códigos 0, `provider clear` borró la entrada temporal y sandbox limpio; estado previo de herramienta restaurado. Reflection en vivo: no verificado (sin claves en entorno).
-- **Fase 12 (0.9.0):** **611 tests** pasados en Python 3.11.18, 3.12.16, 3.13.18 y 3.14.10; 0 fallos y 0 omitidos.
-- Cobertura global: **96,30 %** (14963 statements, 554 missing; medida con 3.14); `pse/application/context.py` y `pse/interface/cli_context.py` al 100 %.
-- `ruff check .`, `ruff format --check .`, `mypy src`, `uv lock --check` (proyecto 0.9.0, Textual 8.2.8) y `actionlint` en verde.
-- `pse context`: 40 tests nuevos (unitarios, integración, arquitectura y coincidencia de `docs/CLI.md` con `--help` real); `docs/GUIA_USO.md` enlazada desde README y `CLI.md`, con test de sincronización frente a la ayuda real (`tests/unit/test_usage_docs.py`) y verificación del sdist; instalación limpia de wheel y sdist en 3.11–3.14 con smoke de `pse context` ejecutado desde otro directorio; CI de Gitea en verde cuatro veces en `main` y en el tag `v0.9.0`.
-- Estabilidad de Fase 10: 19 ejecuciones con orden aleatorio y 4 workers, 0 fallos (567 tests por ejecución).
-- Migraciones desde cada esquema 1-8 con integridad y claves foráneas; rechazo de esquema futuro y corrupción.
-- Wheel y sdist (con `LICENSE` en `.dist-info/licenses/LICENSE` y sdist) instalados limpiamente en 3.11-3.14, con smoke headless y `pse doctor`; `twine check` efímero superado.
-- Respaldos completos: ida y vuelta con datos de todas las fases, 40 tests de respaldo (ida y vuelta y adversariales), volumen de 1.000 artefactos, concurrencia, zip-slip/zip bombs, esquema futuro y recuperación de interrupción.
-- `pip-audit` (2.10.1) sin vulnerabilidades conocidas; `actionlint 1.7.12` sin errores sobre el workflow Gitea.
-- Workflow Gitea con acciones fijadas por SHA, runner `ubuntu-latest`, job de auditoría y smoke de wheel/sdist; `tests/test_ci_workflow.py` y empaquetado en verde.
-- Inventario de runners (2026-12-15): GitHub devuelve 0 runners autoalojados en el repositorio y la cuenta no tiene organizaciones accesibles; en el equipo local no hay servicios, procesos ni directorios típicos de runner; Gitea tiene 0 runners de repositorio, 0 de organización y 1 de instancia (`operiasystems-runner`, online, etiquetas `ubuntu-latest` y `operia-trusted`). Sin migración ni instalación (`INSTALAR_RUNNER_WINDOWS=no`).
-- CI histórica del remoto anterior archivada localmente como `github-archive`, bloqueada después por límite de gasto; no es la CI activa.
+- **Phase 13 (0.10.0):** **781 tests** passed on Python 3.11.18, 3.12.16, 3.13.18, and 3.14.10; 0 failures and 0 skipped; global coverage **96.40%** (15,817 statements; 569/570 missing depending on version; `--cov-fail-under=96`). `ruff check`, `ruff format --check`, `mypy src` (171 files), `uv lock --check` (project 0.10.0, `keyring` 25.7.0), `actionlint`, and `pip-audit` (no known vulnerabilities; project not published on PyPI and skipped) green. `uv build` with wheel and sdist 0.10.0, ephemeral `twine check` passed, and clean install 8/8 of wheel/sdist on 3.11–3.14 with smoke of `pse provider show` and `pse context` from another directory. Manual Windows verification with simulated loopback server: new host confirmed with `CONFIRMAR`, key in Windows Credential Manager (`pse`, unique user `openai_compatible@127.0.0.1:<puerto>`), `provider show` without key, `doctor --verify-provider` with `GET /models` + 3 Chat Completions and exit codes 0, `provider clear` deleted the temporary entry, and clean sandbox; previous tool state restored. Live Reflection: not verified (no keys in environment).
+- **Phase 12 (0.9.0):** **611 tests** passed on Python 3.11.18, 3.12.16, 3.13.18, and 3.14.10; 0 failures and 0 skipped.
+- Global coverage: **96.30%** (14,963 statements, 554 missing; measured with 3.14); `pse/application/context.py` and `pse/interface/cli_context.py` at 100%.
+- `ruff check .`, `ruff format --check .`, `mypy src`, `uv lock --check` (project 0.9.0, Textual 8.2.8), and `actionlint` green.
+- `pse context`: 40 new tests (unit, integration, architecture, and matching of `docs/CLI.md` against real `--help`); `docs/USAGE_GUIDE.md` linked from README and `CLI.md`, with a sync test against real help (`tests/unit/test_usage_docs.py`) and sdist verification; clean install of wheel and sdist on 3.11–3.14 with smoke of `pse context` run from another directory; Gitea CI green four times on `main` and on tag `v0.9.0`.
+- Phase 10 stability: 19 runs with random order and 4 workers, 0 failures (567 tests per run).
+- Migrations from every schema 1-8 with integrity and foreign keys; rejection of future schema and corruption.
+- Wheel and sdist (with `LICENSE` in `.dist-info/licenses/LICENSE` and sdist) installed cleanly on 3.11-3.14, with headless smoke and `pse doctor`; ephemeral `twine check` passed.
+- Complete backups: round-trip with data from all phases, 40 backup tests (round-trip and adversarial), volume of 1,000 artifacts, concurrency, zip-slip/zip bombs, future schema, and interruption recovery.
+- `pip-audit` (2.10.1) with no known vulnerabilities; `actionlint 1.7.12` with no errors on the Gitea workflow.
+- Gitea workflow with actions pinned by SHA, `ubuntu-latest` runner, audit job, and wheel/sdist smoke test; `tests/test_ci_workflow.py` and packaging green.
+- Runner inventory (2026-12-15): GitHub returns 0 self-hosted runners in the repository and the account has no accessible organizations; on the local machine there are no runner services, processes, or typical directories; Gitea has 0 repository runners, 0 organization runners, and 1 instance runner (`operiasystems-runner`, online, labels `ubuntu-latest` and `operia-trusted`). No migration or installation (`INSTALAR_RUNNER_WINDOWS=no`).
+- Historical CI from the former remote archived locally as `github-archive`, later blocked by a spending limit; it is not the active CI.
 
-## Trabajo activo y pendientes
+## Active work and pending items
 
-- Verificación real de Reflection Beam: no hay `PSE_AI_API_KEY` ni
-  `REFLECTION_API_KEY` en el entorno (reverificado el 2026-12-17).
-- Proveedores: `openai_compatible` no implementa streaming, API Responses, tool
-  calling ni structured outputs nativos; `/models` es opcional y degrada con
-  mensaje claro. En Linux sin sesión gráfica/D-Bus no hay backend de credenciales
-  y se usa `PSE_AI_API_KEY`; no se guarda la clave en claro.
-- Reimportación del formato Markdown exportado de conocimiento.
-- Edición masiva y visualización navegable del grafo de conocimiento.
-- Reimportación de una suite exportada para reconstruir la definición.
-- Eliminación de miembros de suite desde la TUI; la capa de aplicación ya la expone.
-- Sincronización de pins para cambios de skill fuera de un change set.
-- Catálogo, búsqueda y filtros de suites.
-- Verificación real de Reflection Beam: no hay `PSE_AI_API_KEY` ni
-  `REFLECTION_API_KEY` en el entorno.
-- URL pública accesible: no configurada; `[project.urls]` vacío y README con
-  enlaces relativos hasta que exista.
-- Publicación en PyPI/GitHub Releases y cambio a visibilidad pública: sin
-  autorización; el repositorio Gitea permanece privado y sin workflow de
-  publicación.
-- Runners Windows/macOS en Gitea: no disponibles; Windows solo se prueba
-  localmente y macOS no queda verificado en la nueva CI.
-- Decisión sobre el correo de autoría `ceo@operiasystems.com` presente en el
-  historial antes de un eventual cambio a visibilidad pública; no se reescribió
-  el historial.
-- Run `150` del tag histórico `v0.8.1` sigue en cola: la API de Gitea 1.27.3 no
-  expone cancelación de runs y `DELETE` rechaza runs no terminados; requiere
-  actualización de Gitea o intervención externa.
-- `pse context`: pendientes deliberados de salida JSON/XML y de `.gitignore`
-  completo/anidado (solo subconjunto seguro de la raíz; ver `CLI.md` y ADR-049).
+- Real verification of Reflection Beam: there is no `PSE_AI_API_KEY` or
+  `REFLECTION_API_KEY` in the environment (rechecked on 2026-12-17).
+- Providers: `openai_compatible` does not implement streaming, Responses API, tool
+  calling, or native structured outputs; `/models` is optional and degrades with
+  a clear message. On Linux without a graphical session/D-Bus there is no credentials
+  backend and `PSE_AI_API_KEY` is used; the key is not stored in plaintext.
+- Re-import of the exported knowledge Markdown format.
+- Bulk editing and navigable visualization of the knowledge graph.
+- Re-import of an exported suite to rebuild the definition.
+- Removal of suite members from the TUI; the application layer already exposes it.
+- Pin synchronization for skill changes outside a change set.
+- Suite catalog, search, and filters.
+- Real verification of Reflection Beam: there is no `PSE_AI_API_KEY` or
+  `REFLECTION_API_KEY` in the environment.
+- Accessible public URL: not configured; `[project.urls]` empty and README with
+  relative links until one exists.
+- Publishing to PyPI/GitHub Releases and switch to public visibility: not
+  authorized; the Gitea repository remains private and without a publication
+  workflow.
+- Windows/macOS runners on Gitea: not available; Windows is only tested
+  locally and macOS is not verified in the new CI.
+- Decision on the authoring email `ceo@operiasystems.com` present in the
+  history before any eventual switch to public visibility; history was not
+  rewritten.
+- Run `150` of the historical tag `v0.8.1` is still queued: the Gitea 1.27.3 API does not
+  expose run cancellation and `DELETE` rejects unfinished runs; it requires
+  a Gitea upgrade or external intervention.
+- `pse context`: deliberate pending items for JSON/XML output and for full/nested `.gitignore`
+  (only the safe subset of the root; see `CLI.md` and ADR-049).
 
-## Problemas conocidos y deuda técnica
+## Known issues and technical debt
 
-- `apply_change_set` concentra preparación, escritura y compensación; está
-  cubierto por tests de fallo, pero es el punto más delicado del dominio.
-- CI de Gitea limitada a Linux: solo existe un runner online con etiquetas
-  `ubuntu-latest` y `operia-trusted`; no hay runners Windows/macOS. La caché de
-  `setup-uv` está desactivada para evitar dependencias no verificadas.
-- El remoto anterior se conserva localmente como `github-archive` y su CI
-  quedó bloqueada por límite de gasto; no se usa ni se hace push a él.
-- Run `150` del tag histórico `v0.8.1` permanece en cola por limitación de la API
-  de Gitea 1.27.3 (sin endpoint de cancelación; `DELETE` exige run terminado).
-- `pse context` interpreta solo el subconjunto seguro del `.gitignore` de la
-  raíz; si contiene negaciones, `**`, clases, escapes o no es válido lo marca
-  como `no interpretado` sin simularlo.
-- Migraciones sin checksum; una migración aplicada y editada no se detecta.
-- El cifrado de respaldos y el salvamento de un estado actual ya inconsistente quedan fuera de alcance (documentados en `PENDING.md`).
+- `apply_change_set` concentrates preparation, writing, and compensation; it is
+  covered by failure tests, but it is the most delicate point of the domain.
+- Gitea CI limited to Linux: only one online runner exists with labels
+  `ubuntu-latest` and `operia-trusted`; there are no Windows/macOS runners. The `setup-uv`
+  cache is disabled to avoid unverified dependencies.
+- The former remote is kept locally as `github-archive` and its CI
+  was blocked by a spending limit; it is not used or pushed to.
+- Run `150` of the historical tag `v0.8.1` remains queued due to a limitation of the
+  Gitea 1.27.3 API (no cancellation endpoint; `DELETE` requires a finished run).
+- `pse context` interprets only the safe subset of the root `.gitignore`;
+  if it contains negations, `**`, character classes, escapes, or is invalid, it marks it
+  as `no interpretado` without simulating it.
+- Migrations without checksum; an applied and edited migration is not detected.
+- Backup encryption and salvaging an already inconsistent current state are out of scope (documented in `PENDING.md`).
 
-## Decisiones recientes
+## Recent decisions
 
-- **ADR-031 a ADR-034:** suites versionadas, verificación determinista, rollback compensado y exportación con manifiesto.
-- **ADR-035:** entradas de conocimiento como Markdown versionado en `ArtifactStore`.
-- **ADR-036:** búsqueda FTS5 opcional con alternativa determinista y sin embeddings.
-- **ADR-037:** paquete de contexto aprobado como única vía al proveedor.
-- **ADR-038:** borrado lógico de proyectos y artefactos compartidos.
-- **ADR-039:** IA de conocimiento solo con paquete aprobado.
-- **ADR-040:** backup consistente con la API de SQLite antes de migrar.
-- **ADR-041:** versión única y recursos empaquetados con Hatchling.
-- **ADR-042:** estabilidad por causa raíz, orden aleatorio y paralelización.
-- **ADR-043:** diagnóstico de solo lectura y reparación explícita.
-- **ADR-044:** licencia MIT.
-- **ADR-045:** respaldo completo ZIP con manifiesto y restauración recuperable.
-- **ADR-046:** actualización a Textual 8.2.8 con shim de tests.
-- **ADR-047:** acciones de CI fijadas por SHA, runners explícitos y auditoría en CI.
-- **ADR-048:** evitar la doble carga inicial al reanudar pantallas en Textual 8.
-- **ADR-049:** `pse context` de solo lectura con Markdown determinista, reutilización de límites/redacción/rutas y secretos no incluibles.
-- **ADR-050:** proveedor `openai_compatible` aislado, validación estricta de URL, perfil no secreto, almacén `keyring` con allowlist segura y resolución entorno/configuración > almacén > ninguna.
+- **ADR-031 to ADR-034:** versioned suites, deterministic verification, compensated rollback, and export with manifest.
+- **ADR-035:** knowledge entries as versioned Markdown in `ArtifactStore`.
+- **ADR-036:** optional FTS5 search with a deterministic fallback and no embeddings.
+- **ADR-037:** approved context bundle as the only path to the provider.
+- **ADR-038:** soft deletion of shared projects and artifacts.
+- **ADR-039:** knowledge AI only with an approved bundle.
+- **ADR-040:** consistent backup with the SQLite API before migrating.
+- **ADR-041:** single version and resources packaged with Hatchling.
+- **ADR-042:** root-cause stability, randomized order, and parallelization.
+- **ADR-043:** read-only diagnostics and explicit repair.
+- **ADR-044:** MIT license.
+- **ADR-045:** full ZIP backup with manifest and recoverable restore.
+- **ADR-046:** upgrade to Textual 8.2.8 with a test shim.
+- **ADR-047:** CI actions pinned by SHA, explicit runners, and CI auditing.
+- **ADR-048:** avoid double initial load when resuming screens in Textual 8.
+- **ADR-049:** read-only `pse context` with deterministic Markdown, reuse of limits/redaction/paths, and secrets that cannot be included.
+- **ADR-050:** isolated `openai_compatible` provider, strict URL validation, non-secret profile, `keyring` store with a safe allowlist, and resolution environment/configuration > store > none.
 
-Detalle completo en [`DECISIONS.md`](DECISIONS.md).
+Full details in [`DECISIONS.md`](DECISIONS.md).
 
-## Próximos pasos
+## Next steps
 
-1. Retirar el run `150` del tag histórico `v0.8.1` cuando se actualice Gitea o mediante intervención externa autorizada (la API 1.27.3 no permite cancelar/borrar runs en cola).
-2. Decidir y autorizar una URL pública, la publicación en PyPI/GitHub Releases y la visibilidad pública.
-3. Antes de hacer público el historial, decidir sobre el correo de autoría `ceo@operiasystems.com` (sin reescribirlo sin autorización expresa).
-4. Añadir runners Windows/macOS en Gitea si se desea validar esos sistemas en la CI activa (requiere configuración externa no autorizada aquí).
-5. Verificar Reflection Beam con una cuenta real y documentar retención/cuotas.
-6. Reimportación del Markdown exportado y de suites; catálogo y filtros; firma de binarios si el producto lo requiere.
+1. Remove run `150` of the historical tag `v0.8.1` when Gitea is upgraded or through authorized external intervention (the 1.27.3 API does not allow canceling/deleting queued runs).
+2. Decide and authorize a public URL, publishing to PyPI/GitHub Releases, and public visibility.
+3. Before making the history public, decide on the authoring email `ceo@operiasystems.com` (do not rewrite it without express authorization).
+4. Add Windows/macOS runners on Gitea if validating those systems in the active CI is desired (requires external configuration not authorized here).
+5. Verify Reflection Beam with a real account and document retention/quotas.
+6. Re-import of exported Markdown and suites; catalog and filters; binary signing if the product requires it.
 
 ## OpenCode Sessions
 
-### 2026-12-14 - Fase 8: Project Knowledge
+### 2026-12-14 - Phase 8: Project Knowledge
 
 `opencode -s ses_d9b03ded6ffeGnGHAjePiFGRYX`
 
-### 2026-12-14 - Fase 9: Endurecimiento y preparación de lanzamiento
+### 2026-12-14 - Phase 9: Hardening and release preparation
 
-Sesión activa de OpenCode; commits locales sin push.
+Active OpenCode session; local commits without push.
 
-### 2026-12-15 - Fase 10: Preparación de lanzamiento y CI remota
+### 2026-12-15 - Phase 10: Release preparation and remote CI
 
-`opencode -s ses_d9b03ded6ffeGnGHAjePiFGRYX` (remoto GitHub histórico, tag `v0.8.1` y CI remota en verde; después archivado por límite de gasto).
+`opencode -s ses_d9b03ded6ffeGnGHAjePiFGRYX` (former GitHub remote, tag `v0.8.1` and remote CI green; later archived due to spending limit).
 
-### 2026-12-15 - Fase 11: Migración a Gitea y versión 0.8.2
+### 2026-12-15 - Phase 11: Migration to Gitea and version 0.8.2
 
-`opencode -s ses_d9b03ded6ffeGnGHAjePiFGRYX` (CI Gitea, versión 0.8.2, sin URL pública; historial no reescrito).
+`opencode -s ses_d9b03ded6ffeGnGHAjePiFGRYX` (Gitea CI, version 0.8.2, no public URL; history not rewritten).
 
-### 2026-12-16 - Fase 12: `pse context` y CLI documentada (0.9.0)
+### 2026-12-16 - Phase 12: `pse context` and documented CLI (0.9.0)
 
-Sesión activa de OpenCode; comando `pse context`, `docs/CLI.md`, ADR-049, versión 0.9.0 y tag `v0.9.0` tras CI en verde.
+Active OpenCode session; `pse context` command, `docs/CLI.md`, ADR-049, version 0.9.0, and tag `v0.9.0` after CI turned green.
 
-### 2026-12-17 - Fase 13: proveedor genérico y clave segura (0.10.0)
+### 2026-12-17 - Phase 13: generic provider and secure key (0.10.0)
 
-Sesión activa de OpenCode; proveedor `openai_compatible`, almacén `keyring`, comandos `pse provider`, ADR-050, `docs/PROVIDERS.md`, versión 0.10.0 y tag `v0.10.0` tras CI en verde.
+Active OpenCode session; `openai_compatible` provider, `keyring` store, `pse provider` commands, ADR-050, `docs/PROVIDERS.md`, version 0.10.0, and tag `v0.10.0` after CI turned green.
 
-## Documentación relacionada
+## Related documentation
 
-- [`GUIA_USO.md`](GUIA_USO.md): guía práctica de uso diario en Windows, ejemplos reales, atajos, configuración, copias y solución de problemas.
-- [`PROVIDERS.md`](PROVIDERS.md): proveedores, `openai_compatible`, validación de URL, comandos `pse provider`, almacén de credenciales y verificación.
-- [`CLI.md`](CLI.md): instalación global, comandos, opciones, códigos de salida y `pse context`.
-- [`USER_GUIDE.md`](USER_GUIDE.md): flujos de la TUI y uso de la CLI.
-- [`SKILL_SUITE.md`](SKILL_SUITE.md): dominio, validación, impacto, change sets,
-  exportación y TUI de suites.
-- [`ARCHITECTURE.md`](ARCHITECTURE.md): capas, arranque y persistencia.
-- [`ROADMAP.md`](ROADMAP.md): fases y correspondencia con el contrato.
-- [`QUALITY_GATES.md`](QUALITY_GATES.md): puertas y resultados de validación.
-- [`PENDING.md`](PENDING.md): pendientes explícitos y deuda técnica.
+- [`USAGE_GUIDE.md`](USAGE_GUIDE.md): practical guide for daily use on Windows, real examples, shortcuts, configuration, backups, and troubleshooting.
+- [`PROVIDERS.md`](PROVIDERS.md): providers, `openai_compatible`, URL validation, `pse provider` commands, credentials store, and verification.
+- [`CLI.md`](CLI.md): global installation, commands, options, exit codes, and `pse context`.
+- [`USER_GUIDE.md`](USER_GUIDE.md): TUI workflows and CLI usage.
+- [`SKILL_SUITE.md`](SKILL_SUITE.md): domain, validation, impact, change sets,
+  export, and suites TUI.
+- [`ARCHITECTURE.md`](ARCHITECTURE.md): layers, startup, and persistence.
+- [`ROADMAP.md`](ROADMAP.md): phases and mapping to the contract.
+- [`QUALITY_GATES.md`](QUALITY_GATES.md): gates and validation results.
+- [`PENDING.md`](PENDING.md): explicit pending items and technical debt.

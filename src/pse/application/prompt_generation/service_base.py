@@ -38,6 +38,7 @@ from pse.domain.errors import (
     PromptStateError,
     PSEError,
 )
+from pse.domain.i18n import t
 from pse.domain.interview import InterviewSession
 from pse.domain.models import (
     Artifact,
@@ -114,7 +115,9 @@ class PromptServiceBase:
         session = await self._sessions.get(session_id)
         interview = await self._interviews.sessions.get(session_id)
         if session is None or interview is None:
-            raise PromptStateError("La sesión de prompt no existe")
+            raise PromptStateError(
+                t("application.prompt_generation.service_base.PromptServiceBase._load_context.001")
+            )
         specification = await self._specifications.get(session_id)
         state = specification.state if specification is not None else SpecificationState()
         contradictions = await self._interviews.contradictions.list_for_session(
@@ -140,7 +143,11 @@ class PromptServiceBase:
     async def _require_generation_context(self, session_id: UUID) -> PromptContext:
         context = await self._load_context(session_id)
         if context.session.status is not SessionStatus.COMPLETED:
-            raise PromptStateError("La entrevista debe estar cerrada antes de generar el prompt")
+            raise PromptStateError(
+                t(
+                    "application.prompt_generation.service_base.PromptServiceBase._require_generation_context.001"
+                )
+            )
         return context
 
     async def _find_artifact(self, session_id: UUID) -> Artifact | None:
@@ -160,7 +167,7 @@ class PromptServiceBase:
             return await self._artifact_store.get_current(artifact_id)
         except ArtifactIntegrityError as error:
             raise PromptArtifactEditedError(
-                "El archivo del prompt fue editado fuera de la aplicación"
+                t("application.prompt_generation.service_base.PromptServiceBase._current.001")
             ) from error
 
     async def _call_model(self, *, system_prompt: str, user_prompt: str) -> PromptModelResponse:

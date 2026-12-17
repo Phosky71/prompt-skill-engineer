@@ -6,6 +6,7 @@ import hashlib
 
 from pse.application.skill_architect.linter import parse_skill_sections
 from pse.domain.errors import PromptValidationError
+from pse.domain.i18n import t
 from pse.domain.prompt import PromptProposal
 from pse.domain.skill import SkillFile, SkillGeneration, SkillSection
 
@@ -26,13 +27,19 @@ def apply_skill_replacements(
         if target in section_keys and target not in contents:
             target = "SKILL.md"
         if target not in contents:
-            raise PromptValidationError("Propuesta con destino inexistente")
+            raise PromptValidationError(
+                t("extra3.application.skill_architect.replacements.apply_skill_replacements.001")
+            )
         content = contents[target]
         count = content.count(proposal.original_text)
         if count == 0:
-            raise PromptValidationError("Propuesta obsoleta: el texto original cambió")
+            raise PromptValidationError(
+                t("application.skill_architect.replacements.apply_skill_replacements.001")
+            )
         if count > 1:
-            raise PromptValidationError("Propuesta ambigua: el texto aparece varias veces")
+            raise PromptValidationError(
+                t("extra3.application.skill_architect.replacements.apply_skill_replacements.002")
+            )
         contents[target] = content.replace(proposal.original_text, proposal.proposed_text, 1)
     files = tuple(
         SkillFile(

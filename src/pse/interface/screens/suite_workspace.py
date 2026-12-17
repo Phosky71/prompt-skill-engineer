@@ -11,7 +11,6 @@ from uuid import UUID
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Vertical, VerticalScroll
-from textual.screen import Screen
 from textual.widgets import (
     Footer,
     Header,
@@ -23,12 +22,14 @@ from textual.widgets import (
 from textual.worker import Worker
 
 from pse.bootstrap import ApplicationContext
+from pse.domain.i18n import t
 from pse.domain.suite import (
     SuiteChangeItem,
     SuiteChangeStatus,
     SuiteImpactClassification,
     SuiteWorkspace,
 )
+from pse.interface.localized import LocalizedScreen as Screen
 from pse.interface.screens.lifecycle import ResumeReloadMixin
 from pse.interface.screens.suite_editors import (
     AddSuiteMemberScreen,
@@ -37,7 +38,7 @@ from pse.interface.screens.suite_editors import (
 
 
 class NewSuiteScreen(Screen[None]):
-    BINDINGS = [Binding("ctrl+s", "create", "Crear", priority=True)]
+    BINDINGS = [Binding("ctrl+s", "create", "binding.create", priority=True)]
 
     def __init__(self, context: ApplicationContext) -> None:
         super().__init__()
@@ -47,19 +48,36 @@ class NewSuiteScreen(Screen[None]):
     def compose(self) -> ComposeResult:
         yield Header()
         with Vertical(id="new-interview-panel"):
-            yield Static("Nueva suite", id="pe-title", markup=False)
-            yield Static("Nombre:", classes="field-label", markup=False)
-            yield Input(placeholder="Nombre de la suite", id="suite-name")
-            yield Static("Descripción:", classes="field-label", markup=False)
+            yield Static(
+                t("extra4.interface.screens.suite_workspace.NewSuiteScreen.compose.001"),
+                id="pe-title",
+                markup=False,
+            )
+            yield Static(
+                t("extra4.interface.screens.suite_workspace.NewSuiteScreen.compose.002"),
+                classes="field-label",
+                markup=False,
+            )
+            yield Input(
+                placeholder=t("interface.screens.suite_workspace.NewSuiteScreen.compose.001"),
+                id="suite-name",
+            )
+            yield Static(
+                t("interface.screens.suite_workspace.NewSuiteScreen.compose.002"),
+                classes="field-label",
+                markup=False,
+            )
             yield TextArea(id="suite-description")
-            yield Static("Ctrl+S Crear · Esc Volver", id="new-status", markup=False)
+            yield Static(t("hint.ctrl_s_create_esc_back"), id="new-status", markup=False)
         yield Footer()
 
     def action_create(self) -> None:
         name = self.query_one("#suite-name", Input).value.strip()
         description = self.query_one("#suite-description", TextArea).text.strip()
         if not name:
-            self.query_one("#new-status", Static).update("El nombre es obligatorio.")
+            self.query_one("#new-status", Static).update(
+                t("extra3.interface.screens.suite_workspace.NewSuiteScreen.action_create.001")
+            )
             return
         self.run_worker(self._create(name, description), exclusive=True, exit_on_error=False)
 
@@ -82,15 +100,15 @@ class NewSuiteScreen(Screen[None]):
 
 class SuiteWorkspaceScreen(ResumeReloadMixin, Screen[None]):
     BINDINGS = [
-        Binding("v", "validate", "Validar", priority=True),
-        Binding("a", "add_member", "Añadir miembro", priority=True),
-        Binding("e", "edit", "Editar definición", priority=True),
-        Binding("i", "impact", "Impacto", priority=True),
-        Binding("c", "changeset", "Conjunto de cambios", priority=True),
-        Binding("ctrl+s", "apply", "Aplicar", priority=True),
-        Binding("x", "export", "Exportar", priority=True),
-        Binding("r", "revert", "Revertir versión", priority=True),
-        Binding("h", "history", "Historial", priority=True),
+        Binding("v", "validate", "binding.validate", priority=True),
+        Binding("a", "add_member", "binding.add_member", priority=True),
+        Binding("e", "edit", "binding.edit_definition", priority=True),
+        Binding("i", "impact", "binding.impact", priority=True),
+        Binding("c", "changeset", "binding.change_set", priority=True),
+        Binding("ctrl+s", "apply", "binding.apply", priority=True),
+        Binding("x", "export", "binding.export", priority=True),
+        Binding("r", "revert", "binding.revert_version", priority=True),
+        Binding("h", "history", "binding.history", priority=True),
     ]
 
     def __init__(self, context: ApplicationContext, suite_id: UUID) -> None:
@@ -106,26 +124,33 @@ class SuiteWorkspaceScreen(ResumeReloadMixin, Screen[None]):
         with Vertical(id="prompt-workspace-panel"):
             yield Static("Skill Suite", id="prompt-workspace-title", markup=False)
             yield Static(
-                "Proveedor activo: "
-                f"{self._app_context.settings.ai_provider} · "
-                "el análisis IA envía solo la suite y resúmenes acotados.",
+                t(
+                    "interface.screens.suite_workspace.SuiteWorkspaceScreen.compose.001",
+                    p1=self._app_context.settings.ai_provider,
+                ),
                 id="prompt-workspace-provider",
                 markup=False,
             )
-            yield Static("Cargando suite.", id="prompt-workspace-status", markup=False)
+            yield Static(
+                t("extra4.interface.screens.suite_workspace.SuiteWorkspaceScreen.compose.001"),
+                id="prompt-workspace-status",
+                markup=False,
+            )
             with VerticalScroll(id="prompt-view-scroll"):
                 yield Static("", id="prompt-view", markup=False)
             with VerticalScroll(id="review-view-scroll"):
                 yield Static("", id="review-view", markup=False)
-            yield Input(placeholder="Directorio de exportación", id="export-path")
             yield Input(
-                placeholder="ID de paquete de contexto aprobado (opcional)", id="knowledge-package"
+                placeholder=t("interface.screens.suite_workspace.SuiteWorkspaceScreen.compose.002"),
+                id="export-path",
+            )
+            yield Input(
+                placeholder=t("interface.screens.suite_workspace.SuiteWorkspaceScreen.compose.003"),
+                id="knowledge-package",
             )
             yield LoadingIndicator(id="prompt-activity")
             yield Static(
-                "V Validar · A Añadir miembro · E Editar JSON · I Impacto · "
-                "C Conjunto de cambios · Ctrl+S Aplicar · X Exportar · "
-                "R Revertir · H Historial · Esc Volver",
+                t("interface.screens.suite_workspace.SuiteWorkspaceScreen.compose.004"),
                 id="key-hints",
                 markup=False,
             )
@@ -150,10 +175,15 @@ class SuiteWorkspaceScreen(ResumeReloadMixin, Screen[None]):
         suite = workspace.suite
         graph = await self._app_context.suite_service.graph_lines(self._suite_id)
         body = [
-            f"{suite.name} · versión {suite.version} · {suite.status.value}",
+            t(
+                "interface.screens.suite_workspace.SuiteWorkspaceScreen._load.001",
+                p1=suite.name,
+                p2=suite.version,
+                p3=suite.status.value,
+            ),
             f"{suite.description}",
             "",
-            "MIEMBROS",
+            t("suite.workspace.members_heading"),
             *[
                 f"  {member.skill_id} · pin {member.version_selector} · {member.role}"
                 for member in suite.members
@@ -161,7 +191,7 @@ class SuiteWorkspaceScreen(ResumeReloadMixin, Screen[None]):
             "",
             *graph,
             "",
-            "DEFINICIÓN JSON",
+            t("interface.screens.suite_workspace.SuiteWorkspaceScreen._load.002"),
             json.dumps(suite.model_dump(mode="json"), ensure_ascii=False, indent=2),
         ]
         self.query_one("#prompt-view", Static).update("\n".join(body))
@@ -169,7 +199,9 @@ class SuiteWorkspaceScreen(ResumeReloadMixin, Screen[None]):
         impact = workspace.latest_impact
         review_lines: list[str] = []
         if review is None:
-            review_lines.append("Sin validación. Pulsa V.")
+            review_lines.append(
+                t("interface.screens.suite_workspace.SuiteWorkspaceScreen._load.003")
+            )
         else:
             review_lines.append(f"VEREDICTO: {review.verdict.value}")
             for finding in review.findings:
@@ -181,24 +213,43 @@ class SuiteWorkspaceScreen(ResumeReloadMixin, Screen[None]):
             review_lines.extend(
                 [
                     "",
-                    "IMPACTO",
-                    f"Clasificación: {impact.classification.value}",
-                    f"Directos: {', '.join(impact.affected_direct) or '-'}",
-                    f"Indirectos: {', '.join(impact.affected_indirect) or '-'}",
-                    f"Contratos: {', '.join(impact.contracts_touched) or '-'}",
+                    t("suite.workspace.impact_heading"),
+                    t(
+                        "interface.screens.suite_workspace.SuiteWorkspaceScreen._load.004",
+                        p1=impact.classification.value,
+                    ),
+                    t(
+                        "suite.workspace.direct",
+                        p1=", ".join(impact.affected_direct) or "-",
+                    ),
+                    t(
+                        "suite.workspace.indirect",
+                        p1=", ".join(impact.affected_indirect) or "-",
+                    ),
+                    t(
+                        "extra5.interface.screens.suite_workspace.SuiteWorkspaceScreen._load.001",
+                        p1=", ".join(impact.contracts_touched) or "-",
+                    ),
                     impact.summary,
                 ]
             )
         self.query_one("#review-view", Static).update("\n".join(review_lines))
         self.query_one("#prompt-workspace-status", Static).update(
-            f"Suite {suite.name} · v{suite.version} · {len(suite.members)} miembro(s)"
+            t(
+                "suite.workspace.summary",
+                p1=suite.name,
+                p2=suite.version,
+                p3=len(suite.members),
+            )
         )
         self.ready.set()
 
     def _set_busy(self, busy: bool) -> None:
         self.query_one("#prompt-activity", LoadingIndicator).display = busy
         if busy:
-            self.query_one("#prompt-workspace-status", Static).update("Trabajando…")
+            self.query_one("#prompt-workspace-status", Static).update(
+                t("extra4.interface.screens.suite_workspace.SuiteWorkspaceScreen._set_busy.001")
+            )
 
     def _start(self, coroutine: Coroutine[None, None, None]) -> None:
         # exclusive=True cancels the previous worker: the latest user action wins
@@ -220,7 +271,11 @@ class SuiteWorkspaceScreen(ResumeReloadMixin, Screen[None]):
         else:
             await self._load()
             self.query_one("#prompt-workspace-status", Static).update(
-                f"Validación: {review.verdict.value} · {len(review.findings)} hallazgo(s)."
+                t(
+                    "interface.screens.suite_workspace.SuiteWorkspaceScreen._validate.001",
+                    p1=review.verdict.value,
+                    p2=len(review.findings),
+                )
             )
         finally:
             self._set_busy(False)
@@ -231,7 +286,7 @@ class SuiteWorkspaceScreen(ResumeReloadMixin, Screen[None]):
         items = await self._accepted_items()
         if not items:
             self.query_one("#prompt-workspace-status", Static).update(
-                "No hay propuestas aceptadas en los miembros."
+                t("interface.screens.suite_workspace.SuiteWorkspaceScreen._impact.001")
             )
             return
         self._set_busy(True)
@@ -242,12 +297,16 @@ class SuiteWorkspaceScreen(ResumeReloadMixin, Screen[None]):
         else:
             await self._load()
             suffix = (
-                " · requiere confirmación"
+                t("interface.screens.suite_workspace.SuiteWorkspaceScreen._impact.002")
                 if impact.classification is not SuiteImpactClassification.COMPATIBLE
                 else ""
             )
             self.query_one("#prompt-workspace-status", Static).update(
-                f"Impacto: {impact.classification.value}{suffix}"
+                t(
+                    "suite.workspace.impact_status",
+                    p1=impact.classification.value,
+                    p2=suffix,
+                )
             )
         finally:
             self._set_busy(False)
@@ -256,7 +315,7 @@ class SuiteWorkspaceScreen(ResumeReloadMixin, Screen[None]):
         items = await self._accepted_items()
         if not items:
             self.query_one("#prompt-workspace-status", Static).update(
-                "No hay propuestas aceptadas para el conjunto coordinado."
+                t("extra.interface.screens.suite_workspace.SuiteWorkspaceScreen._changeset.001")
             )
             return
         self._set_busy(True)
@@ -267,7 +326,10 @@ class SuiteWorkspaceScreen(ResumeReloadMixin, Screen[None]):
         else:
             await self._load()
             self.query_one("#prompt-workspace-status", Static).update(
-                f"Conjunto {change.id} preparado."
+                t(
+                    "extra5.interface.screens.suite_workspace.SuiteWorkspaceScreen._changeset.001",
+                    p1=change.id,
+                )
             )
         finally:
             self._set_busy(False)
@@ -282,7 +344,7 @@ class SuiteWorkspaceScreen(ResumeReloadMixin, Screen[None]):
         ]
         if not candidates:
             self.query_one("#prompt-workspace-status", Static).update(
-                "No hay conjunto de cambios preparado."
+                t("extra.interface.screens.suite_workspace.SuiteWorkspaceScreen._apply.001")
             )
             return
         change = candidates[0]
@@ -312,7 +374,7 @@ class SuiteWorkspaceScreen(ResumeReloadMixin, Screen[None]):
                 except Exception as error:
                     self._report(error)
             self.query_one("#prompt-workspace-status", Static).update(
-                "Conjunto aplicado y suite revalidada."
+                t("extra4.interface.screens.suite_workspace.SuiteWorkspaceScreen._apply.001")
             )
         finally:
             self._set_busy(False)
@@ -364,7 +426,11 @@ class SuiteWorkspaceScreen(ResumeReloadMixin, Screen[None]):
             self._report(error)
         else:
             self.query_one("#prompt-workspace-status", Static).update(
-                f"Suite exportada a {result.destination} ({result.files_written} archivos)."
+                t(
+                    "extra5.interface.screens.suite_workspace.SuiteWorkspaceScreen._export.001",
+                    p1=result.destination,
+                    p2=result.files_written,
+                )
             )
         finally:
             self._set_busy(False)
@@ -383,7 +449,7 @@ class SuiteWorkspaceScreen(ResumeReloadMixin, Screen[None]):
         else:
             await self._load()
             self.query_one("#prompt-workspace-status", Static).update(
-                f"Suite revertida a una nueva versión desde v{version}."
+                t("interface.screens.suite_workspace.SuiteWorkspaceScreen._revert.001", p1=version)
             )
         finally:
             self._set_busy(False)

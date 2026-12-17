@@ -12,6 +12,7 @@ from pse.application.prompt_generation.config import (
     SectionDefinition,
 )
 from pse.application.prompt_generation.rendering import parse_sections
+from pse.domain.i18n import t
 from pse.domain.models import SpecificationState, SpecificationStatus
 from pse.domain.prompt import (
     FindingCategory,
@@ -94,7 +95,9 @@ def lint_prompt(
                     severity=FindingSeverity.ERROR,
                     section=key,
                     excerpt="",
-                    justification=f"Falta la sección obligatoria `{title}`.",
+                    justification=t(
+                        "application.prompt_generation.linter.lint_prompt.001", p1=title
+                    ),
                 )
             )
         elif not by_key[key][0].strip():
@@ -105,7 +108,9 @@ def lint_prompt(
                     severity=FindingSeverity.ERROR,
                     section=key,
                     excerpt="",
-                    justification=f"La sección obligatoria `{title}` está vacía.",
+                    justification=t(
+                        "application.prompt_generation.linter.lint_prompt.002", p1=title
+                    ),
                 )
             )
 
@@ -118,7 +123,7 @@ def lint_prompt(
                     severity=FindingSeverity.ERROR,
                     section=key,
                     excerpt="",
-                    justification=f"La sección `{key}` aparece más de una vez.",
+                    justification=t("application.prompt_generation.linter.lint_prompt.003", p1=key),
                 )
             )
         if key not in definitions_by_key:
@@ -129,7 +134,7 @@ def lint_prompt(
                     severity=FindingSeverity.WARNING,
                     section=key,
                     excerpt="",
-                    justification=f"La sección `{key}` no está declarada en la plantilla.",
+                    justification=t("application.prompt_generation.linter.lint_prompt.004", p1=key),
                 )
             )
         for body in bodies:
@@ -142,7 +147,10 @@ def lint_prompt(
                         section=key,
                         excerpt=body[:200],
                         justification=(
-                            f"La sección supera el máximo de {max_section_chars} caracteres."
+                            t(
+                                "application.prompt_generation.linter.lint_prompt.005",
+                                p1=max_section_chars,
+                            )
                         ),
                     )
                 )
@@ -155,7 +163,9 @@ def lint_prompt(
                 severity=FindingSeverity.ERROR,
                 section="",
                 excerpt="",
-                justification=f"El prompt supera el máximo de {max_chars} caracteres.",
+                justification=t(
+                    "application.prompt_generation.linter.lint_prompt.006", p1=max_chars
+                ),
             )
         )
 
@@ -169,7 +179,7 @@ def lint_prompt(
                 severity=FindingSeverity.ERROR,
                 section="",
                 excerpt=f"{{{{{name}}}}}",
-                justification=f"La variable `{name}` se usa pero no está declarada.",
+                justification=t("application.prompt_generation.linter.lint_prompt.007", p1=name),
             )
         )
     for name in sorted(declared - used):
@@ -180,7 +190,7 @@ def lint_prompt(
                 severity=FindingSeverity.WARNING,
                 section="",
                 excerpt="",
-                justification=f"La variable declarada `{name}` no se usa en el prompt.",
+                justification=t("application.prompt_generation.linter.lint_prompt.008", p1=name),
             )
         )
     for match in _TEMPLATE_EXPRESSION.finditer(content):
@@ -191,7 +201,7 @@ def lint_prompt(
                 severity=FindingSeverity.ERROR,
                 section="",
                 excerpt=match.group(0),
-                justification="Expresión de plantilla sin resolver.",
+                justification=t("application.prompt_generation.linter.lint_prompt.009"),
             )
         )
     for match in _SENTINEL.finditer(content):
@@ -202,7 +212,7 @@ def lint_prompt(
                 severity=FindingSeverity.WARNING,
                 section="",
                 excerpt=match.group(0),
-                justification="Marcador de trabajo sin resolver.",
+                justification=t("application.prompt_generation.linter.lint_prompt.010"),
             )
         )
 
@@ -221,16 +231,28 @@ def lint_prompt(
                     severity=FindingSeverity.WARNING,
                     section=keys[1],
                     excerpt=paragraph[:200],
-                    justification="Párrafo duplicado en varias secciones.",
+                    justification=t("application.prompt_generation.linter.lint_prompt.011"),
                 )
             )
 
     lowered = re.sub(r"\s+", " ", content.casefold())
     contradiction_pairs = (
-        ("responde en inglés", "responde en español"),
-        ("no incluyas ejemplos", "incluye ejemplos"),
-        ("no cites fuentes", "cita las fuentes"),
-        ("no uses listas", "usa listas numeradas"),
+        (
+            t("application.prompt_generation.linter.lint_prompt.012"),
+            t("application.prompt_generation.linter.lint_prompt.013"),
+        ),
+        (
+            t("prompt.linter.pair.no_examples"),
+            t("prompt.linter.pair.include_examples"),
+        ),
+        (
+            t("prompt.linter.pair.no_sources"),
+            t("extra3.application.prompt_generation.linter.lint_prompt.001"),
+        ),
+        (
+            t("prompt.linter.pair.no_lists"),
+            t("prompt.linter.pair.numbered_lists"),
+        ),
     )
     for first, second in contradiction_pairs:
         if first in lowered and second in lowered:
@@ -241,21 +263,25 @@ def lint_prompt(
                     severity=FindingSeverity.ERROR,
                     section="",
                     excerpt=f"{first} / {second}",
-                    justification="Instrucciones potencialmente contradictorias.",
+                    justification=t("prompt.linter.contradiction"),
                 )
             )
 
     for pattern, category, message in (
-        (_KNOWN_SECRET, FindingCategory.SECURITY, "Posible secreto con formato conocido."),
+        (
+            _KNOWN_SECRET,
+            FindingCategory.SECURITY,
+            t("extra3.application.prompt_generation.linter.lint_prompt.002"),
+        ),
         (
             _COMMAND,
             FindingCategory.SECURITY,
-            "Instrucción que pide ejecutar comandos; el contenido nunca se ejecuta.",
+            t("application.prompt_generation.linter.lint_prompt.014"),
         ),
         (
             _EXFILTRATION,
             FindingCategory.SECURITY,
-            "Posible instrucción de exfiltración de datos o credenciales.",
+            t("application.prompt_generation.linter.lint_prompt.015"),
         ),
     ):
         for match in pattern.finditer(content):
@@ -282,7 +308,7 @@ def lint_prompt(
                         severity=FindingSeverity.ERROR,
                         section=trace.key,
                         excerpt="",
-                        justification="La sección referencia un elemento inexistente.",
+                        justification=t("application.prompt_generation.linter.lint_prompt.016"),
                     )
                 )
                 continue
@@ -294,9 +320,7 @@ def lint_prompt(
                         severity=FindingSeverity.ERROR,
                         section=trace.key,
                         excerpt=item.statement[:200],
-                        justification=(
-                            "La sección usa un elemento pendiente como si fuera un hecho."
-                        ),
+                        justification=(t("application.prompt_generation.linter.lint_prompt.017")),
                     )
                 )
             elif item.status is SpecificationStatus.INFERRED:
@@ -307,10 +331,7 @@ def lint_prompt(
                         severity=FindingSeverity.WARNING,
                         section=trace.key,
                         excerpt=item.statement[:200],
-                        justification=(
-                            "La sección se apoya en información inferida; requiere "
-                            "confirmación o revisión."
-                        ),
+                        justification=(t("application.prompt_generation.linter.lint_prompt.018")),
                     )
                 )
         if not trace.item_ids:
@@ -321,7 +342,7 @@ def lint_prompt(
                     severity=FindingSeverity.WARNING,
                     section=trace.key,
                     excerpt="",
-                    justification=("La sección no tiene trazabilidad a la especificación."),
+                    justification=(t("application.prompt_generation.linter.lint_prompt.019")),
                 )
             )
 
@@ -340,7 +361,7 @@ def lint_prompt(
                 severity=(FindingSeverity.ERROR if required_dimension else FindingSeverity.WARNING),
                 section=SECTION_KEYS_BY_DIMENSION.get(item.dimension, ""),
                 excerpt=item.statement[:200],
-                justification="Elemento confirmado sin reflejo trazable en el prompt.",
+                justification=t("application.prompt_generation.linter.lint_prompt.020"),
             )
         )
 

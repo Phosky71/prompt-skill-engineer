@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True, slots=True)
 class SuiteConfig:
-    language: str = "es"
+    language: str = "en"
     max_members: int = 200
     max_dependencies: int = 1_000
     max_contracts: int = 200

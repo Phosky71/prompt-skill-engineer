@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from uuid import UUID
 
 from pse.application.knowledge.config import KnowledgeConfig
+from pse.domain.i18n import t
 from pse.domain.knowledge import (
     KnowledgeAnalysisCategory,
     KnowledgeAnalysisFinding,
@@ -57,7 +58,7 @@ def analyze_knowledge(
                 _finding(
                     KnowledgeAnalysisCategory.VAGUE,
                     KnowledgeAnalysisSeverity.WARNING,
-                    "La entrada tiene muy poco contenido para ser reutilizable.",
+                    t("extra2.application.knowledge.analyzer.analyze_knowledge.001"),
                     entry_ids=(entry.id,),
                     excerpt=entry.title,
                 )
@@ -70,7 +71,7 @@ def analyze_knowledge(
                 _finding(
                     KnowledgeAnalysisCategory.MISSING_ACCEPTANCE,
                     KnowledgeAnalysisSeverity.WARNING,
-                    "El requisito no declara criterios de aceptación.",
+                    t("application.knowledge.analyzer.analyze_knowledge.001"),
                     entry_ids=(entry.id,),
                     excerpt=entry.title,
                 )
@@ -86,7 +87,9 @@ def analyze_knowledge(
                     _finding(
                         KnowledgeAnalysisCategory.INCOMPLETE_DECISION,
                         KnowledgeAnalysisSeverity.WARNING,
-                        "La decisión no documenta: " + ", ".join(missing) + ".",
+                        t("application.knowledge.analyzer.analyze_knowledge.002")
+                        + ", ".join(missing)
+                        + ".",
                         entry_ids=(entry.id,),
                         excerpt=entry.title,
                     )
@@ -96,7 +99,7 @@ def analyze_knowledge(
                 _finding(
                     KnowledgeAnalysisCategory.OBSOLETE,
                     KnowledgeAnalysisSeverity.WARNING,
-                    "La fuente cambió; revisa la vigencia antes de reutilizarla.",
+                    t("application.knowledge.analyzer.analyze_knowledge.003"),
                     entry_ids=(entry.id,),
                     excerpt=entry.title,
                 )
@@ -117,7 +120,7 @@ def analyze_knowledge(
                 _finding(
                     KnowledgeAnalysisCategory.CONTRADICTION,
                     KnowledgeAnalysisSeverity.ERROR,
-                    "Dos entradas confirmadas se contradicen.",
+                    t("extra3.application.knowledge.analyzer.analyze_knowledge.001"),
                     entry_ids=(left.id, right.id),
                 )
             )
@@ -138,7 +141,7 @@ def analyze_knowledge(
                     _finding(
                         KnowledgeAnalysisCategory.DUPLICATE,
                         KnowledgeAnalysisSeverity.WARNING,
-                        f"Entradas casi duplicadas (similitud {ratio:.2f}).",
+                        t("extra5.application.knowledge.analyzer.analyze_knowledge.001", p1=ratio),
                         entry_ids=(first.id, second.id),
                         excerpt=f"{first.stable_key} / {second.stable_key}",
                     )
@@ -148,22 +151,22 @@ def analyze_knowledge(
             _finding(
                 KnowledgeAnalysisCategory.BROKEN_LINK,
                 KnowledgeAnalysisSeverity.ERROR,
-                "Hay enlaces de conocimiento a entidades que ya no existen.",
+                t("extra2.application.knowledge.analyzer.analyze_knowledge.002"),
                 entry_ids=tuple(broken_link_entry_ids),
             )
         )
     present = {entry.type_key for entry in visible}
     for expected, label in (
         ("objective", "objetivo"),
-        ("constraint", "restricción"),
-        ("architecture-decision", "decisión arquitectónica"),
+        ("constraint", t("application.knowledge.analyzer.analyze_knowledge.004")),
+        ("architecture-decision", t("application.knowledge.analyzer.analyze_knowledge.005")),
     ):
         if expected not in present:
             findings.append(
                 _finding(
                     KnowledgeAnalysisCategory.GAP,
                     KnowledgeAnalysisSeverity.INFO,
-                    f"No hay ninguna entrada de tipo {label}.",
+                    t("extra2.application.knowledge.analyzer.analyze_knowledge.003", p1=label),
                 )
             )
     penalty = sum(

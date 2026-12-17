@@ -1,44 +1,47 @@
 # Product brief
 
-## Visión
-PSE es una aplicación TUI local que convierte ideas incompletas en artefactos de instrucciones bien especificados y mantenibles: prompts, skills y suites de skills.
+**English** | [Español](es/PRODUCT_BRIEF.md)
 
-No es solamente un generador de prompts. Es un entorno de ingeniería y mantenimiento de instrucciones para sistemas de IA.
 
-## Usuarios y problema
-El usuario puede tener una intención inicial vaga, una skill existente o una suite completa. Necesita convertirla en especificaciones explícitas, identificar lagunas y contradicciones, generar o mejorar artefactos y conservar el contexto entre sesiones.
+## Vision
+PSE is a local TUI application that turns incomplete ideas into well-specified, maintainable instruction artifacts: prompts, skills, and skill suites.
 
-## Modos principales
-1. Prompt Architect: entrevista y genera prompts estructurados.
-2. Skill Architect: diseña una skill desde cero.
-3. Skill Optimizer: analiza y propone mejoras a una skill existente.
-4. Skill Suite Architect: gestiona un conjunto de skills relacionadas, sus contratos y dependencias.
-5. Project Knowledge: mantiene documentación, decisiones y restricciones asociadas a un proyecto.
-6. History & Versions: consulta cambios, compara versiones y permite revertir cambios.
+It is not just a prompt generator. It is an environment for engineering and maintaining instructions for AI systems.
 
-## Experiencia de entrevista
-- Conversación adaptativa, no formulario rígido.
-- La IA pregunta solo cuando la respuesta puede cambiar materialmente el resultado.
-- Mantener una especificación viva y mostrar qué está confirmado, inferido, pendiente o en conflicto.
-- El usuario puede pausar y reanudar sin perder contexto.
-- El sistema debe distinguir hechos proporcionados por el usuario de inferencias del modelo.
+## Users and problem
+The user may have a vague initial intent, an existing skill, or a complete suite. They need to turn it into explicit specifications, identify gaps and contradictions, generate or improve artifacts, and preserve context across sessions.
+
+## Main modes
+1. Prompt Architect: interviews and generates structured prompts.
+2. Skill Architect: designs a skill from scratch.
+3. Skill Optimizer: analyzes and proposes improvements to an existing skill.
+4. Skill Suite Architect: manages a set of related skills, their contracts, and dependencies.
+5. Project Knowledge: maintains documentation, decisions, and constraints associated with a project.
+6. History & Versions: queries changes, compares versions, and allows reverting changes.
+
+## Interview experience
+- Adaptive conversation, not a rigid form.
+- The AI asks only when the answer can materially change the result.
+- Maintain a living specification and show what is confirmed, inferred, pending, or in conflict.
+- The user can pause and resume without losing context.
+- The system must distinguish facts provided by the user from model inferences.
 
 ## Suites
-Una suite es una entidad de primera clase. Puede contener skills, contratos compartidos, convenciones, dependencias, restricciones y políticas de validación.
-Una modificación debe generar un análisis de impacto: dependencias directas e indirectas, posibles incompatibilidades y pruebas afectadas.
-La aprobación de una modificación de suite debe considerar el conjunto, no solo el archivo modificado.
+A suite is a first-class entity. It can contain skills, shared contracts, conventions, dependencies, constraints, and validation policies.
+A modification must generate an impact analysis: direct and indirect dependencies, possible incompatibilities, and affected tests.
+Approval of a suite modification must consider the whole set, not just the modified file.
 
-## Principios UX
-- Navegación por teclado y menús claros.
-- Interfaz terminal rica mediante Textual.
-- Estados y operaciones largas visibles.
-- Confirmaciones explícitas para operaciones destructivas o aplicación de cambios.
-- No perder trabajo ante cierre inesperado: persistencia incremental.
-- Accesibilidad razonable: atajos visibles y no depender exclusivamente del color.
+## UX principles
+- Keyboard navigation and clear menus.
+- Rich terminal interface via Textual.
+- Visible statuses and long-running operations.
+- Explicit confirmations for destructive operations or applying changes.
+- Do not lose work on unexpected closure: incremental persistence.
+- Reasonable accessibility: visible shortcuts and not relying exclusively on color.
 
-## Fuera del primer incremento
-- Agentes autónomos complejos.
-- Edición automática masiva de suites.
-- Sincronización en nube o servicio web.
-- Colaboración multiusuario.
-- Ejecución arbitraria de código incluido en skills.
+## Out of scope for the first increment
+- Complex autonomous agents.
+- Automatic mass editing of suites.
+- Cloud sync or web service.
+- Multi-user collaboration.
+- Arbitrary execution of code included in skills.

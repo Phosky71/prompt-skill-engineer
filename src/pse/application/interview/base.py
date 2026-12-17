@@ -32,6 +32,7 @@ from pse.domain.errors import (
     InterviewValidationError,
     PSEError,
 )
+from pse.domain.i18n import t
 from pse.domain.interview import (
     Contradiction,
     InterviewQuestion,
@@ -113,9 +114,13 @@ class InterviewServiceBase:
     async def get_or_create_project(self, name: str) -> Project:
         clean = name.strip()
         if not clean:
-            raise InterviewValidationError("El nombre del proyecto no puede estar vacío")
+            raise InterviewValidationError(
+                t("application.interview.base.InterviewServiceBase.get_or_create_project.001")
+            )
         if len(clean) > 200:
-            raise InterviewValidationError("El nombre del proyecto es demasiado largo")
+            raise InterviewValidationError(
+                t("application.interview.base.InterviewServiceBase.get_or_create_project.002")
+            )
         offset = 0
         while True:
             page = await self._projects.list(limit=200, offset=offset)
@@ -144,9 +149,13 @@ class InterviewServiceBase:
         session = await self._sessions.get(session_id)
         interview = await self._interviews.sessions.get(session_id)
         if session is None or interview is None:
-            raise InterviewStateError("La sesión de entrevista no existe")
+            raise InterviewStateError(
+                t("application.interview.base.InterviewServiceBase._load_open.001")
+            )
         if session.status is SessionStatus.COMPLETED:
-            raise InterviewStateError("La sesión de entrevista ya está cerrada")
+            raise InterviewStateError(
+                t("application.interview.base.InterviewServiceBase._load_open.002")
+            )
         specification = await self._specifications.get(session_id)
         state = specification.state if specification is not None else SpecificationState()
         return session, interview, state
@@ -175,7 +184,7 @@ class InterviewServiceBase:
         user_message = (
             error.user_message
             if isinstance(error, PSEError)
-            else "El proveedor no devolvió una respuesta válida para la entrevista."
+            else t("application.interview.base.InterviewServiceBase._persist_error_turn.001")
         )
         now = utc_now()
         turn = InterviewTurn(
@@ -211,7 +220,11 @@ class InterviewServiceBase:
     def _require_length(self, value: str, label: str) -> None:
         if len(value) > MAX_TEXT_LENGTH:
             raise InterviewValidationError(
-                f"La {label} supera el límite de {MAX_TEXT_LENGTH} caracteres"
+                t(
+                    "application.interview.base.InterviewServiceBase._require_length.001",
+                    p1=label,
+                    p2=MAX_TEXT_LENGTH,
+                )
             )
 
     def _default_dimension(self) -> str:
