@@ -18,7 +18,7 @@ The execution contract calls the executable foundation **Phase 1 — technical f
 - **Contract Phase 7** = "Phase 5 - Skill Suite Architect". **Completed.**
 - **Contract Phase 8** = "Phase 6 - Knowledge and lifecycle". **Completed within its per-project knowledge scope.**
 - **Contract Phases 9 and 9.1** = hardening, packaging, full backups, MIT license, and Textual upgrade. **Completed**; remote CI was completed in Phase 10.
-- **Contract Phase 10** = release preparation and first remote CI. **Completed historically**; the former remote is preserved locally as `archived-remote` and its CI was blocked by a spending limit. Active CI is managed in Gitea (Phases 11 and 12).
+- **Contract Phase 10** = release preparation and first remote CI. **Completed historically**; the former remote is preserved locally as `archived-remote` and its CI was blocked by a spending limit. Active automatic CI is managed in Gitea (Phases 11 and 12); the GitHub Actions workflow is manual-only (`workflow_dispatch`).
 
 ## Phase 0 — Repository foundation — COMPLETED
 

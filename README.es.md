@@ -4,6 +4,8 @@
 
 [![CI](https://github.com/Phosky71/prompt-skill-engineer/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Phosky71/prompt-skill-engineer/actions/workflows/ci.yml)
 
+La CI automática se ejecuta fuera de GitHub; el workflow de GitHub Actions es solo manual (`Actions → CI → Run workflow`).
+
 **PSE es un orquestador local-first de prompts para la terminal**: una TUI
 manejada con teclado que convierte ideas incompletas en prompts versionados,
 skills portables y suites de skills coordinadas, manteniendo el conocimiento

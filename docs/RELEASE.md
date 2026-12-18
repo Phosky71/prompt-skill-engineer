@@ -75,8 +75,8 @@ python -m zipfile -l dist\prompt_skill_engineer-0.11.0-py3-none-any.whl
 tar -tf dist\prompt_skill_engineer-0.11.0.tar.gz
 ```
 
-The sdist includes `docs/CLI.md` and the `.gitea/workflows/ci.yml` workflow;
-the packaging test checks both.
+The sdist includes `docs/CLI.md` and both workflows (`.gitea/workflows/ci.yml`
+and `.github/workflows/ci.yml`); the packaging test checks them.
 
 ## 4. Clean installation
 
@@ -121,9 +121,11 @@ To uninstall: `uv tool uninstall prompt-skill-engineer`.
 
 ## 5. CI
 
-`.gitea/workflows/ci.yml` is the only CI workflow. Gitea 1.27.3 reads
-`.gitea/workflows/`; the previous duplicate workflow and its folder were removed
-from the packaging list. The workflow includes:
+`.gitea/workflows/ci.yml` is the automatic CI workflow; it runs on push and
+pull requests and has an opt-in `workflow_dispatch` input for Reflection. The
+separate `.github/workflows/ci.yml` is manual-only (`workflow_dispatch`, Actions
+→ CI → Run workflow). Gitea 1.27.3 reads `.gitea/workflows/`; both workflow
+files are included in the sdist. The Gitea workflow includes:
 
 - real `ubuntu-latest` runner (labels discovered in Gitea: `ubuntu-latest` and
   `trusted-runner`, belonging to the single online runner) and Python 3.11-3.14
@@ -167,10 +169,10 @@ instance runner (`instance-runner`, online, labels `ubuntu-latest` and
 was installed.
 
 **Operating system limitations:** only an instance Linux runner exists on Gitea.
-Windows and macOS are not in the matrix; Windows is tested locally and macOS is
-not verified in this CI. The historical CI of the previous remote was blocked by
-a spending limit and its remote is kept locally as `archived-remote`, currently
-unused.
+Windows and macOS are not in the Gitea matrix; Windows is tested locally and
+macOS is not verified in Gitea CI. The historical CI of the previous remote was
+blocked by a spending limit and its remote is kept locally as `archived-remote`,
+currently unused.
 
 ## 6. Backup and restore
 

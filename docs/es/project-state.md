@@ -27,7 +27,9 @@ editables. No es un servicio web ni depende de un agente externo para arrancar.
 - Comando: `pse` (`src/pse/interface/app.py:main`)
 - CI remota: **Gitea Actions** (`.gitea/workflows/ci.yml`), runner de instancia
   `instance-runner` online con etiquetas `ubuntu-latest` y `trusted-runner`
-  (0 runners de repositorio/org); sin runners Windows ni macOS en Gitea
+  (0 runners de repositorio/org); sin runners Windows ni macOS en Gitea. El
+  workflow de GitHub Actions (`.github/workflows/ci.yml`) es solo manual
+  (`workflow_dispatch`, Actions → CI → Run workflow)
 
 ## Estado actual
 

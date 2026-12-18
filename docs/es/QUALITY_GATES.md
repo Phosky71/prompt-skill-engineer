@@ -94,7 +94,8 @@ Fecha de validación: 2026-12-15.
 La CI del remoto anterior quedó bloqueada por límite de gasto de la cuenta y su
 remoto se conserva localmente como `archived-remote`, sin uso actual. La
 validación local de aquella fase está registrada en el historial de Git y en el
-CHANGELOG; la CI activa es Gitea.
+CHANGELOG; la CI automática activa es Gitea y el workflow de GitHub Actions es
+solo manual (`workflow_dispatch`).
 
 ## Resultado de la migración a Gitea y versión 0.8.2
 
@@ -104,7 +105,7 @@ Fecha de validación: 2026-12-15.
 - `pytest -q -n 4` (orden aleatorio): **568 passed** en la matriz local 3.11–3.14.
 - Cobertura: **96,11 %** (`source = ["pse"]`, 14241 statements, 554 missing; medida con 3.14).
 - `ruff check .` **OK**; `ruff format --check .` **OK**; `mypy src` **OK**; `uv lock --check` **OK**.
-- Workflow Gitea `.gitea/workflows/ci.yml`: único workflow; runner de instancia `instance-runner` online con etiquetas `ubuntu-latest` y `trusted-runner`; Python 3.11–3.14, acciones fijadas por SHA, `actionlint` sin errores; workflow duplicado anterior eliminado.
+- Workflow Gitea `.gitea/workflows/ci.yml`: único workflow de CI en esa fase; runner de instancia `instance-runner` online con etiquetas `ubuntu-latest` y `trusted-runner`; Python 3.11–3.14, acciones fijadas por SHA, `actionlint` sin errores; workflow duplicado anterior eliminado.
 - Inventario de runners: `gh api` devuelve 0 runners autoalojados en el repositorio y la cuenta no tiene organizaciones accesibles; en Gitea hay 0 runners de repositorio, 0 de organización y 1 de instancia (`instance-runner`, online, etiquetas `ubuntu-latest` y `trusted-runner`); en el equipo local no se encontraron servicios, procesos ni directorios típicos de runner. No había runner autoalojado de GitHub que migrar y `INSTALAR_RUNNER_WINDOWS` es `no`; no se instaló ningún runner nuevo.
 - `tests/test_ci_workflow.py` actualizado a `.gitea/workflows/ci.yml`; `tests/test_packaging.py` verifica el workflow en el sdist.
 - `[project.urls]` vacío y README con enlaces relativos; wheel/sdist validados con `twine check` efímero; `METADATA` sin `Project-URL`, URLs internas ni correos.
@@ -148,6 +149,8 @@ Fecha de validación: 2026-12-17.
   Windows requiere privilegios que la CI no garantiza.
 - `.gitattributes` fija `* text=auto eol=lf` para que los fixtures y el código se
   mantengan idénticos en Windows, Linux y macOS.
-- Solo Windows se ejecuta localmente. La CI activa de Gitea valida Linux
-  (`ubuntu-latest`); Windows y macOS no tienen runner en Gitea y no se verifican
-  en la nueva CI (la ejecución histórica del remoto anterior quedó archivada).
+- Solo Windows se ejecuta localmente. La CI automática activa de Gitea valida
+  Linux (`ubuntu-latest`); Windows y macOS no tienen runner en Gitea y no se
+  verifican en la CI automática de Gitea (la ejecución histórica del remoto
+  anterior quedó archivada). El workflow de GitHub Actions es solo manual
+  (`workflow_dispatch`).

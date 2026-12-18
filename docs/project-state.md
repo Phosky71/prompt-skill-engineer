@@ -27,7 +27,9 @@ It is not a web service and does not depend on an external agent to start.
 - Command: `pse` (`src/pse/interface/app.py:main`)
 - Remote CI: **Gitea Actions** (`.gitea/workflows/ci.yml`), instance runner
   `instance-runner` online with labels `ubuntu-latest` and `trusted-runner`
-  (0 repository/org runners); no Windows or macOS runners on Gitea
+  (0 repository/org runners); no Windows or macOS runners on Gitea. The GitHub
+  Actions workflow (`.github/workflows/ci.yml`) is manual-only (`workflow_dispatch`,
+  Actions → CI → Run workflow)
 
 ## Current state
 

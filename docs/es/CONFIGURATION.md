@@ -274,6 +274,7 @@ uv lock
 uv lock --check
 ```
 
-La integración continua ejecuta las mismas comprobaciones en Ubuntu Linux con
-Python 3.11–3.14. La referencia completa de la CLI, instalación global y
-variables en CMD/PowerShell está en [`CLI.md`](CLI.md).
+La integración continua automática ejecuta las mismas comprobaciones fuera de
+GitHub sobre Ubuntu Linux con Python 3.11–3.14. El workflow de GitHub Actions es
+solo manual (`Actions → CI → Run workflow`). La referencia completa de la CLI,
+instalación global y variables en CMD/PowerShell está en [`CLI.md`](CLI.md).

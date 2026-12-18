@@ -50,9 +50,10 @@ The README uses the real workflow URL:
 https://github.com/Phosky71/prompt-skill-engineer/actions/workflows/ci.yml/badge.svg?branch=main
 ```
 
-The workflow and link are valid now, but the badge image will render publicly
-only after the GitHub repository is changed from private to public. Do not add a
-different placeholder URL.
+The workflow is manual-only (`Actions → CI → Run workflow`); automatic CI runs
+on Gitea (`.gitea/workflows/ci.yml`). The workflow and link are valid now, but
+the badge image will render publicly only after the GitHub repository is changed
+from private to public. Do not add a different placeholder URL.
 
 ## Suggested release text
 
@@ -118,7 +119,9 @@ its single Linux runner.
   Dependabot configuration updates those pins weekly.
 - Uses only GitHub-hosted runners: `ubuntu-latest`, `windows-latest`, and
   `macos-latest`; never `self-hosted`.
-- Uses `pull_request`, never `pull_request_target`.
+- Manual-only: triggered only with `workflow_dispatch` (`Actions → CI → Run
+  workflow`); it has no `push` or `pull_request` triggers and never uses
+  `pull_request_target`.
 - Every job has a `timeout-minutes` limit.
 - Requires no repository secrets; optional real Reflection verification remains
   manual in the Gitea workflow with its existing opt-in input.
@@ -132,8 +135,9 @@ its single Linux runner.
       paths were committed.
 - [ ] Confirm the authoring email policy for the public history is accepted; the
       existing commit/tag authoring metadata was not rewritten.
-- [ ] Confirm GitHub Actions is enabled for hosted runners and that no
-      unnecessary repository secrets or write tokens are configured.
+- [ ] Confirm GitHub Actions is enabled for hosted runners for the manual-only
+      workflow and that no unnecessary repository secrets or write tokens are
+      configured.
 - [ ] Keep `GITHUB_YA_PUBLICO=no` until the owner explicitly completes the
       visibility change.
 
@@ -146,9 +150,9 @@ its single Linux runner.
       pushing; stop if the push is not a fast-forward and never use `--force`.
 - [ ] Push `main` and the existing tags without `--force`; do not create new tags
       for repository preparation commits.
-- [ ] Watch GitHub Actions on Linux, Windows, and macOS, then trigger
-      `workflow_dispatch` three times and correct root causes rather than hiding
-      failures with `skip`, `xfail`, or retries.
+- [ ] Trigger the manual GitHub workflow (`Actions → CI → Run workflow`) three
+      times to verify Linux, Windows, and macOS; correct root causes rather than
+      hiding failures with `skip`, `xfail`, or retries.
 - [ ] Set the public description, topics, and features with `gh`:
       description from the section above, the 20 topics above, issues enabled,
       and wiki/discussions disabled unless justified.

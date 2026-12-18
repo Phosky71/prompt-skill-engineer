@@ -4,6 +4,8 @@
 
 [![CI](https://github.com/Phosky71/prompt-skill-engineer/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Phosky71/prompt-skill-engineer/actions/workflows/ci.yml)
 
+Automatic CI runs outside GitHub; the GitHub Actions workflow is manual-only (`Actions → CI → Run workflow`).
+
 **PSE is a local-first prompt orchestrator for the terminal**: a keyboard-driven
 TUI that turns incomplete ideas into versioned prompts, portable skills, and
 coordinated skill suites while keeping persistent project knowledge close to

@@ -52,9 +52,11 @@ El README usa la URL real del workflow:
 https://github.com/Phosky71/prompt-skill-engineer/actions/workflows/ci.yml/badge.svg?branch=main
 ```
 
-El workflow y el enlace son válidos desde ahora, pero la imagen del distintivo
-solo se verá públicamente cuando el repositorio de GitHub deje de ser privado. No
-añadas otra URL de marcador de posición.
+El workflow es solo manual (`Actions → CI → Run workflow`); la CI automática se
+ejecuta en Gitea (`.gitea/workflows/ci.yml`). El workflow y el enlace son válidos
+desde ahora, pero la imagen del distintivo solo se verá públicamente cuando el
+repositorio de GitHub deje de ser privado. No añadas otra URL de marcador de
+posición.
 
 ## Texto sugerido de la release
 
@@ -120,7 +122,9 @@ su único runner Linux.
   Dependabot actualiza esos pins semanalmente.
 - Solo usa runners alojados de GitHub: `ubuntu-latest`, `windows-latest` y
   `macos-latest`; nunca `self-hosted`.
-- Usa `pull_request`, nunca `pull_request_target`.
+- Solo manual: se activa únicamente con `workflow_dispatch` (`Actions → CI → Run
+  workflow`); no tiene disparadores `push` ni `pull_request` y nunca usa
+  `pull_request_target`.
 - Todos los jobs tienen límite `timeout-minutes`.
 - No requiere secretos del repositorio; la verificación real opcional de
   Reflection sigue siendo manual en el workflow de Gitea con su entrada opt-in
@@ -136,8 +140,9 @@ su único runner Linux.
       telemetría ni rutas locales de la máquina.
 - [ ] Confirmar que se acepta la política del correo de autoría para el historial
       público; los metadatos de autoría de commits y tags no se reescribieron.
-- [ ] Confirmar que GitHub Actions está habilitado para runners alojados y que no
-      hay secretos ni tokens de escritura innecesarios configurados.
+- [ ] Confirmar que GitHub Actions está habilitado para runners alojados para el
+      workflow solo manual y que no hay secretos ni tokens de escritura
+      innecesarios configurados.
 - [ ] Mantener `GITHUB_YA_PUBLICO=no` hasta que el propietario complete
       explícitamente el cambio de visibilidad.
 
@@ -151,9 +156,9 @@ su único runner Linux.
       `--force`.
 - [ ] Empujar `main` y los tags existentes sin `--force`; no crear tags nuevos
       para los commits de preparación del repositorio.
-- [ ] Observar GitHub Actions en Linux, Windows y macOS, ejecutar después tres
-      veces `workflow_dispatch` y corregir causas raíz en lugar de ocultar fallos
-      con `skip`, `xfail` o reintentos.
+- [ ] Ejecutar manualmente el workflow de GitHub (`Actions → CI → Run workflow`)
+      tres veces para verificar Linux, Windows y macOS; corregir causas raíz en
+      lugar de ocultar fallos con `skip`, `xfail` o reintentos.
 - [ ] Establecer con `gh` la descripción pública, los topics y las
       características: descripción de la sección anterior, los 20 topics
       anteriores, issues activados y wiki/discussions desactivadas salvo

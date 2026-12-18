@@ -306,6 +306,7 @@ uv lock
 uv lock --check
 ```
 
-Continuous integration runs the same checks on Ubuntu Linux with Python
-3.11–3.14. The complete CLI reference, global installation and CMD/PowerShell
-variables are in [`CLI.md`](CLI.md).
+Automatic continuous integration runs the same checks outside GitHub on Ubuntu
+Linux with Python 3.11–3.14. The GitHub Actions workflow is manual-only
+(`Actions → CI → Run workflow`). The complete CLI reference, global installation
+and CMD/PowerShell variables are in [`CLI.md`](CLI.md).

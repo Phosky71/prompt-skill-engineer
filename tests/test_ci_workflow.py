@@ -12,6 +12,12 @@ def _workflow_text(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
+def _trigger_block(text: str) -> str:
+    match = re.search(r"(?ms)^on:\n(.*?)(?=^\S)", text)
+    assert match is not None, "workflow must define on triggers before the next top-level key"
+    return match.group(1).rstrip()
+
+
 def _job_blocks(text: str) -> dict[str, str]:
     """Return top-level job blocks from a workflow text using indentation."""
     match = re.search(r"(?ms)^jobs:\n(.*)$", text)
@@ -84,9 +90,43 @@ def test_gitea_workflow_uses_least_privilege_and_only_single_gitea_runner() -> N
         )
 
 
+def test_gitea_workflow_has_automatic_and_manual_triggers() -> None:
+    trigger = _trigger_block(_workflow_text(GITEA_WORKFLOW))
+    events = re.findall(r"(?m)^  ([a-z_]+):", trigger)
+    assert events == ["push", "pull_request", "workflow_dispatch"]
+    assert re.search(r"(?m)^  push:\s*$", trigger)
+    assert re.search(r"(?m)^  pull_request:\s*$", trigger)
+    assert re.search(r"(?m)^  workflow_dispatch:\s*$", trigger)
+    assert re.search(r"(?m)^      verify_provider:\s*$", trigger)
+    assert re.search(r"(?m)^        type: boolean\s*$", trigger)
+    assert re.search(r"(?m)^        default: false\s*$", trigger)
+    assert "pull_request_target" not in trigger
+
+
+def test_github_workflow_is_manual_only() -> None:
+    text = _workflow_text(GITHUB_WORKFLOW)
+    assert _trigger_block(text) == "  workflow_dispatch:"
+    assert "pull_request_target" not in text
+    assert "reflection" not in text.lower()
+
+
+def test_only_gitea_reflection_job_references_pse_ai_api_key_secret() -> None:
+    github_text = _workflow_text(GITHUB_WORKFLOW)
+    gitea_text = _workflow_text(GITEA_WORKFLOW)
+    assert re.findall(r"\bsecrets\.[A-Za-z0-9_]+", github_text) == []
+    assert set(re.findall(r"\bsecrets\.[A-Za-z0-9_]+", gitea_text)) == {"secrets.PSE_AI_API_KEY"}
+    for job, block in _job_blocks(gitea_text).items():
+        references = re.findall(r"\bsecrets\.[A-Za-z0-9_]+", block)
+        if job == "reflection":
+            assert references == ["secrets.PSE_AI_API_KEY"]
+            assert "github.event_name == 'workflow_dispatch' && inputs.verify_provider" in block
+        else:
+            assert references == [], f"Gitea job {job} must not reference secrets"
+
+
 def test_github_workflow_uses_hosted_runners_python_matrix_and_least_privilege() -> None:
     text = _workflow_text(GITHUB_WORKFLOW)
-    assert re.search(r"(?m)^on:\n(?:.*\n)*?\s+pull_request:\s*$", text)
+    assert _trigger_block(text) == "  workflow_dispatch:"
     assert "pull_request_target" not in text
     assert "workflow_dispatch:" in text
     assert re.search(r"(?m)^permissions:\n  contents: read$", text)

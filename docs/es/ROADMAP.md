@@ -18,7 +18,7 @@ El contrato de ejecución denomina **Fase 1 — cimentación técnica** a la bas
 - **Fase 7 del contrato** = "Phase 5 - Skill Suite Architect". **Completada.**
 - **Fase 8 del contrato** = "Phase 6 - Knowledge and lifecycle". **Completada en su alcance de conocimiento por proyecto.**
 - **Fase 9 y 9.1 del contrato** = endurecimiento, empaquetado, respaldos completos, licencia MIT y actualización de Textual. **Completadas**; la CI remota se completó en Fase 10.
-- **Fase 10 del contrato** = preparación de lanzamiento y primera CI remota. **Completada históricamente**; el remoto anterior se conserva localmente como `archived-remote` y su CI quedó bloqueada por límite de gasto. La CI activa se gestiona en Gitea (Fases 11 y 12).
+- **Fase 10 del contrato** = preparación de lanzamiento y primera CI remota. **Completada históricamente**; el remoto anterior se conserva localmente como `archived-remote` y su CI quedó bloqueada por límite de gasto. La CI automática activa se gestiona en Gitea (Fases 11 y 12); el workflow de GitHub Actions es solo manual (`workflow_dispatch`).
 
 ## Phase 0 — Repository foundation — COMPLETADA
 

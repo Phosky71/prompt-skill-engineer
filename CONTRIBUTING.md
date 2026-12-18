@@ -33,6 +33,12 @@ The tests use no network and no real credentials. Please do not add `skip`,
 `xfail`, hidden retries, or tests that depend on a user's local machine or home
 directory.
 
+## Continuous integration
+
+Automatic CI runs outside GitHub on push and pull requests. The GitHub Actions
+workflow (`.github/workflows/ci.yml`) is manual-only; start it from
+`Actions → CI → Run workflow`.
+
 For package changes, also build and check the artifacts:
 
 ```powershell

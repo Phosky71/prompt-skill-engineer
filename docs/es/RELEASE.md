@@ -77,8 +77,8 @@ python -m zipfile -l dist\prompt_skill_engineer-0.11.0-py3-none-any.whl
 tar -tf dist\prompt_skill_engineer-0.11.0.tar.gz
 ```
 
-El sdist incluye `docs/CLI.md` y el workflow `.gitea/workflows/ci.yml`; el
-test de empaquetado comprueba ambos.
+El sdist incluye `docs/CLI.md` y ambos workflows (`.gitea/workflows/ci.yml` y
+`.github/workflows/ci.yml`); el test de empaquetado los comprueba.
 
 ## 4. Instalación limpia
 
@@ -123,9 +123,12 @@ Para desinstalar: `uv tool uninstall prompt-skill-engineer`.
 
 ## 5. CI
 
-`.gitea/workflows/ci.yml` es el único workflow de CI. Gitea 1.27.3 lee
-`.gitea/workflows/`; se retiró el workflow duplicado anterior y su carpeta de la
-lista de empaquetado. El workflow incluye:
+`.gitea/workflows/ci.yml` es el workflow de CI automática; se ejecuta en push y
+pull requests y tiene una entrada `workflow_dispatch` opt-in para Reflection. El
+workflow independiente `.github/workflows/ci.yml` es solo manual
+(`workflow_dispatch`, Actions → CI → Run workflow). Gitea 1.27.3 lee
+`.gitea/workflows/`; ambos archivos de workflow están incluidos en el sdist. El
+workflow de Gitea incluye:
 
 - runner real `ubuntu-latest` (etiquetas descubiertas en Gitea: `ubuntu-latest`
   y `trusted-runner`, pertenecientes al único runner online) y matriz Python
@@ -169,10 +172,10 @@ instancia (`instance-runner`, online, etiquetas `ubuntu-latest` y
 runner nuevo.
 
 **Limitaciones por sistema operativo:** solo existe runner Linux de instancia en
-Gitea. Windows y macOS no están en la matriz; Windows se prueba localmente y
-macOS no queda verificado en esta CI. La CI histórica del remoto anterior quedó
-bloqueada por límite de gasto y su remoto se conserva localmente como
-`archived-remote`, sin uso actual.
+Gitea. Windows y macOS no están en la matriz de Gitea; Windows se prueba
+localmente y macOS no queda verificado en la CI de Gitea. La CI histórica del
+remoto anterior quedó bloqueada por límite de gasto y su remoto se conserva
+localmente como `archived-remote`, sin uso actual.
 
 ## 6. Respaldo y restauración
 
