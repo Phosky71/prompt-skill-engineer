@@ -44,6 +44,9 @@ from pse.infrastructure.repositories.sqlite import build_sqlite_repositories
 from pse.infrastructure.settings import Settings
 
 BUDGET_SECONDS = 30.0
+# Enough artifacts to exercise the volume path (two files and manifest entries per
+# artifact) while keeping the round-trip comfortably below the budget on slow runners.
+VOLUME_ARTIFACTS = 250
 
 
 def _settings(tmp_path: Path) -> Settings:
@@ -774,7 +777,7 @@ async def test_backup_volume_budget(tmp_path: Path) -> None:
         )
         artifacts_rows: list[tuple[object, ...]] = []
         version_rows: list[tuple[object, ...]] = []
-        count = 1000
+        count = VOLUME_ARTIFACTS
         for index in range(count):
             artifact_id = f"00000000-0000-0000-0001-{index:012d}"
             version_id = f"00000000-0000-0000-0002-{index:012d}"

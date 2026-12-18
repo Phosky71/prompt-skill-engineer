@@ -101,9 +101,10 @@ async def test_history_content_and_diff_navigation(
         await asyncio.wait_for(app.screen.ready.wait(), timeout=5)
         diff = app.screen.query_one("#diff-body").renderable
         assert "+segunda" in diff
-        await pilot.press("escape", "escape", "escape")
-        await pilot.pause()
-        assert isinstance(app.screen, MainMenuScreen)
+        for expected_screen in (ArtifactVersionsScreen, HistoryScreen, MainMenuScreen):
+            await pilot.press("escape")
+            await pilot.pause()
+            assert isinstance(app.screen, expected_screen)
         await pilot.press("q")
 
 

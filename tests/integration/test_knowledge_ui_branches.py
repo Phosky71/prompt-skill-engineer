@@ -50,6 +50,14 @@ async def _wait_for_worker(pilot, screen, timeout: float = 8.0) -> None:
     )
 
 
+async def _wait_for_screen_workers(pilot, screen, timeout: float = 8.0) -> None:
+    await _wait_until(
+        pilot,
+        lambda: all(worker.is_finished for worker in screen.workers),
+        timeout=timeout,
+    )
+
+
 async def _wait_error_screen(pilot, app) -> None:
     await _wait_until(
         pilot,
@@ -96,11 +104,13 @@ async def test_knowledge_management_and_workspace_error_branches(
         await asyncio.wait_for(management.ready.wait(), timeout=5)
         management.on_list_view_selected(SimpleNamespace(list_view=SimpleNamespace(index=99)))
         management.action_archive()
+        await _wait_for_screen_workers(pilot, management)
         await _wait_for_project_status(
             pilot, context.knowledge_service, first.project.id, "archived"
         )
         management.action_delete()
         management.action_delete()
+        await _wait_for_screen_workers(pilot, management)
         await _wait_for_project_status(
             pilot, context.knowledge_service, first.project.id, "deleted"
         )
