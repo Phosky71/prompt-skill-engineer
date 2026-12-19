@@ -97,6 +97,10 @@ Scripts are inert: they are written as text and never executed.
 Review combines deterministic findings and AI findings. AI findings are
 discarded if they point to a nonexistent section or resource; if they propose
 text identical to the original, they become informational without a proposal.
+When the session has an attached approved context package, skill generation and
+AI review include its exact approved text as delimited untrusted data and the
+context gate validates approval, hashes, active project, and `never_send` while
+logging each provider attempt in the metadata-only send log.
 
 Proposals are saved with `PromptProposal` and shown with a diff. Before
 applying:

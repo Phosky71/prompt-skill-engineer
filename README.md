@@ -16,7 +16,7 @@ to start.
 It is aimed at developers, technical writers, and prompt or skill authors who
 want reproducible, reviewable AI instruction assets without a hosted service.
 
-- Version **0.11.0**, SQLite schema **8**, Python **3.11–3.14**, MIT license.
+- Version **0.11.0**, SQLite schema **9**, Python **3.11–3.14**, MIT license.
 - English by default with complete selectable Spanish (`--language en|es`,
   `PSE_LANGUAGE`, and `pse language show|set`).
 - Providers: offline `fake` (default), optional `reflection`, and
@@ -65,7 +65,14 @@ masked in the UI, logs, index, packages, and sent context.
 
 For a faster read-only snapshot of a repository, `pse context` writes
 deterministic Markdown with a directory tree, omitted-file reasons, masked
-secrets, and file contents. Paste it into a chat or save it with `--output`.
+secrets, and file contents. Paste it into a chat, save it with `--output`, or
+enter a local project folder in the **Project Knowledge** context package
+screen (`P`): `B` scans it read-only with the same scanner and shows a
+date-free, budgeted preview and hash; `A` approves that exact hash; `S` sends
+it for analysis. Approved package IDs can then be attached to interviews,
+prompt/skill generation and review, and skill optimization, where the package
+text reaches the provider only as delimited untrusted data and every call is
+recorded in the metadata-only send log.
 
 ### The seven sections of the terminal UI
 
@@ -217,11 +224,16 @@ the non-secret `provider.json` profile.
   knowledge sending happen only when you initiate them.
 - **Approved knowledge context:** Project Knowledge reaches a provider only via
   a previewed context package with budget limits, hash approval, a `never_send`
-  policy, and an auditable send record. Secrets are masked before leaving the
-  machine and there is no option to include detected secrets.
+  policy, and an auditable send record. Project scan packages reuse the
+  `pse context` scanner, store a deterministic date-free scan hash with their
+  project and label, and can feed interviews, prompt generation/review, skill
+  generation/review, and skill optimization only after approval. Secrets are
+  masked before leaving the machine and there is no option to include detected
+  secrets.
 - **Safe `pse context`:** read-only, no project code execution, no network or AI
   provider, no following symlinks/junctions, sensitive files excluded, secrets
-  masked, and no writes except the explicit `--output` path.
+  masked, and no writes except the explicit `--output` path. `pse context`
+  itself never creates a package or starts a provider.
 - **Credentials and backups:** API keys live in the environment or secure system
   credential store, never in profiles or artifacts. Backups are complete local
   archives and are not encrypted; store them with restrictive permissions.

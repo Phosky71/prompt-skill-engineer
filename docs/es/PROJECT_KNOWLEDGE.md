@@ -30,8 +30,8 @@ Entradas de conocimiento (Markdown versionado + metadatos SQLite)
 | `KnowledgeRelation` | Relación entre entradas: sustituye, contradice, depende de o deriva de. |
 | `KnowledgeProjectProfile` | Estado del proyecto (activo, archivado, eliminado) y política de contexto. |
 | `KnowledgeContextPolicy` | Tipos permitidos, inclusión de inferidas/secretos, presupuesto de caracteres/tokens y modo `never_send`. |
-| `KnowledgeContextPackage` | Selección de entradas con versión exacta, razones, texto enmascarado, hash, presupuesto y estado. |
-| `KnowledgeSendLog` | Auditoría de cada envío: proveedor, modelo, finalidad, hash, tamaño, entradas y resultado. |
+| `KnowledgeContextPackage` | Entradas de conocimiento seleccionadas o un escaneo de proyecto de solo lectura con metadatos de origen, versión/hash de escaneo exactos, texto enmascarado, hash del paquete, presupuesto y estado. |
+| `KnowledgeSendLog` | Auditoría de cada envío: proveedor, modelo, propósito, hash del paquete, hash de escaneo si existe, tamaño, entradas y resultado. |
 | `KnowledgeImportJob` | Importación de documentos con informe, duplicados y recuperación. |
 | `KnowledgeProposal` | Propuesta revisable de creación o actualización, con justificación, diff y estado. |
 | `KnowledgeAnalysis` | Hallazgos deterministas + IA, severidad, origen y puntuación. |
@@ -61,6 +61,11 @@ La migración **8** añade, sin modificar migraciones anteriores:
   `knowledge_session_contexts`.
 - `knowledge_proposals`, `knowledge_analyses`, `knowledge_search`.
 - `interview_contradictions.knowledge_entry_id` para trazar contradicciones.
+
+La migración **9** añade, sin modificar migraciones anteriores, las columnas de
+metadatos de escaneo de proyecto `source_kind`, `source_label` y
+`source_scan_hash` en `knowledge_context_packages`, y `source_scan_hash` en
+`knowledge_sends`.
 
 Cada entrada se guarda como archivo Markdown normal en el `ArtifactStore`
 (`knowledge/<project>/<entry>.md`), con metadatos y hashes en SQLite. Editar,
@@ -111,10 +116,27 @@ configuración.
 Un paquete contiene:
 
 - tarea, finalidad, presupuesto de caracteres y tokens aproximados
-  (`caracteres // 4`, con mínimo 1);
-- entradas seleccionadas con su versión exacta y razón de inclusión;
+  (`(caracteres + 3) // 4`, con mínimo 1);
+- para conocimiento curado: entradas seleccionadas con su versión exacta y razón
+  de inclusión;
+- para escaneos de proyecto: `source_kind=project_scan`, la etiqueta del
+  proyecto, el SHA-256 del escaneo determinista sin fecha de `pse context` y el
+  texto exacto del escaneo con presupuesto (no se crean entradas de
+  conocimiento);
 - contenido enmascarado y hashes;
-- resumen de lo omitido por tipo, estado, vigencia, secretos o presupuesto.
+- resumen de lo omitido por tipo, estado, vigencia, secretos, reglas de escaneo
+  o presupuesto.
+
+Los paquetes de escaneo reutilizan `application/context.py`
+(`build_project_context` y `render_context`) con los mismos límites,
+exclusiones por defecto, subconjunto seguro del `.gitignore` de la raíz,
+exclusión de archivos secretos, enmascaramiento, rechazo de symlinks/junctions y
+sin ejecución de código del proyecto que `pse context`. El escaneo es siempre
+sin fecha, etiqueta el origen de forma determinista con el nombre de la carpeta,
+y el paquete renderizado respeta estrictamente `budget_chars` y
+`budget_tokens`; el contenido que excede el presupuesto se trunca con un
+marcador explícito. La vista previa muestra la etiqueta de origen, el hash de
+escaneo, el hash del paquete, el texto exacto y las omisiones.
 
 Flujo obligatorio:
 
@@ -123,31 +145,52 @@ Flujo obligatorio:
 2. La aprobación fija `approved_hash`; si el texto cambia después, se bloquea.
 3. El envío exige confirmación explícita, un paquete aprobado, proyecto activo y
    `never_send=False`.
-4. Solo `service_context` llama al proveedor. El texto enviado procede del
-   paquete almacenado, no se reconstruye.
-5. Cada intento se registra en `knowledge_sends` con hash, tamaño, proveedor,
-   modelo y resultado, sin guardar contenido sensible.
+4. Dentro de Project Knowledge solo `service_context` llama al proveedor. El
+   texto enviado procede del paquete almacenado, no se reconstruye. Los flujos
+   del orquestador (entrevistas, generación y revisión de prompts/skills y
+   análisis de optimización de skills) reciben el texto del paquete aprobado
+   solo mediante la puerta de contexto, que revalida aprobación, hashes, estado
+   del proyecto y `never_send` antes de cada llamada al proveedor.
+5. Cada intento se registra en `knowledge_sends` con hash del paquete, tamaño,
+   proveedor, modelo, propósito, hash de escaneo si existe y resultado, sin
+   guardar contenido sensible, rutas ni claves.
 6. La IA de análisis y de propuestas recibe únicamente el paquete aprobado.
 
-El proveedor `fake` se muestra igualmente como proveedor activo local/simulado.
-Un test de arquitectura comprueba que ningún otro módulo de conocimiento llama
-al modelo y que no se usan `exec`, `eval` ni subprocess.
+El proveedor `fake` se muestra igualmente como proveedor activo local/simulado y
+no hace llamadas de red. Un test de arquitectura comprueba que ningún otro
+módulo de conocimiento llama al modelo y que no se usan `exec`, `eval` ni
+subprocess.
 
 ## Integración con flujos
 
-- Entrevistas de Prompt y Skill aceptan un ID de paquete aprobado. La
-  especificación se precarga como **inferida**, con `knowledge_entry_id` y
-  referencia a la entrada; el usuario confirma, edita o rechaza.
+- Entrevistas de Prompt y Skill aceptan un ID de paquete aprobado. Al iniciar una
+  entrevista, el paquete se adjunta antes de la primera llamada al proveedor,
+  de modo que el primer turno ya incluye su texto aprobado exacto como datos no
+  confiables delimitados. Los paquetes de conocimiento curado además precargan
+  la especificación como **inferida**, con `knowledge_entry_id` y referencia a
+  la entrada; el usuario confirma, edita o rechaza. Los paquetes de escaneo de
+  proyecto no tienen entradas y no añaden elementos inferidos.
 - Las contradicciones entre la especificación confirmada y el conocimiento
   inferido se registran como contradicciones abiertas de la especificación de la entrevista, con el
   `knowledge_entry_id` trazable.
+- La generación y la revisión con IA de prompts y skills incluyen el texto del
+  paquete aprobado de la sesión como datos no confiables delimitados; cada
+  intento contra el proveedor queda en el registro de envíos solo con
+  metadatos, con los hashes de paquete/escaneo y el propósito.
 - Los artefactos generados guardan el paquete y las entradas usadas mediante
   `knowledge_usages`; la UI de Prompt y Skill lo registra al generar.
-- Suite y Skill Optimization ofrecen un campo visible de paquete aprobado y
-  registran el uso al aplicar/importar.
+- Las importaciones de Skill Optimization pueden adjuntar un paquete aprobado a
+  la sesión de importación (incluido un paquete del proyecto donde vive la skill
+  escaneada); su análisis con IA incluye ese texto y registra el envío. Suite y
+  Skill Optimization ofrecen un campo visible de paquete aprobado y registran el
+  uso al aplicar/importar.
 - Al cerrar una sesión se pueden generar propuestas deterministas desde los
   ítems confirmados; aceptar una propuesta crea/actualiza una entrada. La
   variante IA también existe y usa un paquete aprobado.
+- Los resultados siguen siendo reproducibles a partir de metadatos: el paquete
+  guarda ID de proyecto, tipo de origen, etiqueta, hash de escaneo y hashes
+  renderizado/aprobado, y el registro de envíos anota propósito y hashes por
+  llamada al proveedor.
 
 ## Análisis y propuestas
 
@@ -187,6 +230,8 @@ Variables principales: `PSE_KNOWLEDGE_MAX_ENTRIES`,
 ## Límites
 
 - Sin embeddings, bases vectoriales, sincronización remota ni multiusuario.
-- Sin ZIP/PDF/URL ni importación automática de proyectos completos.
-- Sin envío de conocimiento fuera del paquete aprobado.
+- Sin ZIP/PDF/URL ni importación automática de proyectos completos; los paquetes
+  de escaneo de proyecto son borradores explícitos con vista previa y no crean
+  entradas de conocimiento.
+- Sin envío de conocimiento ni contexto de proyecto fuera del paquete aprobado.
 - Reflection Beam real sigue sin verificarse si no hay clave.

@@ -197,6 +197,24 @@ exact hash; then press `S` to submit it. The policy (`O`) can set `never_send`,
 which blocks all submissions. The submission log (`S` in the workspace) records
 provider, model, sizes, and status, never the API key or entry content.
 
+To use a local project snapshot, open the context package screen (`P`) and
+enter an optional local project folder in the project path field. Pressing `B`
+runs the same read-only `pse context` scanner (date-free) and builds a draft
+package with a deterministic scan hash, source label, exact preview, and
+character/token budget; press `A` to approve that preview hash, then `S` to
+submit it. Project scan packages store the project ID, source label, and scan
+hash together with the package and the metadata-only send log (provider,
+model, purpose, hashes, sizes, and status; never content, paths, or keys).
+`never_send` blocks all sends.
+
+Approved package IDs can be attached to new Prompt Engineering or Skill
+Creation interviews (before the first turn), to the Skill Optimization import
+screen, and to workspace flows. During provider calls for interviews, prompt
+generation/review, skill generation/review, and skill optimization analysis,
+PSE appends the exact approved package text as delimited untrusted data; each
+call is recorded with its purpose and result. The `pse context` CLI command
+itself remains read-only, creates no package, and never calls a provider.
+
 ### Workspaces
 
 Each main section is a flow of screens: a list or management screen, optional
@@ -335,14 +353,14 @@ Python version, bytes, and counts vary):
 PSE doctor
 Application: 0.11.0
 Python: 3.14.10
-Schema: 8 (latest: 8)
+Schema: 9 (latest: 9)
 Data: <data_dir>
 Database: <data_dir>\pse.sqlite3
 Artifacts: <data_dir>\artifacts
 Logs: <data_dir>\logs
 ...
 Checks:
-[OK] SQLite schema: 8 (last: 8)
+[OK] SQLite schema: 9 (last: 9)
 [OK] SQLite integrity: ok
 [OK] Foreign keys: no violations
 [OK] Artifacts: 0 verified
@@ -724,13 +742,15 @@ Related screens use these shortcuts:
 | Import screen | `F8` preview; `F9` import; accepted/skipped files and reasons are previewed before anything is written; interrupted imports are recovered at startup |
 | Policy screen | `Ctrl+S` save; `never_send` blocks all submissions, including previously approved packages |
 | Proposals screen | `A` accept; `D` reject; `Esc` back |
-| Context package screen | `Space` include/exclude the selected entry; `B` build preview and hash; `A` approve the exact hash; `S` submit and analyze; `Esc` back |
+| Context package screen | `Space` include/exclude the selected entry; project path field scans a local folder read-only; `B` build preview and hash; `A` approve the exact hash; `S` submit and analyze; `Esc` back |
 
 A context package preview shows the task, selected entries, exclusions, exact
-character/token budget, and hash. `A` only approves the current preview; any
-change invalidates it. `S` requires approval first; the submission and result
-status are reported and logged without the API key or content. With `never_send`, `S`
-does not send anything.
+character/token budget, and hash. With a project path, the preview instead
+shows the source label, scan SHA-256, budgeted scan text, and package hash;
+leave the path empty to package selected knowledge entries as before. `A` only
+approves the current preview; any change invalidates it. `S` requires approval
+first; the submission and result status are reported and logged without the API
+key or content. With `never_send`, `S` does not send anything.
 
 ### History & Versions
 

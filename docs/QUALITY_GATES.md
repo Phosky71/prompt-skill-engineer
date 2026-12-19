@@ -45,7 +45,7 @@ Environments used: `.venv311` (user-created and preserved), `.venv312`, `.venv31
 
 1. **Correctness:** unit and integration tests cover expected and failure paths. Tests in `skip` are not accepted to hide failures.
 2. **Types and schemas:** `mypy src` in `strict`, Pydantic validating models/configuration, and `ruff` with no errors.
-3. **Persistence and backups:** migrations from empty and from every schema 1–8 with data; `integrity_check` and `foreign_key_check`; idempotent repetition; rollback; rejection of future databases without modifying them; full ZIP backup with database, artifacts, and manifest; concurrent inconsistency detection; validated restoration before touching anything, full `pre-restore` backup, recovery journal, legacy/`--db-only` compatibility, rotation and permissions; pagination; round-trip; reconnection.
+3. **Persistence and backups:** migrations from empty and from every schema 1–9 with data; `integrity_check` and `foreign_key_check`; idempotent repetition; rollback; rejection of future databases without modifying them; full ZIP backup with database, artifacts, and manifest; concurrent inconsistency detection; validated restoration before touching anything, full `pre-restore` backup, recovery journal, legacy/`--db-only` compatibility, rotation and permissions; pagination; round-trip; reconnection.
 4. **Store:** create/version/read/diff/revert cycle; simulated failure before commit with no orphans; canonical publication completed after a failure; snapshot and canonical file integrity; journal and quarantine; adoption of external edits.
 5. **Interview:** valid and invalid JSON with bounded repair; nonexistent references; attempts to downgrade confirmed items; repeated questions; instruction injection; cancellation; resumption; forced closure; versioned artifact.
 6. **Prompt:** generation with coverage and traceability; malformed JSON/extra fields; open items as facts; deterministic linter; AI review with invalid locations; stale/overlapping proposals; atomic application; secure export; manual editing; reconciliation; reference scenarios.
@@ -78,8 +78,8 @@ Validation date: 2026-12-15.
 - `uv lock --check`: **green** (project 0.8.1, Textual 8.2.8).
 - MIT license: `LICENSE` in `.dist-info/licenses/LICENSE` of the wheel and root of the sdist; `License-Expression: MIT` and `License-File: LICENSE` in metadata; packaging test green.
 - Full backups: round-trip with projects, sessions, versioned artifacts, suites, knowledge, and packages; 27 adversarial/extra tests; restoration from schema 7 with migration; volume of 1,000 artifacts.
-- Migrations 1–8, integrity, foreign keys, future schema, and corruption tested.
-- Wheel and sdist cleanly installed on 3.11–3.14, with `pse --version`, headless smoke (templates, styles, schema 8), and `pse doctor`.
+- Migrations 1–9, integrity, foreign keys, future schema, and corruption tested.
+- Wheel and sdist cleanly installed on 3.11–3.14, with `pse --version`, headless smoke (templates, styles, schema 9), and `pse doctor`.
 - `pip-audit` (2.10.1): **no known vulnerabilities**. `actionlint 1.7.12`: **no errors**.
 - Textual 8.2.8 across the entire matrix; isolated 1.0.0 vs 8.2.8 evaluation documented in ADR-046.
 - Real Reflection Beam verification: **not performed** due to the absence of `PSE_AI_API_KEY`/`REFLECTION_API_KEY`; command ready and tested with doubles.

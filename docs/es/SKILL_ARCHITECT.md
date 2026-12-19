@@ -98,6 +98,11 @@ Los scripts son inertes: se escriben como texto y nunca se ejecutan.
 La revisión combina hallazgos deterministas y hallazgos de IA. Los hallazgos
 de IA se descartan si apuntan a una sección o recurso inexistente; si proponen
 un texto idéntico al original, se convierten en informativos sin propuesta.
+Cuando la sesión tiene adjunto un paquete de contexto aprobado, la generación y
+la revisión IA de skills incluyen su texto aprobado exacto como datos no
+confiables delimitados y la puerta de contexto valida aprobación, hashes,
+proyecto activo y `never_send` mientras registra cada intento contra el
+proveedor en el historial de envíos solo con metadatos.
 
 Las propuestas se guardan con `PromptProposal` y se muestran con diff. Antes
 de aplicar:

@@ -45,7 +45,7 @@ Entornos usados: `.venv311` (creado por el usuario y preservado), `.venv312`, `.
 
 1. **Corrección:** tests unitarios y de integración cubren caminos esperados y de fallo. No se aceptan tests en `skip` para ocultar fallos.
 2. **Tipos y esquemas:** `mypy src` en `strict`, Pydantic validando modelos/configuración y `ruff` sin errores.
-3. **Persistencia y respaldos:** migraciones desde vacío y desde cada esquema 1–8 con datos; `integrity_check` y `foreign_key_check`; repetición idempotente; rollback; rechazo de bases futuras sin modificarlas; respaldo completo ZIP con base, artefactos y manifiesto; detección de inconsistencia concurrente; restauración validada antes de tocar nada, respaldo `pre-restore` completo, journal de recuperación, compatibilidad legacy/`--db-only`, rotación y permisos; paginación; round-trip; reconexión.
+3. **Persistencia y respaldos:** migraciones desde vacío y desde cada esquema 1-9 con datos; `integrity_check` y `foreign_key_check`; repetición idempotente; rollback; rechazo de bases futuras sin modificarlas; respaldo completo ZIP con base, artefactos y manifiesto; detección de inconsistencia concurrente; restauración validada antes de tocar nada, respaldo `pre-restore` completo, journal de recuperación, compatibilidad legacy/`--db-only`, rotación y permisos; paginación; round-trip; reconexión.
 4. **Almacén:** ciclo crear/versionar/leer/diff/revertir; fallo simulado antes del commit sin huérfanos; publicación del canónico completada tras un fallo; integridad de snapshot y archivo canónico; journal y cuarentena; adopción de edición externa.
 5. **Entrevista:** JSON válido e inválido con reparación acotada; referencias inexistentes; intentos de degradar ítems confirmados; preguntas repetidas; inyección de instrucciones; cancelación; reanudación; cierre forzado; artefacto versionado.
 6. **Prompt:** generación con cobertura y trazabilidad; JSON malformado/campos extra; pendientes como hechos; linter determinista; revisión IA con ubicaciones inválidas; propuestas obsoletas/solapadas; aplicación atómica; exportación segura; edición manual; reconciliación; escenarios de referencia.
@@ -78,8 +78,8 @@ Fecha de validación: 2026-12-15.
 - `uv lock --check`: **verde** (proyecto 0.8.1, Textual 8.2.8).
 - Licencia MIT: `LICENSE` en `.dist-info/licenses/LICENSE` del wheel y raíz del sdist; `License-Expression: MIT` y `License-File: LICENSE` en metadatos; test de empaquetado en verde.
 - Respaldos completos: ida y vuelta con proyectos, sesiones, artefactos versionados, suites, conocimiento y paquetes; 27 tests adversariales/extra; restauración desde esquema 7 con migración; volumen de 1.000 artefactos.
-- Migraciones 1–8, integridad, claves foráneas, esquema futuro y corrupción probados.
-- Wheel y sdist instalados limpiamente en 3.11–3.14, con `pse --version`, smoke headless (plantillas, estilos, esquema 8) y `pse doctor`.
+- Migraciones 1-9, integridad, claves foráneas, esquema futuro y corrupción probados.
+- Wheel y sdist instalados limpiamente en 3.11–3.14, con `pse --version`, smoke headless (plantillas, estilos, esquema 9) y `pse doctor`.
 - `pip-audit` (2.10.1): **sin vulnerabilidades conocidas**. `actionlint 1.7.12`: **sin errores**.
 - Textual 8.2.8 en toda la matriz; evaluación aislada 1.0.0 vs 8.2.8 documentada en ADR-046.
 - Verificación real de Reflection Beam: **no realizada** por ausencia de `PSE_AI_API_KEY`/`REFLECTION_API_KEY`; comando listo y probado con dobles.

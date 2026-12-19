@@ -22,7 +22,7 @@ It is not a web service and does not depend on an external agent to start.
 - Providers: `fake` (default), `reflection`, and `openai_compatible`;
   credentials in `PSE_AI_API_KEY` or secure `keyring` store (service `pse`)
 - Textual: **8.2.8** (`>=8.2.8,<9.0`)
-- Current SQLite schema: **8**
+- Current SQLite schema: **9**
 - Language: Python **3.11-3.14**
 - Command: `pse` (`src/pse/interface/app.py:main`)
 - Remote CI: **Gitea Actions** (`.gitea/workflows/ci.yml`), instance runner
@@ -90,7 +90,7 @@ All main menu sections are available.
 - `ruff check .`, `ruff format --check .`, `mypy src`, `uv lock --check` (project 0.9.0, Textual 8.2.8), and `actionlint` green.
 - `pse context`: 40 new tests (unit, integration, architecture, and matching of `docs/CLI.md` against real `--help`); `docs/USAGE_GUIDE.md` linked from README and `CLI.md`, with a sync test against real help (`tests/unit/test_usage_docs.py`) and sdist verification; clean install of wheel and sdist on 3.11–3.14 with smoke of `pse context` run from another directory; Gitea CI green four times on `main` and on tag `v0.9.0`.
 - Phase 10 stability: 19 runs with random order and 4 workers, 0 failures (567 tests per run).
-- Migrations from every schema 1-8 with integrity and foreign keys; rejection of future schema and corruption.
+- Migrations from every schema 1-9 with integrity and foreign keys; rejection of future schema and corruption.
 - Wheel and sdist (with `LICENSE` in `.dist-info/licenses/LICENSE` and sdist) installed cleanly on 3.11-3.14, with headless smoke and `pse doctor`; ephemeral `twine check` passed.
 - Complete backups: round-trip with data from all phases, 40 backup tests (round-trip and adversarial), volume of 1,000 artifacts, concurrency, zip-slip/zip bombs, future schema, and interruption recovery.
 - `pip-audit` (2.10.1) with no known vulnerabilities; `actionlint 1.7.12` with no errors on the Gitea workflow.

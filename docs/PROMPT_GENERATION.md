@@ -89,6 +89,15 @@ The report combines deterministic rules and AI findings. The deterministic part 
 
 ## AI review
 
+When the session has an attached approved context package (including a
+date-free project scan package built from `pse context`), prompt generation and
+AI review append the exact approved package text to the user prompt as
+delimited untrusted data. Before every provider call the context gate checks
+approval, preview hashes, active project, and `never_send`; each attempt is
+recorded in the metadata-only send log with purpose, package/scan hashes,
+provider, model, sizes, and status. With no attached package the prompts are
+unchanged.
+
 `PromptReviewOutput` returns findings with category, severity, section, exact fragment, justification, and optional proposed change. The application:
 
 - discards findings that reference nonexistent sections or fragments that are not literally in the section;

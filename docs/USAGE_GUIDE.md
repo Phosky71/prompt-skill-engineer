@@ -328,7 +328,7 @@ Example output (trimmed; paths are shown as passed by `pse`):
 PSE doctor
 Application: 0.11.0
 Python: 3.14.10
-Schema: 8 (latest: 8)
+Schema: 9 (latest: 9)
 Data: C:\ruta\a\datos
 Database: C:\ruta\a\datos\pse.sqlite3
 Artifacts: C:\ruta\a\datos\artifacts
@@ -363,7 +363,7 @@ checks area; the path and sizes will vary on your machine):
 PSE doctor
 Application: 0.11.0
 Python: 3.14.10
-Schema: 8 (latest: 8)
+Schema: 9 (latest: 9)
 Data: C:\ruta\a\datos
 Database: C:\ruta\a\datos\pse.sqlite3
 Artifacts: C:\ruta\a\datos\artifacts
@@ -372,7 +372,7 @@ Provider: fake / Beam-1.0-501B-A23B (credential missing)
 Data size: 583168 bytes
 
 Checks:
-[OK] SQLite schema: 8 (latest: 8)
+[OK] SQLite schema: 9 (latest: 9)
 [OK] SQLite integrity: ok
 [OK] Foreign keys: no violations
 [OK] Artifacts: 0 verified
@@ -508,6 +508,15 @@ Reads a project in **read-only** mode and generates Markdown with a tree,
 omitted files and their reason, masked secrets, and text contents. By default
 it writes to `stdout` in UTF-8; with `-o`/`--output` it saves to a file.
 
+`pse context` itself never writes PSE data, never creates a context package,
+and never calls a provider. To feed the same scanned project context to PSE's
+orchestrator, open **Project Knowledge**, press `P`, enter the local project
+folder in the optional project path field, press `B` to build the date-free
+preview with its budget, scan SHA-256, and package hash, press `A` to approve
+that hash, and attach the package ID to a new interview, the Skill Optimization
+import screen, or a workspace. All provider calls using the package stay gated
+by approval, hash, `never_send`, and the metadata-only send log.
+
 ```bat
 pse context --no-date mi-proyecto
 echo %ERRORLEVEL%
@@ -580,7 +589,9 @@ execute project code, does not call AI providers, does not access the network,
 and does not load the provider/data `PSE_*` configuration or `pse.toml`; for
 the output language it only reads `PSE_LANGUAGE` and the persisted language
 under `--data-dir` (or `PSE_DATA_DIR`). The only file it can create or overwrite
-is the one specified with `--output`.
+is the one specified with `--output`. The standalone command also does not
+create packages; packaging a scan for the orchestrator is an explicit TUI
+action in the Project Knowledge context package screen.
 
 The Markdown output contains:
 

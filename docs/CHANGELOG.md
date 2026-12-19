@@ -4,6 +4,24 @@
 
 ## [Unreleased]
 
+### Added
+
+- Project scan context packages: the Project Knowledge context package screen
+  accepts an optional local folder, builds a deterministic date-free preview
+  from the read-only `pse context` scanner with source label, scan SHA-256,
+  package hash, and hard character/token budgets, and preserves preview,
+  hash approval, `never_send`, and metadata-only send logging.
+- Approved package text feeds interviews (including the first turn), prompt
+  and skill generation/review, and skill optimization analysis as delimited
+  untrusted data through a validated context gate; `pse context` CLI stays
+  read-only with no network, provider, or package writes.
+
+### Changed
+
+- SQLite schema migration 9 adds project scan source metadata columns without
+  modifying earlier migrations; `README.md`, `README.es.md`, and bilingual
+  user/CLI/knowledge documentation describe the package and orchestration flow.
+
 ## [0.11.0] - 2026-12-17
 
 ### Added

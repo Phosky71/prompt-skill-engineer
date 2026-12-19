@@ -4,6 +4,27 @@
 
 ## [Unreleased]
 
+### Añadido
+
+- Paquetes de contexto de escaneo de proyecto: la pantalla de paquete de
+  contexto de Project Knowledge acepta una carpeta local opcional, construye
+  una vista previa determinista sin fecha con el escáner de solo lectura
+  `pse context` con etiqueta de origen, SHA-256 del escaneo, hash del paquete y
+  presupuestos estrictos de caracteres/tokens, y conserva vista previa,
+  aprobación por hash, `never_send` y registro de envíos solo con metadatos.
+- El texto del paquete aprobado alimenta entrevistas (incluido el primer
+  turno), generación y revisión de prompts y skills, y análisis de optimización
+  de skills como datos no confiables delimitados mediante una puerta de
+  contexto validada; `pse context` de la CLI sigue siendo solo lectura, sin
+  red, proveedor ni escritura de paquetes.
+
+### Cambiado
+
+- La migración 9 del esquema SQLite añade columnas de metadatos de origen de
+  escaneo de proyecto sin modificar migraciones anteriores; `README.md`,
+  `README.es.md` y la documentación bilingüe de usuario/CLI/conocimiento
+  describen el flujo de paquetes y orquestación.
+
 ## [0.11.0] - 2026-12-17
 
 ### Añadido

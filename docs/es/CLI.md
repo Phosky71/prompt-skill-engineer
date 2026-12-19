@@ -562,6 +562,19 @@ Lee un proyecto en modo **solo lectura** y genera un contexto Markdown con
 contenido de archivos de texto. Sirve para pegarlo en un chat o guardarlo en un
 archivo.
 
+`pse context` no escribe datos de PSE, no crea paquetes de contexto y nunca
+llama a un proveedor. Para usar una instantánea del proyecto en el orquestador
+de PSE, abre **Project Knowledge -> paquete de contexto (`P`)** en la TUI,
+indica la carpeta local del proyecto en el campo opcional de ruta de proyecto,
+pulsa `B` para construir una vista previa determinista sin fecha con su
+presupuesto de caracteres/tokens, SHA-256 del escaneo y hash del paquete, pulsa
+`A` para aprobar ese hash exacto y después adjunta el ID del paquete aprobado a
+una entrevista nueva de Prompt Engineering o Skill Creation, a la pantalla de
+importación de Skill Optimization o a un workspace. Toda llamada al proveedor
+que incluya contenido de un paquete aprobado pasa por las comprobaciones de
+aprobación, hash, proyecto activo y `never_send`, y queda en el registro de
+envíos solo con metadatos.
+
 ```text
 pse context [RUTA] [opciones]
 ```

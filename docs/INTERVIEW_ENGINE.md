@@ -99,7 +99,7 @@ With `ai_provider=fake`, the interview is fully local and deterministic. The fak
 - resumption of closed sessions in read-only mode;
 - `F5` opens the prompt workspace to generate, review, optimize, export, and view history.
 
-All menu sections are available. Prompt Engineering and Skill Creation accept an approved context package: preloaded items enter as `inferred` with `knowledge_entry_id`, the user confirms or rejects them, and the engine records open contradictions with confirmed knowledge. The package and the entries used are traced when generating the artifact; no knowledge is sent without the approval described in [`PROJECT_KNOWLEDGE.md`](PROJECT_KNOWLEDGE.md).
+All menu sections are available. Prompt Engineering and Skill Creation accept an approved context package: when starting an interview the package is attached before the first provider call, so every turn—including the first—includes its exact approved text as delimited untrusted data. Curated knowledge packages also preload items as `inferred` with `knowledge_entry_id`; the user confirms or rejects them, and the engine records open contradictions with confirmed knowledge. Project scan packages add no inferred items. Each provider attempt with package content is gated by approval, hashes, active project, and `never_send`, and logged in the metadata-only send log with its purpose and package/scan hashes. The package and entries used are traced when generating the artifact; no knowledge or project context is sent without the approval described in [`PROJECT_KNOWLEDGE.md`](PROJECT_KNOWLEDGE.md).
 
 ## Configuration
 

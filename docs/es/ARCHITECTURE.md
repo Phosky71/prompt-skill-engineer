@@ -36,7 +36,7 @@ Reglas verificadas en `tests/test_architecture.py`:
    - configura logging;
    - abre SQLite con `foreign_keys=ON`, WAL, `synchronous=FULL`, `busy_timeout=5000` y `quick_check(1)`;
    - si la base existente tiene un esquema anterior, crea un backup verificado antes de migrar;
-   - aplica migraciones hasta el esquema 8;
+   - aplica migraciones hasta el esquema 9;
    - construye repositorios;
    - crea `ArtifactStore` y ejecuta `reconcile()`;
    - crea `SessionRecoveryService`;
@@ -58,7 +58,7 @@ El logger `pse` escribe en `logs_dir/pse.log` con rotación de 1 MB y 5 copias. 
 
 SQLite guarda metadatos y referencias. Los artefactos son archivos normales bajo `artifacts_dir`, con snapshots internos inmutables. Detalle en [`ARTIFACT_STORE.md`](ARTIFACT_STORE.md).
 
-Esquema vigente (migración 8):
+Esquema vigente (migración 9):
 
 | Tabla | Contenido |
 |---|---|
@@ -89,8 +89,8 @@ Esquema vigente (migración 8):
 | `knowledge_entry_versions` | Metadatos históricos de cada edición |
 | `knowledge_links`, `knowledge_relations` | Enlaces validados y relaciones tipadas |
 | `knowledge_imports` | Trabajos de importación, informe y recuperación |
-| `knowledge_context_packages` | Paquetes, presupuesto, texto enmascarado y hashes |
-| `knowledge_sends`, `knowledge_usages` | Auditoría de envíos y trazabilidad de uso |
+| `knowledge_context_packages` | Paquetes, tipo/etiqueta/hash de escaneo de origen, presupuesto, texto enmascarado y hashes |
+| `knowledge_sends`, `knowledge_usages` | Auditoría de envíos (incluido hash de escaneo) y trazabilidad de uso |
 | `knowledge_session_contexts` | Paquete adjunto a una sesión |
 | `knowledge_proposals`, `knowledge_analyses` | Propuestas y análisis revisables |
 | `knowledge_search` | Índice normal; FTS5 opcional |
@@ -114,7 +114,7 @@ Reglas:
 4. Ejecuta cada migración y registra su fila en la misma transacción.
 5. Hace commit; cualquier fallo revierte todo.
 
-Tests cubren base vacía, repetición idempotente, rollback, huecos, esquema futuro, migración desde cada esquema 1–8 con datos, `integrity_check` y `foreign_key_check`, rechazo de bases más nuevas sin modificarlas y restauración tras un fallo de migración.
+Tests cubren base vacía, repetición idempotente, rollback, huecos, esquema futuro, migración desde cada esquema 1-9 con datos, `integrity_check` y `foreign_key_check`, rechazo de bases más nuevas sin modificarlas y restauración tras un fallo de migración.
 
 
 ## Mantenimiento y empaquetado

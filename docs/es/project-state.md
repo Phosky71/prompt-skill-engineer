@@ -22,7 +22,7 @@ editables. No es un servicio web ni depende de un agente externo para arrancar.
 - Proveedores: `fake` (por defecto), `reflection` y `openai_compatible`;
   credenciales en `PSE_AI_API_KEY` o almacén seguro `keyring` (servicio `pse`)
 - Textual: **8.2.8** (`>=8.2.8,<9.0`)
-- Esquema SQLite vigente: **8**
+- Esquema SQLite vigente: **9**
 - Lenguaje: Python **3.11-3.14**
 - Comando: `pse` (`src/pse/interface/app.py:main`)
 - CI remota: **Gitea Actions** (`.gitea/workflows/ci.yml`), runner de instancia
@@ -88,7 +88,7 @@ Todas las secciones del menú principal están disponibles.
 - `ruff check .`, `ruff format --check .`, `mypy src`, `uv lock --check` (proyecto 0.9.0, Textual 8.2.8) y `actionlint` en verde.
 - `pse context`: 40 tests nuevos (unitarios, integración, arquitectura y coincidencia de `docs/CLI.md` con `--help` real); `docs/USAGE_GUIDE.md` enlazada desde README y `CLI.md`, con test de sincronización frente a la ayuda real (`tests/unit/test_usage_docs.py`) y verificación del sdist; instalación limpia de wheel y sdist en 3.11–3.14 con smoke de `pse context` ejecutado desde otro directorio; CI de Gitea en verde cuatro veces en `main` y en el tag `v0.9.0`.
 - Estabilidad de Fase 10: 19 ejecuciones con orden aleatorio y 4 workers, 0 fallos (567 tests por ejecución).
-- Migraciones desde cada esquema 1-8 con integridad y claves foráneas; rechazo de esquema futuro y corrupción.
+- Migraciones desde cada esquema 1-9 con integridad y claves foráneas; rechazo de esquema futuro y corrupción.
 - Wheel y sdist (con `LICENSE` en `.dist-info/licenses/LICENSE` y sdist) instalados limpiamente en 3.11-3.14, con smoke headless y `pse doctor`; `twine check` efímero superado.
 - Respaldos completos: ida y vuelta con datos de todas las fases, 40 tests de respaldo (ida y vuelta y adversariales), volumen de 1.000 artefactos, concurrencia, zip-slip/zip bombs, esquema futuro y recuperación de interrupción.
 - `pip-audit` (2.10.1) sin vulnerabilidades conocidas; `actionlint 1.7.12` sin errores sobre el workflow Gitea.

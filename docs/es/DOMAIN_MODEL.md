@@ -131,7 +131,7 @@ Tupla inmutable de ítems con identificadores únicos y propiedades `confirmed`,
 - `KnowledgeEntryVersion`: snapshot de metadatos por edición; el contenido permanece en el `ArtifactStore`.
 - `KnowledgeLink` y `KnowledgeRelation`: enlaces validados a prompts, skills, suites, sesiones, artefactos o entradas, y relaciones `supersedes`, `contradicts`, `depends_on` o `derived_from`.
 - `KnowledgeProjectProfile` y `KnowledgeContextPolicy`: estado del proyecto, tipos permitidos, inclusión de inferidas/secretos, presupuesto y `never_send`.
-- `KnowledgeContextPackage`, `KnowledgeContextItem` y `KnowledgeSendLog`: paquete aprobado, texto enmascarado, hashes y auditoría de envíos.
+- `KnowledgeContextPackage`, `KnowledgeContextItem` y `KnowledgeSendLog`: metadatos de origen curado o escaneo de proyecto, paquete aprobado, texto enmascarado, hashes y auditoría de envíos con `source_scan_hash`.
 - `KnowledgeImportJob`, `KnowledgeProposal`, `KnowledgeAnalysis` y `KnowledgeUsage`: importación, retroalimentación revisable, análisis y trazabilidad de uso.
 
 `SpecificationItem` acepta `knowledge_entry_id` y `Contradiction` acepta `knowledge_entry_id` para trazar la precarga y las contradicciones entre especificación y conocimiento.

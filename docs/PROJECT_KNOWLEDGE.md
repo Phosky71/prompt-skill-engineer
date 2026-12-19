@@ -30,8 +30,8 @@ Knowledge entries (versioned Markdown + SQLite metadata)
 | `KnowledgeRelation` | Relation between entries: replaces, contradicts, depends on, or derives from. |
 | `KnowledgeProjectProfile` | Project state (active, archived, deleted) and context policy. |
 | `KnowledgeContextPolicy` | Allowed types, inclusion of inferred/secret entries, character/token budget, and `never_send` mode. |
-| `KnowledgeContextPackage` | Selection of entries with exact version, reasons, masked text, hash, budget, and status. |
-| `KnowledgeSendLog` | Audit of each send: provider, model, purpose, hash, size, entries, and result. |
+| `KnowledgeContextPackage` | Curated knowledge entries or a read-only project scan with source metadata, exact version/scan hash, masked text, package hash, budget, and status. |
+| `KnowledgeSendLog` | Audit of each send: provider, model, purpose, package hash, scan hash when present, size, entries, and result. |
 | `KnowledgeImportJob` | Document import with report, duplicates, and recovery. |
 | `KnowledgeProposal` | Reviewable creation or update proposal, with justification, diff, and status. |
 | `KnowledgeAnalysis` | Deterministic + AI findings, severity, origin, and score. |
@@ -61,6 +61,10 @@ Migration **8** adds, without modifying earlier migrations:
   `knowledge_session_contexts`.
 - `knowledge_proposals`, `knowledge_analyses`, `knowledge_search`.
 - `interview_contradictions.knowledge_entry_id` to trace contradictions.
+
+Migration **9** adds, without modifying earlier migrations, the project scan
+source metadata columns `source_kind`, `source_label`, and `source_scan_hash`
+on `knowledge_context_packages`, and `source_scan_hash` on `knowledge_sends`.
 
 Each entry is stored as a regular Markdown file in the `ArtifactStore`
 (`knowledge/<project>/<entry>.md`), with metadata and hashes in SQLite. Editing,
@@ -110,10 +114,24 @@ configuration.
 A package contains:
 
 - task, purpose, character budget, and approximate tokens
-  (`characters // 4`, with a minimum of 1);
-- selected entries with their exact version and reason for inclusion;
+  (`(characters + 3) // 4`, with a minimum of 1);
+- for curated knowledge: selected entries with their exact version and reason
+  for inclusion;
+- for project scans: `source_kind=project_scan`, the project label, the
+  SHA-256 of the deterministic date-free `pse context` scan, and the exact
+  budgeted scan text (no knowledge entries are created);
 - masked content and hashes;
-- summary of what was omitted by type, status, validity, secrets, or budget.
+- summary of what was omitted by type, status, validity, secrets, scan rules,
+  or budget.
+
+Project scan packages reuse `application/context.py` (`build_project_context`
+and `render_context`) with the same limits, default exclusions, root
+`.gitignore` safe subset, secret-file exclusion, masking, symlink/junction
+refusal, and no project code execution as `pse context`. The scan is always
+date-free, labels the source deterministically from the folder name, and the
+rendered package strictly respects both `budget_chars` and `budget_tokens`;
+content beyond the budget is truncated with an explicit marker. The preview
+shows the source label, scan hash, package hash, exact text, and omissions.
 
 Mandatory flow:
 
@@ -121,31 +139,49 @@ Mandatory flow:
 2. Approval fixes `approved_hash`; if the text changes afterward, it is blocked.
 3. Sending requires explicit confirmation, an approved package, an active project,
    and `never_send=False`.
-4. Only `service_context` calls the provider. The sent text comes from the
-   stored package and is not reconstructed.
-5. Each attempt is logged in `knowledge_sends` with hash, size, provider,
-   model, and result, without storing sensitive content.
+4. Within Project Knowledge only `service_context` calls the provider. The sent
+   text comes from the stored package and is not reconstructed. Orchestration
+   flows (interviews, prompt/skill generation and review, skill optimization
+   analysis) receive approved package text only through the context gate, which
+   revalidates approval, hashes, project state, and `never_send` before every
+   provider call.
+5. Each attempt is logged in `knowledge_sends` with package hash, size,
+   provider, model, purpose, scan hash when present, and result, without storing
+   sensitive content, paths, or keys.
 6. Analysis and proposal AI receives only the approved package.
 
-The `fake` provider is likewise shown as the active local/simulated provider.
-An architecture test verifies that no other knowledge module calls the model and
-that `exec`, `eval`, and subprocess are not used.
+The `fake` provider is likewise shown as the active local/simulated provider and
+makes no network calls. An architecture test verifies that no other knowledge
+module calls the model and that `exec`, `eval`, and subprocess are not used.
 
 ## Integration with flows
 
-- Prompt and Skill interviews accept an approved package ID. The
-  specification is preloaded as **inferred**, with `knowledge_entry_id` and a
-  reference to the entry; the user confirms, edits, or rejects it.
+- Prompt and Skill interviews accept an approved package ID. When starting an
+  interview, the package is attached before the first provider call, so the
+  first turn already includes its exact approved text as delimited untrusted
+  data. Curated knowledge packages also preload the specification as
+  **inferred**, with `knowledge_entry_id` and a reference to the entry; the user
+  confirms, edits, or rejects it. Project scan packages have no entries and add
+  no inferred items.
 - Contradictions between the confirmed specification and inferred knowledge
   are recorded as open contradictions from the interview specification, with a traceable
   `knowledge_entry_id`.
+- Prompt and Skill generation and AI review include the session's approved
+  package text as delimited untrusted data; each provider attempt is recorded
+  in the metadata-only send log with the package/scan hashes and purpose.
 - Generated artifacts store the package and entries used via
   `knowledge_usages`; the Prompt and Skill UI records this on generation.
-- Suite and Skill Optimization offer a visible approved-package field and
-  record usage on apply/import.
+- Skill Optimization imports can attach an approved package to the import
+  session (including a package from the project where the scanned skill lives);
+  its AI analysis includes that text and logs the send. Suite and Skill
+  Optimization offer a visible approved-package field and record usage on
+  apply/import.
 - When a session closes, deterministic proposals can be generated from
   confirmed items; accepting a proposal creates/updates an entry. The AI
   variant also exists and uses an approved package.
+- Results remain reproducible from metadata: the package stores project ID,
+  source kind, label, scan hash, rendered/approved hash, and the send log
+  records purpose and hashes per provider call.
 
 ## Analysis and proposals
 
@@ -185,6 +221,7 @@ Main variables: `PSE_KNOWLEDGE_MAX_ENTRIES`,
 ## Limits
 
 - No embeddings, vector databases, remote sync, or multiuser support.
-- No ZIP/PDF/URL or automatic import of complete projects.
-- No sending knowledge outside the approved package.
+- No ZIP/PDF/URL or automatic import of complete projects; project scan packages
+  are explicit, previewed drafts and do not create knowledge entries.
+- No sending knowledge or project context outside the approved package.
 - Real Reflection Beam remains unverified without a key.

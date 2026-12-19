@@ -595,6 +595,41 @@ require a schema change); storing UI text in code (blocks translation and static
 checks); and switching language only through environment variables (no
 discoverable persistence or invalid-value feedback).
 
+## ADR-052: Project scan context packages and gated orchestrator context
+
+**Status:** Accepted.
+
+`pse context` stays a standalone read-only scanner with no network, no
+provider, and no writes except its explicit output. To use the same scanned
+project context in PSE's orchestrator without duplicating the scanner or
+weakening consent, a context package gains a second explicit source:
+`source_kind=project_scan` with `source_label` and `source_scan_hash`. The TUI
+Project Knowledge context package screen accepts an optional local project path
+and builds a draft with the existing scanner, always date-free, normalized to
+the folder name, strictly within the package's character and token budgets,
+and with masked secrets and the existing exclusions. Preview, approval by exact
+hash, `never_send`, and the metadata-only send log are preserved.
+
+Migration 9 adds source metadata columns to `knowledge_context_packages` and
+`source_scan_hash` to `knowledge_sends`; older rows default to curated
+knowledge. A `SessionContextGate` port implemented by Project Knowledge is
+injected into interview, prompt, skill, and optimizer services. Before every
+provider call that includes an attached package, the gate revalidates status,
+`approved_hash == rendered_hash`, content hash, active project, and
+`never_send`; it appends the exact stored package text as delimited untrusted
+data and logs each attempt with purpose, provider/model, package hash, scan
+hash, sizes, and status, never content, paths, or keys. The `fake` provider
+remains offline. Skill Optimization sessions created by safe import may attach
+an approved package from the source project because their synthetic import
+project is not a knowledge project.
+
+**Discarded alternatives:** storing scans as synthetic knowledge entries
+(pollutes curated knowledge, truncates to the item limit, and does not
+guarantee the total package budget); adding separate CLI package management
+and approval flows (duplicate consent surface and risk of bypass); and letting
+each flow read package text directly (loses the single approval/hash/privacy
+gate and auditability).
+
 ## Open decisions
 
 - Real verification of Reflection with an account: available model, quotas, retention, and multi-turn behavior.

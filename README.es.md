@@ -17,7 +17,7 @@ Está pensado para desarrolladores, redactores técnicos y autores de prompts o
 skills que quieren activos de instrucciones de IA reproducibles y revisables sin
 un servicio alojado.
 
-- Versión **0.11.0**, esquema SQLite **8**, Python **3.11–3.14**, licencia MIT.
+- Versión **0.11.0**, esquema SQLite **9**, Python **3.11–3.14**, licencia MIT.
 - Inglés por defecto con español completo seleccionable (`--language en|es`,
   `PSE_LANGUAGE` y `pse language show|set`).
 - Proveedores: `fake` offline (por defecto), `reflection` opcional y
@@ -69,8 +69,15 @@ enviado.
 
 Para una instantánea de solo lectura más rápida de un repositorio, `pse context`
 escribe Markdown determinista con árbol de directorios, motivos de omisión,
-secretos enmascarados y contenidos de archivos. Pégalo en un chat o guárdalo con
-`--output`.
+secretos enmascarados y contenidos de archivos. Pégalo en un chat, guárdalo con
+`--output`, o indica una carpeta local de proyecto en la pantalla de paquete de
+contexto de **Project Knowledge** (`P`): `B` la escanea en solo lectura con el
+mismo escáner y muestra una vista previa con presupuesto y hash sin fecha; `A`
+aprueba ese hash exacto; `S` lo envía para analizarlo. Después, los IDs de
+paquete aprobados se pueden adjuntar a entrevistas, generación y revisión de
+prompts y skills, y optimización de skills: el texto del paquete solo llega al
+proveedor como datos no confiables delimitados y cada llamada queda registrada
+en el historial de envíos solo con metadatos.
 
 ### Las siete secciones de la interfaz de terminal
 
@@ -225,12 +232,17 @@ guarda solo como host aprobado en el perfil no secreto `provider.json`.
 - **Contexto de conocimiento aprobado:** Project Knowledge llega a un proveedor
   solo mediante un paquete de contexto previsualizado con límites de
   presupuesto, aprobación por hash, política `never_send` y registro auditable de
-  envíos. Los secretos se enmascaran antes de salir de la máquina y no hay opción
-  de incluir secretos detectados.
+  envíos. Los paquetes de escaneo de proyecto reutilizan el escáner de
+  `pse context`, guardan un hash de escaneo determinista sin fecha junto con su
+  proyecto y etiqueta, y pueden alimentar entrevistas, generación y revisión de
+  prompts, generación y revisión de skills y optimización de skills solo tras
+  aprobarse. Los secretos se enmascaran antes de salir de la máquina y no hay
+  opción de incluir secretos detectados.
 - **`pse context` seguro:** solo lectura, sin ejecución de código del proyecto,
   sin red ni proveedor de IA, sin seguir symlinks/junctions, archivos sensibles
   excluidos, secretos enmascarados y sin escrituras salvo la ruta explícita de
-  `--output`.
+  `--output`. `pse context` por sí mismo nunca crea un paquete ni inicia un
+  proveedor.
 - **Credenciales y respaldos:** las claves de API viven en el entorno o en el
   almacén seguro del sistema, nunca en perfiles ni artefactos. Los respaldos son
   archivos locales completos y no están cifrados; guárdalos con permisos

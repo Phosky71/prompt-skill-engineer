@@ -553,6 +553,17 @@ Reads a project in **read-only** mode and generates a Markdown context with
 a directory tree, omitted files with their reason, masked secrets, and text
 file contents. It is meant to be pasted into a chat or saved to a file.
 
+`pse context` itself writes no PSE data, creates no context package, and never
+calls a provider. To use a project snapshot in PSE's orchestrator, open
+**Project Knowledge -> context package (`P`)** in the TUI, enter the local
+project folder in the optional project path field, press `B` to build a
+date-free deterministic preview with its character/token budget, scan SHA-256,
+and package hash, press `A` to approve that exact hash, and then attach the
+approved package ID to a new Prompt Engineering or Skill Creation interview, the
+Skill Optimization import screen, or a workspace. Every provider call that
+includes approved package content is gated by approval, hash, active project,
+and `never_send`, and appears in the metadata-only submission log.
+
 ```text
 pse context [PATH] [opciones]
 ```

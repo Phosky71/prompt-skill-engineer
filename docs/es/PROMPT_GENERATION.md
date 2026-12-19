@@ -89,6 +89,15 @@ El informe combina reglas deterministas y hallazgos de IA. El determinista compr
 
 ## Revisión IA
 
+Cuando la sesión tiene adjunto un paquete de contexto aprobado (incluido un
+paquete de escaneo de proyecto sin fecha construido desde `pse context`), la
+generación y la revisión IA añaden el texto aprobado exacto del paquete al
+mensaje de usuario como datos no confiables delimitados. Antes de cada llamada
+al proveedor, la puerta de contexto comprueba aprobación, hashes de vista
+previa, proyecto activo y `never_send`; cada intento queda en el registro de
+envíos solo con metadatos, con propósito, hashes de paquete/escaneo, proveedor,
+modelo, tamaños y estado. Sin paquete adjunto, los mensajes no cambian.
+
 `PromptReviewOutput` devuelve hallazgos con categoría, severidad, sección, fragmento exacto, justificación y cambio propuesto opcional. La aplicación:
 
 - descarta hallazgos que referencien secciones inexistentes o fragmentos que no estén literalmente en la sección;

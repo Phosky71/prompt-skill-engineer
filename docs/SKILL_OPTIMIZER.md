@@ -92,6 +92,16 @@ the proposal is kept and the origin remains deterministic. Repair is bounded.
 If AI fails, the deterministic report is saved and the analysis status becomes
 `failed` with a comprehensible warning; no work is lost.
 
+When the optimization session has an attached approved context package (for
+example a date-free project scan package built from `pse context` for the
+project containing the imported skill), the exact approved package text is
+appended to the analysis prompt as delimited untrusted data. The context gate
+checks approval, preview hashes, active project, and `never_send` before the
+call and records each provider attempt in the metadata-only send log with the
+purpose `skill_optimization` and package/scan hashes. Skill Optimization
+sessions created by a safe import may explicitly attach a package from the
+source project.
+
 ## Proposals and preservation
 
 Each proposal keeps the file/section, original and proposed text,

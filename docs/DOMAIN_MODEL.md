@@ -197,7 +197,8 @@ threshold.
 - `KnowledgeProjectProfile` and `KnowledgeContextPolicy`: project status,
   allowed types, inclusion of inferred items/secrets, budget and `never_send`.
 - `KnowledgeContextPackage`, `KnowledgeContextItem` and `KnowledgeSendLog`:
-  approved package, masked text, hashes and send audit.
+  curated or project-scan source metadata, approved package, masked text,
+  hashes and send audit including `source_scan_hash`.
 - `KnowledgeImportJob`, `KnowledgeProposal`, `KnowledgeAnalysis` and
   `KnowledgeUsage`: import, reviewable feedback, analysis and usage
   traceability.

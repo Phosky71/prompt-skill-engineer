@@ -639,6 +639,45 @@ requeriría cambiar el esquema); dejar los textos de interfaz en el código (imp
 traducir y hacer comprobaciones estáticas); y cambiar de idioma solo mediante
 variables de entorno (sin persistencia descubrible ni aviso de valores inválidos).
 
+## ADR-052: Paquetes de contexto de escaneo de proyecto y contexto del orquestador con puerta
+
+**Estado:** Aceptada.
+
+`pse context` sigue siendo un escáner independiente de solo lectura, sin red, sin
+proveedor y sin escrituras salvo su salida explícita. Para usar el mismo
+contexto escaneado del proyecto en el orquestador de PSE sin duplicar el
+escáner ni debilitar el consentimiento, un paquete de contexto gana un segundo
+origen explícito: `source_kind=project_scan` con `source_label` y
+`source_scan_hash`. La pantalla de paquete de contexto de Project Knowledge en
+la TUI acepta una ruta local opcional de proyecto y construye un borrador con el
+escáner existente, siempre sin fecha, normalizado al nombre de la carpeta,
+estrictamente dentro de los presupuestos de caracteres y tokens del paquete, con
+secretos enmascarados y las exclusiones existentes. Se conservan la vista
+previa, la aprobación por hash exacto, `never_send` y el registro de envíos solo
+con metadatos.
+
+La migración 9 añade columnas de metadatos de origen a
+`knowledge_context_packages` y `source_scan_hash` a `knowledge_sends`; las filas
+anteriores equivalen a conocimiento curado. Un puerto `SessionContextGate`
+implementado por Project Knowledge se inyecta en los servicios de entrevista,
+prompt, skill y optimizador. Antes de cada llamada al proveedor que incluye un
+paquete adjunto, la puerta revalida estado, `approved_hash == rendered_hash`,
+hash del contenido, proyecto activo y `never_send`; añade el texto exacto
+almacenado del paquete como datos no confiables delimitados y registra cada
+intento con propósito, proveedor/modelo, hash del paquete, hash de escaneo,
+tamaños y estado, nunca contenido, rutas ni claves. El proveedor `fake` sigue
+sin conexión. Las sesiones de Skill Optimization creadas por importación segura
+pueden adjuntar un paquete aprobado del proyecto de origen porque su proyecto
+sintético de importación no es un proyecto de conocimiento.
+
+**Alternativas descartadas:** guardar los escaneos como entradas sintéticas de
+conocimiento (contamina el conocimiento curado, se recorta al límite de
+elemento y no garantiza el presupuesto total del paquete); añadir una CLI
+separada de gestión y aprobación de paquetes (duplica la superficie de
+consentimiento y el riesgo de omisión); y permitir que cada flujo lea
+directamente el texto del paquete (pierde la puerta única de
+aprobación/hash/privacidad y la auditabilidad).
+
 ## Decisiones abiertas
 
 - Verificación real de Reflection con una cuenta: modelo disponible, cuotas, retención y comportamiento multi-turno.

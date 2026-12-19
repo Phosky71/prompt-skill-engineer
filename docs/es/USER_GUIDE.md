@@ -201,6 +201,26 @@ puede activar `never_send`, que bloquea todos los envíos. El registro de envío
 (`S` en el workspace) guarda proveedor, modelo, tamaños y estado, nunca la clave
 de API ni el contenido de las entradas.
 
+Para usar una instantánea local del proyecto, abre la pantalla de paquete de
+contexto (`P`) e indica una carpeta local opcional en el campo de ruta del
+proyecto. Al pulsar `B` se ejecuta el mismo escáner de solo lectura de
+`pse context` (sin fecha) y se crea un borrador de paquete con un hash de
+escaneo determinista, etiqueta de origen, vista previa exacta y presupuesto de
+caracteres/tokens; pulsa `A` para aprobar el hash de la vista previa y después
+`S` para enviarlo. Los paquetes de escaneo guardan ID de proyecto, etiqueta de
+origen y hash de escaneo junto al paquete y el registro de envíos solo con
+metadatos (proveedor, modelo, propósito, hashes, tamaños y estado; nunca
+contenido, rutas ni claves). `never_send` bloquea todos los envíos.
+
+Los IDs de paquetes aprobados se pueden adjuntar a entrevistas nuevas de Prompt
+Engineering o Skill Creation (antes del primer turno), a la pantalla de
+importación de Skill Optimization y a los flujos del workspace. En las llamadas
+al proveedor de entrevistas, generación y revisión de prompts, generación y
+revisión de skills y análisis de optimización de skills, PSE añade el texto
+exacto del paquete aprobado como datos no confiables delimitados; cada llamada
+se registra con su propósito y resultado. El comando `pse context` de la CLI
+sigue siendo solo lectura, no crea paquetes y nunca llama a un proveedor.
+
 ### Workspaces
 
 Cada sección principal es un flujo de pantallas: una pantalla de lista o
@@ -340,14 +360,14 @@ de Python, bytes y recuentos varían):
 PSE doctor
 Application: 0.11.0
 Python: 3.14.10
-Schema: 8 (latest: 8)
+Schema: 9 (latest: 9)
 Data: <data_dir>
 Database: <data_dir>\pse.sqlite3
 Artifacts: <data_dir>\artifacts
 Logs: <data_dir>\logs
 ...
 Checks:
-[OK] SQLite schema: 8 (last: 8)
+[OK] SQLite schema: 9 (last: 9)
 [OK] SQLite integrity: ok
 [OK] Foreign keys: no violations
 [OK] Artifacts: 0 verified
@@ -739,14 +759,17 @@ Las pantallas relacionadas usan estos atajos:
 | Pantalla de importación | `F8` vista previa; `F9` importar; se previsualizan archivos aceptados/omitidos y motivos antes de escribir nada; las importaciones interrumpidas se recuperan al arrancar |
 | Pantalla de política | `Ctrl+S` guardar; `never_send` bloquea todos los envíos, incluidos paquetes aprobados previamente |
 | Pantalla de propuestas | `A` aceptar; `D` rechazar; `Esc` volver |
-| Pantalla de paquete de contexto | `Espacio` incluir/excluir la entrada seleccionada; `B` construir vista previa y hash; `A` aprobar el hash exacto; `S` enviar y analizar; `Esc` volver |
+| Pantalla de paquete de contexto | `Espacio` incluir/excluir la entrada seleccionada; el campo de ruta del proyecto escanea una carpeta local en solo lectura; `B` construir vista previa y hash; `A` aprobar el hash exacto; `S` enviar y analizar; `Esc` volver |
 
 Una vista previa de paquete de contexto muestra la tarea, las entradas
 seleccionadas, las exclusiones, el presupuesto exacto de caracteres/tokens y el
-hash. `A` solo aprueba la vista previa actual; cualquier cambio la invalida. `S`
-requiere aprobación previa; el estado del envío y del resultado se informa y
-registra sin la clave de API ni el contenido. Con `never_send`, `S` no envía
-nada.
+hash. Con una ruta de proyecto, la vista previa muestra en su lugar la etiqueta
+de origen, el SHA-256 del escaneo, el texto escaneado con presupuesto y el hash
+del paquete; deja la ruta vacía para empaquetar las entradas de conocimiento
+seleccionadas como antes. `A` solo aprueba la vista previa actual; cualquier
+cambio la invalida. `S` requiere aprobación previa; el estado del envío y del
+resultado se informa y registra sin la clave de API ni el contenido. Con
+`never_send`, `S` no envía nada.
 
 ### History & Versions
 

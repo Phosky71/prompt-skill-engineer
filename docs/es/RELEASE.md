@@ -106,7 +106,7 @@ fuera del repositorio sobre un proyecto de ejemplo. Resultado esperado:
 
 ```text
 pse 0.11.0
-SMOKE OK version=0.11.0 python=3.11.18 schema=8 templates=6 css_chars=3569
+SMOKE OK version=0.11.0 python=3.11.18 schema=9 templates=6 css_chars=3569
 ```
 
 Instalación aislada recomendada (referencia completa en [`CLI.md`](CLI.md)):

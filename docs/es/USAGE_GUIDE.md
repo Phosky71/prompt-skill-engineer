@@ -327,7 +327,7 @@ Salida de ejemplo (recortada; las rutas se muestran tal como las pasa `pse`):
 PSE doctor
 Aplicación: 0.11.0
 Python: 3.14.10
-Esquema: 8 (último: 8)
+Esquema: 9 (último: 9)
 Datos: C:\ruta\a\datos
 Base de datos: C:\ruta\a\datos\pse.sqlite3
 Artefactos: C:\ruta\a\datos\artifacts
@@ -362,7 +362,7 @@ zona de comprobaciones; la ruta y los tamaños variarán en tu equipo):
 PSE doctor
 Aplicación: 0.11.0
 Python: 3.14.10
-Esquema: 8 (último: 8)
+Esquema: 9 (último: 9)
 Datos: C:\ruta\a\datos
 Base de datos: C:\ruta\a\datos\pse.sqlite3
 Artefactos: C:\ruta\a\datos\artifacts
@@ -371,7 +371,7 @@ Proveedor: fake / Beam-1.0-501B-A23B (credencial ausente)
 Tamaño de datos: 583168 bytes
 
 Comprobaciones:
-[OK] Esquema SQLite: 8 (último: 8)
+[OK] Esquema SQLite: 9 (último: 9)
 [OK] Integridad SQLite: ok
 [OK] Claves foráneas: sin violaciones
 [OK] Artefactos: 0 verificados
@@ -507,6 +507,17 @@ Lee un proyecto en modo **solo lectura** y genera Markdown con árbol, archivos
 omitidos y su motivo, secretos enmascarados y contenidos de texto. Por defecto
 escribe por `stdout` en UTF-8; con `-o`/`--output` guarda en un archivo.
 
+`pse context` por sí mismo nunca escribe datos de PSE, nunca crea un paquete de
+contexto y nunca llama a un proveedor. Para llevar el mismo contexto escaneado
+del proyecto al orquestador de PSE, abre **Project Knowledge**, pulsa `P`,
+indica la carpeta local del proyecto en el campo opcional de ruta de proyecto,
+pulsa `B` para construir la vista previa sin fecha con su presupuesto, SHA-256
+del escaneo y hash del paquete, pulsa `A` para aprobar ese hash y adjunta el ID
+del paquete a una entrevista nueva, a la pantalla de importación de Skill
+Optimization o a un workspace. Toda llamada al proveedor que use el paquete
+sigue condicionada por la aprobación, el hash, `never_send` y el registro de
+envíos solo con metadatos.
+
 ```bat
 pse context --no-date mi-proyecto
 echo %ERRORLEVEL%
@@ -581,7 +592,9 @@ del proyecto, no llama a proveedores de IA, no accede a la red y no lee la
 configuración de proveedor/datos `PSE_*` ni `pse.toml`; para el idioma de
 salida solo lee `PSE_LANGUAGE` y el idioma persistido con `--data-dir` (o
 `PSE_DATA_DIR`). El único archivo que puede
-crear o sobrescribir es el indicado con `--output`.
+crear o sobrescribir es el indicado con `--output`. El comando independiente
+tampoco crea paquetes; empaquetar un escaneo para el orquestador es una acción
+explícita de la TUI en la pantalla de paquete de contexto de Project Knowledge.
 
 La salida Markdown contiene:
 

@@ -94,6 +94,17 @@ la propuesta y se mantiene el origen determinista. La reparación está acotada.
 Si falla la IA, se guarda el informe determinista y el estado del análisis pasa
 a `failed` con un aviso comprensible; no se pierde el trabajo.
 
+Cuando la sesión de optimización tiene adjunto un paquete de contexto aprobado
+(por ejemplo un paquete de escaneo de proyecto sin fecha construido desde
+`pse context` para el proyecto que contiene la skill importada), el texto
+aprobado exacto del paquete se añade al prompt de análisis como datos no
+confiables delimitados. La puerta de contexto comprueba aprobación, hashes de
+vista previa, proyecto activo y `never_send` antes de la llamada y registra cada
+intento contra el proveedor en el historial de envíos solo con metadatos, con el
+propósito `skill_optimization` y los hashes de paquete/escaneo. Las sesiones de
+Skill Optimization creadas por una importación segura pueden adjuntar
+explícitamente un paquete del proyecto de origen.
+
 ## Propuestas y preservación
 
 Cada propuesta conserva archivo/sección, texto original y propuesto,

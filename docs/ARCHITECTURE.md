@@ -36,7 +36,7 @@ Rules verified in `tests/test_architecture.py`:
    - configures logging;
    - opens SQLite with `foreign_keys=ON`, WAL, `synchronous=FULL`, `busy_timeout=5000`, and `quick_check(1)`;
    - if the existing database has an older schema, creates a verified backup before migrating;
-   - applies migrations up to schema 8;
+   - applies migrations up to schema 9;
    - builds repositories;
    - creates `ArtifactStore` and runs `reconcile()`;
    - creates `SessionRecoveryService`;
@@ -58,7 +58,7 @@ The `pse` logger writes to `logs_dir/pse.log` with 1 MB rotation and 5 backups. 
 
 SQLite stores metadata and references. Artifacts are regular files under `artifacts_dir`, with immutable internal snapshots. Details in [`ARTIFACT_STORE.md`](ARTIFACT_STORE.md).
 
-Current schema (migration 8):
+Current schema (migration 9):
 
 | Table | Contents |
 |---|---|
@@ -89,8 +89,8 @@ Current schema (migration 8):
 | `knowledge_entry_versions` | Historical metadata for each edit |
 | `knowledge_links`, `knowledge_relations` | Validated links and typed relationships |
 | `knowledge_imports` | Import jobs, report, and recovery |
-| `knowledge_context_packages` | Packages, budget, masked text, and hashes |
-| `knowledge_sends`, `knowledge_usages` | Send audit and usage traceability |
+| `knowledge_context_packages` | Packages, source kind/label/scan hash, budget, masked text, and hashes |
+| `knowledge_sends`, `knowledge_usages` | Send audit (including scan hash) and usage traceability |
 | `knowledge_session_contexts` | Package attached to a session |
 | `knowledge_proposals`, `knowledge_analyses` | Reviewable proposals and analyses |
 | `knowledge_search` | Normal index; optional FTS5 |
@@ -114,7 +114,7 @@ Rules:
 4. Runs each migration and records its row in the same transaction.
 5. Commits; any failure rolls everything back.
 
-Tests cover empty database, idempotent repetition, rollback, gaps, future schema, migration from each schema 1–8 with data, `integrity_check` and `foreign_key_check`, rejection of newer databases without modifying them, and restoration after a migration failure.
+Tests cover empty database, idempotent repetition, rollback, gaps, future schema, migration from each schema 1-9 with data, `integrity_check` and `foreign_key_check`, rejection of newer databases without modifying them, and restoration after a migration failure.
 
 
 ## Maintenance and packaging
