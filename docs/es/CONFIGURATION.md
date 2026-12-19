@@ -28,6 +28,7 @@ El archivo `.env` está en `.gitignore`. No guardes secretos reales en `pse.toml
 | `PSE_DATABASE_PATH` | `database_path` | `<data_dir>/pse.sqlite3` | Archivo SQLite de metadatos |
 | `PSE_ARTIFACTS_DIR` | `artifacts_dir` | `<data_dir>/artifacts` | Archivos de artefactos |
 | `PSE_LOGS_DIR` | `logs_dir` | `<data_dir>/logs` | Logs rotados |
+| `PSE_LANGUAGE` | `language` | `en` | Idioma activo (`en` o `es`); `--language` lo sobrescribe |
 | `PSE_LOG_LEVEL` | `log_level` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` |
 | `PSE_LOG_CONSOLE` | `log_console` | `false` | Log de depuración a `stderr` (opt-in) |
 | `PSE_AI_PROVIDER` | `ai_provider` | `fake` | `fake`, `reflection` u `openai_compatible` |

@@ -12,6 +12,8 @@ from pse.interface import app as app_module
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 USAGE_GUIDE = PROJECT_ROOT / "docs" / "USAGE_GUIDE.md"
 SPANISH_USAGE_GUIDE = PROJECT_ROOT / "docs" / "es" / "USAGE_GUIDE.md"
+USER_GUIDE = PROJECT_ROOT / "docs" / "USER_GUIDE.md"
+SPANISH_USER_GUIDE = PROJECT_ROOT / "docs" / "es" / "USER_GUIDE.md"
 CLI_DOC = PROJECT_ROOT / "docs" / "CLI.md"
 SPANISH_CLI_DOC = PROJECT_ROOT / "docs" / "es" / "CLI.md"
 README = PROJECT_ROOT / "README.md"
@@ -43,7 +45,11 @@ def _parser_metadata() -> tuple[
     return commands, options
 
 
-@pytest.mark.parametrize("guide", [USAGE_GUIDE, SPANISH_USAGE_GUIDE], ids=["en", "es"])
+@pytest.mark.parametrize(
+    "guide",
+    [USAGE_GUIDE, SPANISH_USAGE_GUIDE, USER_GUIDE, SPANISH_USER_GUIDE],
+    ids=["usage-en", "usage-es", "user-en", "user-es"],
+)
 def test_usage_guide_lists_every_subcommand_and_cli_option(guide: Path) -> None:
     text = guide.read_text(encoding="utf-8")
     commands, options = _parser_metadata()
@@ -67,7 +73,11 @@ def test_usage_guide_lists_every_subcommand_and_cli_option(guide: Path) -> None:
             )
 
 
-@pytest.mark.parametrize("guide", [USAGE_GUIDE, SPANISH_USAGE_GUIDE], ids=["en", "es"])
+@pytest.mark.parametrize(
+    "guide",
+    [USAGE_GUIDE, SPANISH_USAGE_GUIDE, USER_GUIDE, SPANISH_USER_GUIDE],
+    ids=["usage-en", "usage-es", "user-en", "user-es"],
+)
 def test_usage_guide_command_blocks_only_use_existing_options(guide: Path) -> None:
     text = guide.read_text(encoding="utf-8")
     commands, options = _parser_metadata()
@@ -165,7 +175,31 @@ def test_usage_guide_is_linked_from_readme_and_cli_docs() -> None:
     assert not (PROJECT_ROOT / "docs" / "GUIA_USO.md").exists()
 
 
-@pytest.mark.parametrize("guide", [USAGE_GUIDE, SPANISH_USAGE_GUIDE], ids=["en", "es"])
+def test_user_guide_is_linked_from_readmes_and_cli_docs() -> None:
+    for path, target in (
+        (README, "docs/USER_GUIDE.md"),
+        (README_ES, "docs/es/USER_GUIDE.md"),
+        (CLI_DOC, "USER_GUIDE.md"),
+        (SPANISH_CLI_DOC, "USER_GUIDE.md"),
+    ):
+        text = path.read_text(encoding="utf-8")
+        assert target in text, f"{path} must link to {target}"
+    assert USER_GUIDE.is_file()
+    assert SPANISH_USER_GUIDE.is_file()
+    for guide in (USER_GUIDE, SPANISH_USER_GUIDE):
+        text = guide.read_text(encoding="utf-8")
+        assert "CONTRIBUTING.md" in text
+        assert "SECURITY.md" in text
+        assert "REFLECTION_BEAM.md" in text
+        assert "CLI.md" in text
+    assert not (PROJECT_ROOT / "docs" / "USER_GUIDE.es.md").exists()
+
+
+@pytest.mark.parametrize(
+    "guide",
+    [USAGE_GUIDE, SPANISH_USAGE_GUIDE, USER_GUIDE, SPANISH_USER_GUIDE],
+    ids=["usage-en", "usage-es", "user-en", "user-es"],
+)
 def test_usage_guide_documents_language_workflow(guide: Path) -> None:
     text = guide.read_text(encoding="utf-8")
     assert "pse language show" in text

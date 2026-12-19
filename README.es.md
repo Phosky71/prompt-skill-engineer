@@ -13,6 +13,10 @@ persistente del proyecto cerca del trabajo. El estado vive en SQLite y los
 artefactos son archivos normales y editables en tu máquina. Sin servicio web,
 sin agente externo obligatorio y sin necesidad de red para arrancar.
 
+Está pensado para desarrolladores, redactores técnicos y autores de prompts o
+skills que quieren activos de instrucciones de IA reproducibles y revisables sin
+un servicio alojado.
+
 - Versión **0.11.0**, esquema SQLite **8**, Python **3.11–3.14**, licencia MIT.
 - Inglés por defecto con español completo seleccionable (`--language en|es`,
   `PSE_LANGUAGE` y `pse language show|set`).
@@ -91,6 +95,10 @@ secretos.
 
 ## Instalación en una línea
 
+PSE no está publicado en PyPI. Instálalo desde el repositorio Git, o construye
+un wheel/sdist local a partir de un clon e instala ese artefacto como se describe
+en [`docs/es/CLI.md`](docs/es/CLI.md).
+
 ```powershell
 uv tool install "git+https://github.com/Phosky71/prompt-skill-engineer.git"
 ```
@@ -109,6 +117,8 @@ completos de CLI e instalación están en [`docs/es/CLI.md`](docs/es/CLI.md) y
 [`docs/es/USAGE_GUIDE.md`](docs/es/USAGE_GUIDE.md).
 
 ## Ejemplo rápido
+
+Para el recorrido completo, consulta [`docs/es/USER_GUIDE.md`](docs/es/USER_GUIDE.md).
 
 Arranca la interfaz de terminal:
 
@@ -228,8 +238,12 @@ guarda solo como host aprobado en el perfil no secreto `provider.json`.
 
 ## Documentación
 
-- [`docs/es/USAGE_GUIDE.md`](docs/es/USAGE_GUIDE.md): guía práctica de
-  instalación y uso diario con ejemplos y solución de problemas.
+- [`docs/es/USER_GUIDE.md`](docs/es/USER_GUIDE.md): guía de usuario completa con
+  instalación limpia, recorrido de cinco minutos, conceptos básicos, referencia
+  de comandos y TUI, respaldos, configuración de Reflection, configuración y
+  solución de problemas.
+- [`docs/es/USAGE_GUIDE.md`](docs/es/USAGE_GUIDE.md): guía práctica de uso diario
+  en Windows con ejemplos de CMD/PowerShell y recorridos de `pse context`.
 - [`docs/es/CLI.md`](docs/es/CLI.md): referencia de CLI, opciones, variables de
   entorno, salida real de `--help` y códigos de salida.
 - [`docs/es/CONFIGURATION.md`](docs/es/CONFIGURATION.md): precedencia de ajustes,
@@ -237,8 +251,6 @@ guarda solo como host aprobado en el perfil no secreto `provider.json`.
 - [`docs/es/PROVIDERS.md`](docs/es/PROVIDERS.md): configuración de proveedores,
   validación de URL, comandos `pse provider`, backends de credenciales y
   verificación.
-- [`docs/es/USER_GUIDE.md`](docs/es/USER_GUIDE.md): recorrido detallado por los
-  siete espacios de trabajo.
 - [`docs/es/ARCHITECTURE.md`](docs/es/ARCHITECTURE.md): capas, arranque,
   persistencia y fronteras de seguridad.
 - [`docs/es/PROJECT_KNOWLEDGE.md`](docs/es/PROJECT_KNOWLEDGE.md) y

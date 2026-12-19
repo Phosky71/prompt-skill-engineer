@@ -13,6 +13,9 @@ the work. State lives in SQLite and artifacts are ordinary, editable files on
 your machine. No web service, no required external agent, and no network access
 to start.
 
+It is aimed at developers, technical writers, and prompt or skill authors who
+want reproducible, reviewable AI instruction assets without a hosted service.
+
 - Version **0.11.0**, SQLite schema **8**, Python **3.11–3.14**, MIT license.
 - English by default with complete selectable Spanish (`--language en|es`,
   `PSE_LANGUAGE`, and `pse language show|set`).
@@ -86,6 +89,10 @@ local storage details without revealing secret values.
 
 ## Installation in one line
 
+PSE is not published on PyPI. Install it from the Git repository, or build a
+local wheel/sdist from a checkout and install that artifact as described in
+[`docs/CLI.md`](docs/CLI.md).
+
 ```powershell
 uv tool install "git+https://github.com/Phosky71/prompt-skill-engineer.git"
 ```
@@ -104,6 +111,8 @@ installation details are in [`docs/CLI.md`](docs/CLI.md) and
 [`docs/USAGE_GUIDE.md`](docs/USAGE_GUIDE.md).
 
 ## Quick example
+
+For the complete walkthrough, see [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md).
 
 Start the terminal UI:
 
@@ -219,16 +228,17 @@ the non-secret `provider.json` profile.
 
 ## Documentation
 
-- [`docs/USAGE_GUIDE.md`](docs/USAGE_GUIDE.md): practical installation and daily
-  usage guide with command examples and troubleshooting.
+- [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md): complete user guide with clean
+  installation, a five-minute tour, core concepts, command and TUI references,
+  backups, Reflection setup, configuration, and troubleshooting.
+- [`docs/USAGE_GUIDE.md`](docs/USAGE_GUIDE.md): practical Windows daily-usage
+  guide with CMD/PowerShell examples and `pse context` walkthroughs.
 - [`docs/CLI.md`](docs/CLI.md): CLI reference, options, environment variables,
   actual `--help` output, and exit codes.
 - [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md): settings precedence,
   `PSE_*` variables, `.env`, `pse.toml`, and secrets.
 - [`docs/PROVIDERS.md`](docs/PROVIDERS.md): provider setup, URL validation,
   `pse provider` commands, credential store backends, and verification.
-- [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md): detailed walkthrough of all seven
-  workspaces.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): layers, startup, persistence,
   and safety boundaries.
 - [`docs/PROJECT_KNOWLEDGE.md`](docs/PROJECT_KNOWLEDGE.md) and

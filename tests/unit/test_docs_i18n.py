@@ -82,6 +82,76 @@ def test_english_and_spanish_documentation_are_complete_and_linked() -> None:
     assert "orquestador local-first de prompts para la terminal" in readme_es
 
 
+def test_readme_is_english_primary_and_links_the_user_guide() -> None:
+    readme = (PROJECT_ROOT / "README.md").read_text(encoding="utf-8")
+    readme_es = (PROJECT_ROOT / "README.es.md").read_text(encoding="utf-8")
+    readme_head = "\n".join(readme.splitlines()[:6])
+    readme_es_head = "\n".join(readme_es.splitlines()[:6])
+    assert "**English** | [Español](README.es.md)" in readme_head
+    assert "[English](README.md) | **Español**" in readme_es_head
+    assert "docs/USER_GUIDE.md" in readme
+    assert "docs/es/USER_GUIDE.md" in readme_es
+
+    user_guide = DOCS / "USER_GUIDE.md"
+    spanish_user_guide = SPANISH_DOCS / "USER_GUIDE.md"
+    assert user_guide.is_file()
+    assert spanish_user_guide.is_file()
+    assert "[Español](es/USER_GUIDE.md)" in "\n".join(
+        user_guide.read_text(encoding="utf-8").splitlines()[:6]
+    )
+    assert "[English](../USER_GUIDE.md)" in "\n".join(
+        spanish_user_guide.read_text(encoding="utf-8").splitlines()[:6]
+    )
+
+
+def test_github_metadata_description_and_topics_are_coherent() -> None:
+    metadata_en = (DOCS / "github-metadata.md").read_text(encoding="utf-8")
+    metadata_es = (SPANISH_DOCS / "github-metadata.md").read_text(encoding="utf-8")
+    readme = (PROJECT_ROOT / "README.md").read_text(encoding="utf-8").lower()
+
+    description_en_match = re.search(
+        r"(?ms)^## [^\n]*(?:description|descripción)[^\n]*\n\n```text\n(.*?)\n```",
+        metadata_en,
+        re.IGNORECASE,
+    )
+    description_es_match = re.search(
+        r"(?ms)^## [^\n]*(?:description|descripción)[^\n]*\n\n```text\n(.*?)\n```",
+        metadata_es,
+        re.IGNORECASE,
+    )
+    assert description_en_match is not None
+    assert description_es_match is not None
+    description_en = description_en_match.group(1).strip()
+    description_es = description_es_match.group(1).strip()
+    assert 0 < len(description_en) < 350
+    assert description_en == description_es
+    assert "\n" not in description_en
+    for term in ("local-first", "terminal", "prompt", "skill", "suite", "knowledge", "sqlite"):
+        assert term in description_en.lower()
+        assert term in readme
+
+    topics_en_match = re.search(r"(?ms)^## Topics[^\n]*\n\n```text\n(.*?)\n```", metadata_en)
+    topics_es_match = re.search(r"(?ms)^## Topics[^\n]*\n\n```text\n(.*?)\n```", metadata_es)
+    assert topics_en_match is not None
+    assert topics_es_match is not None
+    topics = [line.strip() for line in topics_en_match.group(1).splitlines() if line.strip()]
+    assert topics == [
+        line.strip() for line in topics_es_match.group(1).splitlines() if line.strip()
+    ]
+    assert 1 <= len(topics) <= 20
+    assert len(topics) == len(set(topics))
+    for topic in topics:
+        assert re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", topic), topic
+    assert {
+        "prompt-engineering",
+        "skills",
+        "terminal-ui",
+        "local-first",
+        "sqlite",
+        "cli",
+    }.issubset(topics)
+
+
 def test_internal_documents_are_marked_as_internal() -> None:
     for name in INTERNAL_DOCS:
         en_text = (DOCS / name).read_text(encoding="utf-8")

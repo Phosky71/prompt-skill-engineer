@@ -95,12 +95,14 @@ def test_sdist_contains_sources_and_no_build_junk(tmp_path: Path) -> None:
     assert "SECURITY.md" in relative
     assert "docs/CLI.md" in relative
     assert "docs/USAGE_GUIDE.md" in relative
+    assert "docs/USER_GUIDE.md" in relative
     assert "docs/PROVIDERS.md" in relative
     assert "docs/RELEASE_NOTES_0.11.0.md" in relative
     assert "docs/github-metadata.md" in relative
     assert "docs/assets/main-menu.svg" in relative
     assert "docs/assets/project-knowledge.svg" in relative
     assert "docs/es/USAGE_GUIDE.md" in relative
+    assert "docs/es/USER_GUIDE.md" in relative
     assert "docs/es/CLI.md" in relative
     assert "docs/es/github-metadata.md" in relative
     assert "MIT License" in (PROJECT_ROOT / "LICENSE").read_text(encoding="utf-8")
