@@ -192,7 +192,12 @@ class PromptGenerationOperations(PromptServiceBase):
                     else ""
                 ),
             )
-            response = await self._call_model(system_prompt=system, user_prompt=user)
+            response = await self._call_model(
+                system_prompt=system,
+                user_prompt=user,
+                session_id=context.session.id,
+                purpose="prompt_generation",
+            )
             try:
                 output = PromptGenerationOutput.model_validate_json(response.content)
                 sections, variables = self._validate_generation_output(output, context)

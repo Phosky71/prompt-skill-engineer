@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from pse.application.artifacts import ArtifactStore, StoredVersion
+from pse.application.context_gate import SessionContextGate, send_prompt_with_context
 from pse.application.interview.ports import InterviewRepositories
 from pse.application.ports import Repositories, TransactionManager
 from pse.application.prompt_generation.ports import (
@@ -79,6 +80,7 @@ class SkillOptimizerBase:
         skill_templates: SkillTemplates,
         optimizer_templates: OptimizerTemplates,
         config: SkillOptimizerConfig | None = None,
+        context_gate: SessionContextGate | None = None,
     ) -> None:
         self._sessions = repositories.sessions
         self._projects = repositories.projects
@@ -91,6 +93,7 @@ class SkillOptimizerBase:
         self._model = model
         self._templates = optimizer_templates
         self._config = config or SkillOptimizerConfig()
+        self._context_gate = context_gate
         self._skill_service = SkillArchitectService(
             repositories=repositories,
             interview_repositories=interview_repositories,
@@ -105,6 +108,7 @@ class SkillOptimizerBase:
                 max_repair_attempts=self._config.max_repair_attempts,
                 max_optimization_iterations=self._config.max_optimization_iterations,
             ),
+            context_gate=context_gate,
         )
 
     @property
@@ -288,7 +292,31 @@ class SkillOptimizerBase:
             description=generation.description,
         )
 
-    async def _call_model(self, system: str, user: str) -> PromptModelResponse:
+    async def _call_model(
+        self,
+        system: str,
+        user: str,
+        *,
+        session_id: UUID | None = None,
+        purpose: str = "skill_optimization",
+    ) -> PromptModelResponse:
+        if self._context_gate is not None and session_id is not None:
+            provider_hint = str(getattr(self._model, "provider_id", "") or "configured")
+
+            async def complete(prompt: str) -> PromptModelResponse:
+                return await self._invoke_model(system, prompt)
+
+            return await send_prompt_with_context(
+                self._context_gate,
+                session_id=session_id,
+                purpose=purpose,
+                user_prompt=user,
+                complete=complete,
+                provider_hint=provider_hint,
+            )
+        return await self._invoke_model(system, user)
+
+    async def _invoke_model(self, system: str, user: str) -> PromptModelResponse:
         if self._model is None:
             raise PromptModelError("No skill optimizer model is available")
         try:

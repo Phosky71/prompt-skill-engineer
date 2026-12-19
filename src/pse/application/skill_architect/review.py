@@ -92,7 +92,12 @@ class SkillReviewOperations(SkillServiceBase):
                     else ""
                 ),
             )
-            response = await self._call_model(system, user)
+            response = await self._call_model(
+                system,
+                user,
+                session_id=generation.session_id,
+                purpose="skill_review",
+            )
             try:
                 output = PromptReviewOutput.model_validate_json(response.content)
                 findings, discarded = self._validate_ai_findings(output, generation)

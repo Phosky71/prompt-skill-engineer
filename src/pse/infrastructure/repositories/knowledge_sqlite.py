@@ -597,7 +597,8 @@ class SqliteKnowledgePackageRepository:
             "INSERT INTO knowledge_context_packages "
             "(id, project_id, task, purpose, items_json, omitted_summary, budget_chars, "
             "budget_tokens, rendered_text, rendered_hash, approved_hash, status, created_at, "
-            "approved_at, sent_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "approved_at, sent_at, source_kind, source_label, source_scan_hash) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 str(package.id),
                 str(package.project_id),
@@ -614,6 +615,9 @@ class SqliteKnowledgePackageRepository:
                 package.created_at.isoformat(),
                 package.approved_at.isoformat() if package.approved_at else None,
                 package.sent_at.isoformat() if package.sent_at else None,
+                package.source_kind.value,
+                package.source_label,
+                package.source_scan_hash,
             ),
         )
 
@@ -622,7 +626,8 @@ class SqliteKnowledgePackageRepository:
             self._database,
             "UPDATE knowledge_context_packages SET items_json = ?, omitted_summary = ?, "
             "rendered_text = ?, rendered_hash = ?, approved_hash = ?, status = ?, "
-            "approved_at = ?, sent_at = ? WHERE id = ?",
+            "approved_at = ?, sent_at = ?, source_kind = ?, source_label = ?, "
+            "source_scan_hash = ? WHERE id = ?",
             (
                 _json([item.model_dump(mode="json") for item in package.items]),
                 package.omitted_summary,
@@ -632,6 +637,9 @@ class SqliteKnowledgePackageRepository:
                 package.status.value,
                 package.approved_at.isoformat() if package.approved_at else None,
                 package.sent_at.isoformat() if package.sent_at else None,
+                package.source_kind.value,
+                package.source_label,
+                package.source_scan_hash,
                 str(package.id),
             ),
         )
@@ -667,8 +675,8 @@ class SqliteKnowledgeSendRepository:
             self._database,
             "INSERT INTO knowledge_sends "
             "(id, package_id, project_id, provider, model, purpose, package_hash, "
-            "content_chars, estimated_tokens, entry_ids_json, status, error_type, created_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "content_chars, estimated_tokens, entry_ids_json, status, error_type, created_at, "
+            "source_scan_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 str(entry.id),
                 str(entry.package_id),
@@ -683,6 +691,7 @@ class SqliteKnowledgeSendRepository:
                 entry.status.value,
                 entry.error_type,
                 entry.created_at.isoformat(),
+                entry.source_scan_hash,
             ),
         )
 

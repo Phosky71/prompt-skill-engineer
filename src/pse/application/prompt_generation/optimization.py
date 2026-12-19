@@ -113,7 +113,12 @@ class PromptOptimizationOperations(PromptServiceBase):
                     else ""
                 ),
             )
-            response = await self._call_model(system_prompt=system, user_prompt=user)
+            response = await self._call_model(
+                system_prompt=system,
+                user_prompt=user,
+                session_id=generation.session_id,
+                purpose="prompt_review",
+            )
             try:
                 output = PromptReviewOutput.model_validate_json(response.content)
                 findings, discarded = self._validate_review_output(output, parsed, self._new_id())

@@ -22,6 +22,7 @@ from pse.bootstrap import ApplicationContext
 from pse.domain.i18n import t
 from pse.domain.knowledge import (
     KnowledgeContextPackage,
+    KnowledgeContextSource,
     KnowledgeContextStatus,
     KnowledgeEntry,
 )
@@ -78,6 +79,12 @@ class KnowledgeContextScreen(Screen[None]):
                     "extra3.interface.screens.knowledge_context.KnowledgeContextScreen.compose.004"
                 ),
                 id="knowledge-budget",
+            )
+            yield Input(
+                placeholder=t(
+                    "interface.screens.knowledge_context.KnowledgeContextScreen.compose.005"
+                ),
+                id="knowledge-project-path",
             )
             yield ListView(id="knowledge-candidates")
             with VerticalScroll(id="knowledge-preview-scroll"):
@@ -161,29 +168,49 @@ class KnowledgeContextScreen(Screen[None]):
         self.run_worker(self._build(task, budget), exclusive=True, exit_on_error=False)
 
     async def _build(self, task: str, budget: int) -> None:
+        path = self.query_one("#knowledge-project-path", Input).value.strip()
         try:
             profile = await self._app_context.knowledge_service.profile(self._project_id)
             policy = profile.policy.model_copy(
                 update={"budget_chars": max(500, budget), "budget_tokens": max(100, budget // 4)}
             )
-            package = await self._app_context.knowledge_service.create_package(
-                self._project_id,
-                task=task,
-                policy=policy,
-                entry_ids=tuple(self._selected),
-            )
+            if path:
+                package = await self._app_context.knowledge_service.create_project_context_package(
+                    self._project_id,
+                    path=path,
+                    task=task,
+                    policy=policy,
+                )
+            else:
+                package = await self._app_context.knowledge_service.create_package(
+                    self._project_id,
+                    task=task,
+                    policy=policy,
+                    entry_ids=tuple(self._selected),
+                )
         except Exception as error:
             self._report(error)
         else:
             self._package = package
-            lines = [
-                t(
+            if package.source_kind is KnowledgeContextSource.PROJECT_SCAN:
+                summary = t(
+                    "screen.knowledge_context.scan_package_summary",
+                    p1=package.id,
+                    p2=package.source_label,
+                    p3=package.content_chars,
+                    p4=package.estimated_tokens,
+                    p5=package.source_scan_hash or "-",
+                )
+            else:
+                summary = t(
                     "screen.knowledge_context.package_summary",
                     p1=package.id,
                     p2=len(package.items),
                     p3=package.content_chars,
                     p4=package.estimated_tokens,
-                ),
+                )
+            lines = [
+                summary,
                 t(
                     "extra3.interface.screens.knowledge_context.KnowledgeContextScreen._build.001",
                     p1=package.rendered_hash,

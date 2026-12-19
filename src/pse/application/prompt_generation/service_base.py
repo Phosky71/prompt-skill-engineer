@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from uuid import UUID, uuid4
 
 from pse.application.artifacts import ArtifactStore, StoredVersion
+from pse.application.context_gate import SessionContextGate, send_prompt_with_context
 from pse.application.interview.ports import InterviewRepositories
 from pse.application.ports import (
     ArtifactRepository,
@@ -84,6 +85,7 @@ class PromptServiceBase:
     _templates: PromptTemplates
     _config: PromptGenerationConfig
     _dimensions: tuple[DimensionDefinition, ...]
+    _context_gate: SessionContextGate | None
 
     def __init__(
         self,
@@ -97,6 +99,7 @@ class PromptServiceBase:
         templates: PromptTemplates,
         config: PromptGenerationConfig | None = None,
         dimensions: tuple[DimensionDefinition, ...] = DEFAULT_DIMENSIONS,
+        context_gate: SessionContextGate | None = None,
     ) -> None:
         self._sessions = repositories.sessions
         self._projects = repositories.projects
@@ -110,6 +113,7 @@ class PromptServiceBase:
         self._templates = templates
         self._config = config or PromptGenerationConfig()
         self._dimensions = dimensions
+        self._context_gate = context_gate
 
     async def _load_context(self, session_id: UUID) -> PromptContext:
         session = await self._sessions.get(session_id)
@@ -170,7 +174,31 @@ class PromptServiceBase:
                 t("application.prompt_generation.service_base.PromptServiceBase._current.001")
             ) from error
 
-    async def _call_model(self, *, system_prompt: str, user_prompt: str) -> PromptModelResponse:
+    async def _call_model(
+        self,
+        *,
+        system_prompt: str,
+        user_prompt: str,
+        session_id: UUID | None = None,
+        purpose: str = "prompt",
+    ) -> PromptModelResponse:
+        if self._context_gate is not None and session_id is not None:
+            provider_hint = str(getattr(self._model, "provider_id", "") or "configured")
+
+            async def complete(prompt: str) -> PromptModelResponse:
+                return await self._invoke_model(system_prompt=system_prompt, user_prompt=prompt)
+
+            return await send_prompt_with_context(
+                self._context_gate,
+                session_id=session_id,
+                purpose=purpose,
+                user_prompt=user_prompt,
+                complete=complete,
+                provider_hint=provider_hint,
+            )
+        return await self._invoke_model(system_prompt=system_prompt, user_prompt=user_prompt)
+
+    async def _invoke_model(self, *, system_prompt: str, user_prompt: str) -> PromptModelResponse:
         if self._model is None:
             raise PromptModelError(
                 "No prompt model is available because the provider is not configured."

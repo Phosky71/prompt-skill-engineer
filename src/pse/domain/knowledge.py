@@ -89,6 +89,11 @@ class KnowledgeContextStatus(StrEnum):
     DISCARDED = "discarded"
 
 
+class KnowledgeContextSource(StrEnum):
+    KNOWLEDGE = "knowledge"
+    PROJECT_SCAN = "project_scan"
+
+
 class KnowledgeSendStatus(StrEnum):
     SENT = "sent"
     FAILED = "failed"
@@ -365,9 +370,21 @@ class KnowledgeContextPackage(DomainModel):
     rendered_hash: ContentHash
     approved_hash: ContentHash | None = None
     status: KnowledgeContextStatus = KnowledgeContextStatus.DRAFT
+    source_kind: KnowledgeContextSource = KnowledgeContextSource.KNOWLEDGE
+    source_label: str = Field(default="", max_length=4_000)
+    source_scan_hash: ContentHash | None = None
     created_at: UTCDateTime = Field(default_factory=utc_now)
     approved_at: UTCDateTime | None = None
     sent_at: UTCDateTime | None = None
+
+    @model_validator(mode="after")
+    def _validate_project_scan_source(self) -> KnowledgeContextPackage:
+        if self.source_kind is KnowledgeContextSource.PROJECT_SCAN:
+            if self.source_scan_hash is None:
+                raise ValueError("a project scan package requires its scan hash")
+            if not self.source_label.strip():
+                raise ValueError("a project scan package requires its source label")
+        return self
 
     @property
     def content_chars(self) -> int:
@@ -389,6 +406,7 @@ class KnowledgeSendLog(DomainModel):
     content_chars: int = Field(ge=0)
     estimated_tokens: int = Field(ge=0)
     entry_ids: tuple[UUID, ...] = ()
+    source_scan_hash: ContentHash | None = None
     status: KnowledgeSendStatus = KnowledgeSendStatus.SENT
     error_type: str | None = Field(default=None, max_length=120)
     created_at: UTCDateTime = Field(default_factory=utc_now)
@@ -552,6 +570,7 @@ __all__ = [
     "KnowledgeContextItem",
     "KnowledgeContextPackage",
     "KnowledgeContextPolicy",
+    "KnowledgeContextSource",
     "KnowledgeContextStatus",
     "KnowledgeEntry",
     "KnowledgeEntryState",

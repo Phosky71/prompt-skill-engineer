@@ -23,7 +23,7 @@ async def test_startup_initialises_logging_database_and_repositories(
 ) -> None:
     context = await startup(settings)
     try:
-        assert context.schema_version == 8
+        assert context.schema_version == 9
         assert context.log_path.exists()
         assert context.database.is_closed is False
         assert context.repositories.projects is not None

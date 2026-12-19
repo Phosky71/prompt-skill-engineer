@@ -53,11 +53,11 @@ async def _database_at(settings: Settings, version: int) -> Database:
 @pytest.mark.asyncio
 async def test_doctor_handles_schema_gaps_and_older_schemas(tmp_path: Path) -> None:
     settings = _settings(tmp_path / "gap")
-    database = await _database_at(settings, 8)
-    await database.execute("DELETE FROM schema_migrations WHERE version = 8")
+    database = await _database_at(settings, 9)
+    await database.execute("DELETE FROM schema_migrations WHERE version = 9")
     await database.execute(
         "INSERT INTO schema_migrations (version, description, applied_at) "
-        "VALUES (9, 'future gap', '2026-01-01')"
+        "VALUES (10, 'future gap', '2026-01-01')"
     )
     await database.close()
     report = await collect_report(settings)
@@ -178,7 +178,7 @@ def test_format_report_includes_provider_responses(tmp_path: Path) -> None:
         app_version="0.8.1",
         python_version="3.14.0",
         schema_version=0,
-        latest_schema_version=8,
+        latest_schema_version=9,
         data_dir=settings.data_dir,
         database_path=settings.data_dir / "pse.sqlite3",
         artifacts_dir=settings.data_dir / "artifacts",

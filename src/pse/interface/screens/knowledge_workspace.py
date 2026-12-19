@@ -394,10 +394,14 @@ class KnowledgeWorkspaceScreen(ResumeReloadMixin, Screen[None]):
             return
         lines = [t("interface.screens.knowledge_workspace.KnowledgeWorkspaceScreen._sends.001")]
         for log in page.items:
-            lines.append(
+            line = (
                 f"{log.created_at.strftime('%Y-%m-%d %H:%M')} · {log.provider}/{log.model} · "
-                f"{log.purpose} · {log.content_chars} chars · {log.status.value}"
+                f"{log.purpose} · {log.content_chars} chars · {log.status.value} · "
+                f"hash {log.package_hash[:12]}"
             )
+            if log.source_scan_hash:
+                line += f" · scan {log.source_scan_hash[:12]}"
+            lines.append(line)
         if not page.items:
             lines.append(
                 t("interface.screens.knowledge_workspace.KnowledgeWorkspaceScreen._sends.002")

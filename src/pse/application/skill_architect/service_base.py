@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 from pydantic import TypeAdapter, ValidationError
 
 from pse.application.artifacts import ArtifactStore, StoredVersion
+from pse.application.context_gate import SessionContextGate, send_prompt_with_context
 from pse.application.interview.ports import InterviewRepositories
 from pse.application.ports import Repositories, TransactionManager
 from pse.application.prompt_generation.ports import (
@@ -76,6 +77,7 @@ class SkillServiceBase:
         model: PromptModel | None,
         templates: SkillTemplates,
         config: SkillArchitectConfig | None = None,
+        context_gate: SessionContextGate | None = None,
     ) -> None:
         self._sessions = repositories.sessions
         self._projects = repositories.projects
@@ -88,6 +90,7 @@ class SkillServiceBase:
         self._model = model
         self._templates = templates
         self._config = config or SkillArchitectConfig()
+        self._context_gate = context_gate
 
     # ------------------------------------------------------------------ reads
 
@@ -194,7 +197,31 @@ class SkillServiceBase:
             )
         return current
 
-    async def _call_model(self, system: str, user: str) -> PromptModelResponse:
+    async def _call_model(
+        self,
+        system: str,
+        user: str,
+        *,
+        session_id: UUID | None = None,
+        purpose: str = "skill",
+    ) -> PromptModelResponse:
+        if self._context_gate is not None and session_id is not None:
+            provider_hint = str(getattr(self._model, "provider_id", "") or "configured")
+
+            async def complete(prompt: str) -> PromptModelResponse:
+                return await self._invoke_model(system, prompt)
+
+            return await send_prompt_with_context(
+                self._context_gate,
+                session_id=session_id,
+                purpose=purpose,
+                user_prompt=user,
+                complete=complete,
+                provider_hint=provider_hint,
+            )
+        return await self._invoke_model(system, user)
+
+    async def _invoke_model(self, system: str, user: str) -> PromptModelResponse:
         if self._model is None:
             raise PromptModelError("No skill model is available")
         try:

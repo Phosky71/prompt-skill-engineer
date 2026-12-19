@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 
 from pydantic import ValidationError
 
+from pse.application.context_gate import send_prompt_with_context
 from pse.application.interview.base import InterviewServiceBase
 from pse.application.interview.models import InterviewTurnResult
 from pse.application.interview.ports import (
@@ -57,6 +58,7 @@ class InterviewTurnOperations(InterviewServiceBase):
         title: str,
         idea: str,
         kind: SessionKind = SessionKind.PROMPT,
+        context_package_id: UUID | None = None,
     ) -> InterviewTurnResult:
         self._require_model()
         clean_title = title.strip()
@@ -135,6 +137,14 @@ class InterviewTurnOperations(InterviewServiceBase):
             await self._interviews.sessions.add(interview)
             await self._specifications.save(specification)
             await self._interviews.turns.add(user_turn)
+        if context_package_id is not None:
+            if self._context_gate is None:
+                raise InterviewValidationError(
+                    t(
+                        "application.interview.turn_operations.InterviewTurnOperations.start_interview.005"
+                    )
+                )
+            await self._context_gate.attach_to_session(session.id, context_package_id)
         return await self._run_model_for_user_turn(
             session=session,
             interview=interview,
@@ -333,7 +343,33 @@ class InterviewTurnOperations(InterviewServiceBase):
                 ),
             )
             try:
-                response = await model.complete(request)
+                purpose = (
+                    "skill_interview" if session.kind is SessionKind.SKILL else "prompt_interview"
+                )
+                provider_hint = str(getattr(model, "provider_id", "") or "configured")
+
+                async def complete(
+                    prompt: str,
+                    *,
+                    system_prompt: str = request.system_prompt,
+                    timeout_seconds: float | None = request.timeout_seconds,
+                ) -> InterviewModelResponse:
+                    return await model.complete(
+                        InterviewModelRequest(
+                            system_prompt=system_prompt,
+                            user_prompt=prompt,
+                            timeout_seconds=timeout_seconds,
+                        )
+                    )
+
+                response = await send_prompt_with_context(
+                    self._context_gate,
+                    session_id=session.id,
+                    purpose=purpose,
+                    user_prompt=request.user_prompt,
+                    complete=complete,
+                    provider_hint=provider_hint,
+                )
             except asyncio.CancelledError:
                 raise
             except PSEError:

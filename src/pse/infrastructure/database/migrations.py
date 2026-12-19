@@ -754,6 +754,18 @@ MIGRATIONS: tuple[Migration, ...] = (
             "ALTER TABLE interview_contradictions ADD COLUMN knowledge_entry_id TEXT",
         ),
     ),
+    Migration(
+        version=9,
+        description="add project scan source metadata to knowledge context packages",
+        statements=(
+            "ALTER TABLE knowledge_context_packages ADD COLUMN source_kind TEXT NOT NULL "
+            "DEFAULT 'knowledge'",
+            "ALTER TABLE knowledge_context_packages ADD COLUMN source_label TEXT NOT NULL "
+            "DEFAULT ''",
+            "ALTER TABLE knowledge_context_packages ADD COLUMN source_scan_hash TEXT",
+            "ALTER TABLE knowledge_sends ADD COLUMN source_scan_hash TEXT",
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1].version

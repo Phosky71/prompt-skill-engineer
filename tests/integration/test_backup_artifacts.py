@@ -187,14 +187,14 @@ async def test_full_backup_restore_round_trip_all_phases(tmp_path: Path) -> None
         "full",
         False,
         __version__,
-        8,
+        9,
     )
     entries = _zip_entries(backup)
     manifest = json.loads(entries[MANIFEST_NAME].decode("utf-8"))
     assert manifest["format"] == "pse-backup"
     assert manifest["format_version"] == 1
     assert manifest["app_version"] == __version__
-    assert manifest["schema_version"] == 8
+    assert manifest["schema_version"] == 9
     assert manifest["kind"] == "full"
     assert manifest["database"]["path"] == DATABASE_ARCHIVE_PATH
     assert manifest["artifacts"]
@@ -317,7 +317,7 @@ async def test_pre_migration_backup_remains_db_only(tmp_path: Path) -> None:
     before = _snapshot_state(settings)["files"]
     context = await startup(settings)
     try:
-        assert context.schema_version == 8
+        assert context.schema_version == 9
     finally:
         await context.close()
     backups = list_backups(settings)
@@ -371,7 +371,7 @@ async def test_restore_older_schema_archive_migrates_with_backup(tmp_path: Path)
     )
     context = await startup(settings)
     try:
-        assert context.schema_version == 8
+        assert context.schema_version == 9
         current = await context.artifact_store.get_current(artifact.artifact.id)
         assert current.content == "v1"
     finally:
@@ -574,7 +574,7 @@ async def test_future_schema_archive_is_rejected_without_touching_state(
     try:
         connection.execute(
             "INSERT INTO schema_migrations (version, description, applied_at) "
-            "VALUES (9, 'future', '2026-01-01T00:00:00+00:00')"
+            "VALUES (10, 'future', '2026-01-01T00:00:00+00:00')"
         )
         connection.commit()
     finally:
@@ -582,8 +582,8 @@ async def test_future_schema_archive_is_rejected_without_touching_state(
     future_db = db_path.read_bytes()
     entries[DATABASE_ARCHIVE_PATH] = future_db
     manifest = json.loads(entries[MANIFEST_NAME].decode("utf-8"))
-    manifest["schema_version"] = 9
-    manifest["database"]["schema_version"] = 9
+    manifest["schema_version"] = 10
+    manifest["database"]["schema_version"] = 10
     manifest["database"]["size_bytes"] = len(future_db)
     manifest["database"]["sha256"] = _sha(future_db)
     entries[MANIFEST_NAME] = json.dumps(manifest).encode("utf-8")
@@ -719,7 +719,7 @@ async def test_interrupted_restore_recovers_previous_state_on_startup(tmp_path: 
     )
     context = await startup(settings)
     try:
-        assert context.schema_version == 8
+        assert context.schema_version == 9
     finally:
         await context.close()
     assert journal.exists() is False

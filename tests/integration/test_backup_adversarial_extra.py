@@ -544,7 +544,7 @@ def test_restore_validation_and_swap_failure_preserve_current_state(
         source_db.backup(target_db)
         target_db.execute(
             "INSERT INTO schema_migrations (version, description, applied_at) "
-            "VALUES (9, 'future', '2026-01-01')"
+            "VALUES (10, 'future', '2026-01-01')"
         )
         target_db.commit()
     finally:
@@ -686,7 +686,7 @@ def test_restore_recovery_error_and_empty_state_branches(
     journal.unlink(missing_ok=True)
     _remove_artifacts_tree(old_artifacts)
     assert backups_module._has_current_state(settings) is False
-    assert LATEST_SCHEMA_VERSION == 8
+    assert LATEST_SCHEMA_VERSION == 9
     assert settings.database_path is not None
 
 
@@ -720,7 +720,7 @@ async def test_archive_encrypted_schema_mismatch_and_metadata_mismatch(
         database["schema_version"] = 7
 
     archive = _manifest_archive(tmp_path, base, schema_mismatch, "schema-mismatch.zip")
-    with pytest.raises(PersistenceError, match="schema 8 does not match manifest 7"):
+    with pytest.raises(PersistenceError, match="schema 9 does not match manifest 7"):
         verify_backup(archive)
 
     def role_mismatch(manifest: dict[str, object]) -> None:
@@ -832,10 +832,10 @@ def test_backup_database_creation_and_schema_gap_guards(
         database = await Database.connect(settings.database_path)  # type: ignore[arg-type]
         try:
             await apply_migrations(database)
-            await database.execute("DELETE FROM schema_migrations WHERE version = 8")
+            await database.execute("DELETE FROM schema_migrations WHERE version = 9")
             await database.execute(
                 "INSERT INTO schema_migrations (version, description, applied_at) "
-                "VALUES (9, 'gap', '2026-01-01')"
+                "VALUES (10, 'gap', '2026-01-01')"
             )
         finally:
             await database.close()

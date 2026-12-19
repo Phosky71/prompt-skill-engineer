@@ -202,126 +202,6 @@ async def startup(settings: Settings) -> ApplicationContext:
         except PSEError as error:
             prompt_model_error = error.user_message
             logger.warning("Prompt provider is unavailable: %s", error)
-        prompt_service = PromptService(
-            repositories=repositories,
-            interview_repositories=interview_repositories,
-            prompt_repositories=prompt_repositories,
-            transactions=database,
-            artifact_store=artifact_store,
-            model=prompt_model,
-            templates=load_prompt_templates(),
-            config=PromptGenerationConfig(
-                language=settings.language,
-                max_chars=settings.prompt_max_chars,
-                max_section_chars=settings.prompt_max_section_chars,
-                max_repair_attempts=settings.prompt_max_repair_attempts,
-                max_optimization_iterations=settings.prompt_max_optimization_iterations,
-            ),
-        )
-        await prompt_service.reconcile()
-        skill_templates = load_skill_templates()
-        skill_interview_model: InterviewModel | None = None
-        skill_interview_model_error: str | None = None
-        try:
-            skill_interview_model = create_interview_model(settings)
-        except PSEError as error:
-            skill_interview_model_error = error.user_message
-            logger.warning("Skill interview provider is unavailable: %s", error)
-        skill_interview_service = InterviewService(
-            repositories=repositories,
-            interview_repositories=interview_repositories,
-            transactions=database,
-            artifact_store=artifact_store,
-            model=skill_interview_model,
-            prompts=InterviewPromptTemplates(
-                version=skill_templates.version,
-                system=skill_templates.interview_system,
-                turn=skill_templates.interview_turn,
-            ),
-            config=InterviewConfig(
-                language=settings.language,
-                history_limit=settings.interview_history_limit,
-                max_repair_attempts=settings.interview_max_repair_attempts,
-                max_critical_pending=settings.interview_max_critical_pending,
-                dimensions=SKILL_DIMENSIONS,
-            ),
-        )
-        skill_model: PromptModel | None = None
-        skill_model_error: str | None = None
-        try:
-            skill_model = create_prompt_model(settings)
-        except PSEError as error:
-            skill_model_error = error.user_message
-            logger.warning("Skill provider is unavailable: %s", error)
-        skill_service = SkillArchitectService(
-            repositories=repositories,
-            interview_repositories=interview_repositories,
-            skill_repositories=skill_repositories,
-            transactions=database,
-            artifact_store=artifact_store,
-            model=skill_model,
-            templates=skill_templates,
-            config=SkillArchitectConfig(
-                language=settings.language,
-                max_chars=settings.skill_max_chars,
-                max_section_chars=settings.skill_max_section_chars,
-                max_description_chars=settings.skill_max_description_chars,
-                max_repair_attempts=settings.skill_max_repair_attempts,
-                max_optimization_iterations=settings.skill_max_optimization_iterations,
-            ),
-        )
-        await skill_service.reconcile()
-        optimizer_service = SkillOptimizerService(
-            repositories=repositories,
-            interview_repositories=interview_repositories,
-            skill_repositories=skill_repositories,
-            optimizer_repositories=optimizer_repositories,
-            transactions=database,
-            artifact_store=artifact_store,
-            model=skill_model,
-            skill_templates=skill_templates,
-            optimizer_templates=load_optimizer_templates(),
-            config=SkillOptimizerConfig(
-                language=settings.language,
-                import_limits=ImportLimits(
-                    max_files=settings.skill_import_max_files,
-                    max_file_bytes=settings.skill_import_max_file_bytes,
-                    max_total_bytes=settings.skill_import_max_total_bytes,
-                    max_depth=settings.skill_import_max_depth,
-                ),
-                analysis_limits=AnalysisLimits(
-                    max_description_chars=settings.skill_max_description_chars,
-                    redundancy_threshold=settings.skill_redundancy_threshold,
-                ),
-                max_description_chars=settings.skill_max_description_chars,
-                max_repair_attempts=settings.skill_max_repair_attempts,
-                max_optimization_iterations=settings.skill_max_optimization_iterations,
-                max_context_chars=settings.skill_analysis_max_context_chars,
-            ),
-        )
-        await optimizer_service.reconcile()
-        suite_service = SuiteArchitectService(
-            repositories=repositories,
-            interview_repositories=interview_repositories,
-            skill_repositories=skill_repositories,
-            optimizer_repositories=optimizer_repositories,
-            suite_repositories=suite_repositories,
-            transactions=database,
-            artifact_store=artifact_store,
-            model=skill_model,
-            skill_templates=skill_templates,
-            suite_templates=load_suite_templates(),
-            config=SuiteConfig(
-                language=settings.language,
-                max_members=settings.suite_max_members,
-                max_dependencies=settings.suite_max_dependencies,
-                high_in_degree=settings.suite_high_in_degree,
-                responsibility_threshold=settings.suite_responsibility_threshold,
-                max_context_chars=settings.suite_analysis_max_context_chars,
-                max_repair_attempts=settings.skill_max_repair_attempts,
-            ),
-        )
-        await suite_service.reconcile()
         knowledge_service = ProjectKnowledgeService(
             repositories=repositories,
             interview_repositories=interview_repositories,
@@ -352,6 +232,130 @@ async def startup(settings: Settings) -> ApplicationContext:
             ),
         )
         await knowledge_service.reconcile()
+        prompt_service = PromptService(
+            repositories=repositories,
+            interview_repositories=interview_repositories,
+            prompt_repositories=prompt_repositories,
+            transactions=database,
+            artifact_store=artifact_store,
+            model=prompt_model,
+            templates=load_prompt_templates(),
+            config=PromptGenerationConfig(
+                language=settings.language,
+                max_chars=settings.prompt_max_chars,
+                max_section_chars=settings.prompt_max_section_chars,
+                max_repair_attempts=settings.prompt_max_repair_attempts,
+                max_optimization_iterations=settings.prompt_max_optimization_iterations,
+            ),
+            context_gate=knowledge_service,
+        )
+        await prompt_service.reconcile()
+        skill_templates = load_skill_templates()
+        skill_interview_model: InterviewModel | None = None
+        skill_interview_model_error: str | None = None
+        try:
+            skill_interview_model = create_interview_model(settings)
+        except PSEError as error:
+            skill_interview_model_error = error.user_message
+            logger.warning("Skill interview provider is unavailable: %s", error)
+        skill_interview_service = InterviewService(
+            repositories=repositories,
+            interview_repositories=interview_repositories,
+            transactions=database,
+            artifact_store=artifact_store,
+            model=skill_interview_model,
+            prompts=InterviewPromptTemplates(
+                version=skill_templates.version,
+                system=skill_templates.interview_system,
+                turn=skill_templates.interview_turn,
+            ),
+            config=InterviewConfig(
+                language=settings.language,
+                history_limit=settings.interview_history_limit,
+                max_repair_attempts=settings.interview_max_repair_attempts,
+                max_critical_pending=settings.interview_max_critical_pending,
+                dimensions=SKILL_DIMENSIONS,
+            ),
+            context_gate=knowledge_service,
+        )
+        skill_model: PromptModel | None = None
+        skill_model_error: str | None = None
+        try:
+            skill_model = create_prompt_model(settings)
+        except PSEError as error:
+            skill_model_error = error.user_message
+            logger.warning("Skill provider is unavailable: %s", error)
+        skill_service = SkillArchitectService(
+            repositories=repositories,
+            interview_repositories=interview_repositories,
+            skill_repositories=skill_repositories,
+            transactions=database,
+            artifact_store=artifact_store,
+            model=skill_model,
+            templates=skill_templates,
+            config=SkillArchitectConfig(
+                language=settings.language,
+                max_chars=settings.skill_max_chars,
+                max_section_chars=settings.skill_max_section_chars,
+                max_description_chars=settings.skill_max_description_chars,
+                max_repair_attempts=settings.skill_max_repair_attempts,
+                max_optimization_iterations=settings.skill_max_optimization_iterations,
+            ),
+            context_gate=knowledge_service,
+        )
+        await skill_service.reconcile()
+        optimizer_service = SkillOptimizerService(
+            repositories=repositories,
+            interview_repositories=interview_repositories,
+            skill_repositories=skill_repositories,
+            optimizer_repositories=optimizer_repositories,
+            transactions=database,
+            artifact_store=artifact_store,
+            model=skill_model,
+            skill_templates=skill_templates,
+            optimizer_templates=load_optimizer_templates(),
+            config=SkillOptimizerConfig(
+                language=settings.language,
+                import_limits=ImportLimits(
+                    max_files=settings.skill_import_max_files,
+                    max_file_bytes=settings.skill_import_max_file_bytes,
+                    max_total_bytes=settings.skill_import_max_total_bytes,
+                    max_depth=settings.skill_import_max_depth,
+                ),
+                analysis_limits=AnalysisLimits(
+                    max_description_chars=settings.skill_max_description_chars,
+                    redundancy_threshold=settings.skill_redundancy_threshold,
+                ),
+                max_description_chars=settings.skill_max_description_chars,
+                max_repair_attempts=settings.skill_max_repair_attempts,
+                max_optimization_iterations=settings.skill_max_optimization_iterations,
+                max_context_chars=settings.skill_analysis_max_context_chars,
+            ),
+            context_gate=knowledge_service,
+        )
+        await optimizer_service.reconcile()
+        suite_service = SuiteArchitectService(
+            repositories=repositories,
+            interview_repositories=interview_repositories,
+            skill_repositories=skill_repositories,
+            optimizer_repositories=optimizer_repositories,
+            suite_repositories=suite_repositories,
+            transactions=database,
+            artifact_store=artifact_store,
+            model=skill_model,
+            skill_templates=skill_templates,
+            suite_templates=load_suite_templates(),
+            config=SuiteConfig(
+                language=settings.language,
+                max_members=settings.suite_max_members,
+                max_dependencies=settings.suite_max_dependencies,
+                high_in_degree=settings.suite_high_in_degree,
+                responsibility_threshold=settings.suite_responsibility_threshold,
+                max_context_chars=settings.suite_analysis_max_context_chars,
+                max_repair_attempts=settings.skill_max_repair_attempts,
+            ),
+        )
+        await suite_service.reconcile()
         interview_service = InterviewService(
             repositories=repositories,
             interview_repositories=interview_repositories,
@@ -365,6 +369,7 @@ async def startup(settings: Settings) -> ApplicationContext:
                 max_repair_attempts=settings.interview_max_repair_attempts,
                 max_critical_pending=settings.interview_max_critical_pending,
             ),
+            context_gate=knowledge_service,
         )
     except PSEError:
         await database.close()

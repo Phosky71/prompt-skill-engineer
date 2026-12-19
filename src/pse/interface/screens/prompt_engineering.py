@@ -373,17 +373,25 @@ class NewInterviewScreen(Screen[None]):
                     "extra3.interface.screens.prompt_engineering.NewInterviewScreen.action_start.002"
                 )
             )
+            package_raw = self.query_one("#knowledge-package", Input).value.strip()
+            package_id: UUID | None = None
+            if package_raw:
+                try:
+                    package_id = UUID(package_raw)
+                except ValueError:
+                    package_id = None
             result = await self._service.start_interview(
                 project_id=project.id,
                 title=title,
                 idea=idea,
                 kind=self._kind,
+                context_package_id=package_id,
             )
-            package_raw = self.query_one("#knowledge-package", Input).value.strip()
             knowledge_note = ""
             if package_raw:
                 try:
-                    package_id = UUID(package_raw)
+                    if package_id is None:
+                        raise ValueError("Invalid package ID")
                     await self._app_context.knowledge_service.attach_to_session(
                         result.snapshot.session.id, package_id
                     )

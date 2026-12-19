@@ -7,6 +7,7 @@ import logging
 from uuid import UUID
 
 from pse.application.artifacts import ArtifactStore
+from pse.application.context_gate import SessionContextGate
 from pse.application.interview.config import MAX_TEXT_LENGTH, InterviewConfig
 from pse.application.interview.models import InterviewSnapshot
 from pse.application.interview.ports import InterviewModel, InterviewRepositories
@@ -71,6 +72,7 @@ class InterviewServiceBase:
     _renderer: InterviewPromptRenderer
     _validator: OutputValidator
     _schema: str
+    _context_gate: SessionContextGate | None
 
     def __init__(
         self,
@@ -82,6 +84,7 @@ class InterviewServiceBase:
         model: InterviewModel | None,
         prompts: InterviewPromptTemplates | None = None,
         config: InterviewConfig | None = None,
+        context_gate: SessionContextGate | None = None,
     ) -> None:
         self._sessions = repositories.sessions
         self._projects = repositories.projects
@@ -105,6 +108,7 @@ class InterviewServiceBase:
             max_critical_pending=config.max_critical_pending,
         )
         self._schema = json.dumps(InterviewModelOutput.model_json_schema(), ensure_ascii=False)
+        self._context_gate = context_gate
         self._renderer = InterviewPromptRenderer(
             prompts=self._prompts,
             config=config,

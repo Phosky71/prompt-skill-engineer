@@ -43,7 +43,9 @@ async def test_migrations_from_empty_are_idempotent(tmp_path: Path) -> None:
             "skill_analyses",
         } <= names
         versions = await db.fetch_all("SELECT version FROM schema_migrations")
-        assert [int(row["version"]) for row in versions] == [1, 2, 3, 4, 5, 6, 7, 8]
+        assert [int(row["version"]) for row in versions] == list(
+            range(1, LATEST_SCHEMA_VERSION + 1)
+        )
     finally:
         await db.close()
 
@@ -239,7 +241,7 @@ async def test_migration_from_phase_two_preserves_specification_and_adds_intervi
 
         monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations)
         monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", original_latest)
-        assert await migrations_module.apply_migrations(db) == 8
+        assert await migrations_module.apply_migrations(db) == LATEST_SCHEMA_VERSION
         spec = await db.fetch_one(
             "SELECT state_json FROM session_specifications WHERE session_id = 's1'"
         )
@@ -293,7 +295,7 @@ async def test_migration_from_phase_three_preserves_interview_and_adds_prompts(
 
         monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations)
         monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", original_latest)
-        assert await migrations_module.apply_migrations(db) == 8
+        assert await migrations_module.apply_migrations(db) == LATEST_SCHEMA_VERSION
         interview = await db.fetch_one(
             "SELECT initial_idea, closure_reason FROM interview_sessions WHERE session_id = 's3'"
         )
@@ -354,7 +356,7 @@ async def test_migration_from_phase_four_preserves_prompt_data_and_adds_skills(
 
         monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations)
         monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", original_latest)
-        assert await migrations_module.apply_migrations(db) == 8
+        assert await migrations_module.apply_migrations(db) == LATEST_SCHEMA_VERSION
         session = await db.fetch_one("SELECT kind FROM sessions WHERE id = 's4'")
         assert session is not None and session["kind"] == "prompt"
         generation = await db.fetch_one("SELECT status FROM prompt_generations WHERE id = 'g4'")
@@ -420,7 +422,7 @@ async def test_migration_from_phase_five_preserves_skill_data_and_adds_optimizer
         )
         monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations)
         monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", original_latest)
-        assert await migrations_module.apply_migrations(db) == 8
+        assert await migrations_module.apply_migrations(db) == LATEST_SCHEMA_VERSION
         session = await db.fetch_one("SELECT kind, role FROM sessions WHERE id = 's5'")
         assert session is not None
         assert session["kind"] == "skill"
@@ -461,7 +463,7 @@ async def test_migration_from_phase_six_adds_suite_tables(
         assert await migrations_module.apply_migrations(db) == 6
         monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations)
         monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", original_latest)
-        assert await migrations_module.apply_migrations(db) == 8
+        assert await migrations_module.apply_migrations(db) == LATEST_SCHEMA_VERSION
         tables = await db.fetch_all(
             "SELECT name FROM sqlite_master WHERE type = 'table' "
             "AND name LIKE 'skill_suite%' ORDER BY name"
@@ -500,7 +502,7 @@ async def test_migration_from_phase_seven_adds_knowledge_tables(
         )
         monkeypatch.setattr(migrations_module, "MIGRATIONS", original_migrations)
         monkeypatch.setattr(migrations_module, "LATEST_SCHEMA_VERSION", original_latest)
-        assert await migrations_module.apply_migrations(db) == 8
+        assert await migrations_module.apply_migrations(db) == LATEST_SCHEMA_VERSION
         project = await db.fetch_one(
             "SELECT name FROM projects WHERE id = ?",
             ("00000000-0000-0000-0000-000000000001",),
@@ -526,7 +528,7 @@ async def test_migration_from_phase_seven_adds_knowledge_tables(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("source_version", list(range(1, 9)))
+@pytest.mark.parametrize("source_version", list(range(1, LATEST_SCHEMA_VERSION + 1)))
 async def test_migration_from_every_schema_preserves_seed_data(
     source_version: int,
     monkeypatch: pytest.MonkeyPatch,

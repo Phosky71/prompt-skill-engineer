@@ -187,7 +187,12 @@ class SkillGenerationOperations(SkillServiceBase):
                     else ""
                 ),
             )
-            response = await self._call_model(system, user)
+            response = await self._call_model(
+                system,
+                user,
+                session_id=session.id,
+                purpose="skill_generation",
+            )
             try:
                 output = SkillGenerationOutput.model_validate_json(response.content)
                 files, sections = self._validate_output(output, state, required)

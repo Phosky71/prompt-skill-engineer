@@ -163,6 +163,7 @@ def test_context_command_has_no_network_provider_or_execution_imports() -> None:
     package_root = Path(pse.__file__).parent
     files = (
         package_root / "application" / "context.py",
+        package_root / "application" / "context_package.py",
         package_root / "interface" / "cli_context.py",
     )
     forbidden_prefixes = (

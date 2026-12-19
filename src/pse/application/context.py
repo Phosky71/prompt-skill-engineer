@@ -219,6 +219,7 @@ class ContextOptions:
     tree_only: bool = False
     no_tree: bool = False
     include_date: bool = True
+    project_label: str | None = None
 
     def __post_init__(self) -> None:
         if self.tree_only and self.no_tree:
@@ -581,7 +582,11 @@ class _ContextScanner:
                 now.astimezone(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
             )
         return ContextResult(
-            project_label=_project_label(self.root),
+            project_label=(
+                self.options.project_label
+                if self.options.project_label is not None
+                else _project_label(self.root)
+            ),
             generated_at=generated_at,
             files=tuple(self._files),
             omitted=omitted,
