@@ -190,7 +190,7 @@ jobs:
             uv venv "$venv" --python ${{ matrix.python-version }}
             PYTHON="$venv/bin/python"
             uv pip install --python "$PYTHON" "$artifact"
-            "$PYTHON" -m pse --version | grep -q "pse 0.11.0"
+            "$PYTHON" -m pse --version | grep -q "pse 0.12.0"
             data_dir="$RUNNER_TEMP/pse-smoke-$kind-${{ matrix.python-version }}"
             "$PYTHON" scripts/smoke_installation.py --data-dir "$data_dir"
             "$PYTHON" -m pse --data-dir "$data_dir" doctor

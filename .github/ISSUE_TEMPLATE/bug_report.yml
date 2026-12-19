@@ -13,7 +13,7 @@ body:
     attributes:
       label: PSE version
       description: Output of `pse --version`.
-      placeholder: "pse 0.11.0"
+      placeholder: "pse 0.12.0"
     validations:
       required: true
   - type: input

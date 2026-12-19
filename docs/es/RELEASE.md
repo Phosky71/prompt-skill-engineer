@@ -53,8 +53,8 @@ uv build
 
 Genera en `dist/`:
 
-- `prompt_skill_engineer-0.11.0-py3-none-any.whl`
-- `prompt_skill_engineer-0.11.0.tar.gz`
+- `prompt_skill_engineer-0.12.0-py3-none-any.whl`
+- `prompt_skill_engineer-0.12.0.tar.gz`
 
 Verificación automática de contenido:
 
@@ -73,8 +73,8 @@ explícitos. Inspección manual
 recomendada:
 
 ```powershell
-python -m zipfile -l dist\prompt_skill_engineer-0.11.0-py3-none-any.whl
-tar -tf dist\prompt_skill_engineer-0.11.0.tar.gz
+python -m zipfile -l dist\prompt_skill_engineer-0.12.0-py3-none-any.whl
+tar -tf dist\prompt_skill_engineer-0.12.0.tar.gz
 ```
 
 El sdist incluye `docs/CLI.md` y ambos workflows (`.gitea/workflows/ci.yml` y
@@ -105,14 +105,14 @@ ordenado, y `pse context` se ejecuta como binario instalado desde un directorio
 fuera del repositorio sobre un proyecto de ejemplo. Resultado esperado:
 
 ```text
-pse 0.11.0
-SMOKE OK version=0.11.0 python=3.11.18 schema=9 templates=6 css_chars=3569
+pse 0.12.0
+SMOKE OK version=0.12.0 python=3.11.18 schema=9 templates=6 css_chars=3569
 ```
 
 Instalación aislada recomendada (referencia completa en [`CLI.md`](CLI.md)):
 
 ```powershell
-uv tool install dist\prompt_skill_engineer-0.11.0-py3-none-any.whl
+uv tool install dist\prompt_skill_engineer-0.12.0-py3-none-any.whl
 pse --version
 pse doctor
 pse provider show

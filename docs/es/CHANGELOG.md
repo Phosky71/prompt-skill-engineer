@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-19
+
 ### Añadido
 
 - Paquetes de contexto de escaneo de proyecto: la pantalla de paquete de
@@ -21,9 +23,20 @@
 ### Cambiado
 
 - La migración 9 del esquema SQLite añade columnas de metadatos de origen de
-  escaneo de proyecto sin modificar migraciones anteriores; `README.md`,
-  `README.es.md` y la documentación bilingüe de usuario/CLI/conocimiento
-  describen el flujo de paquetes y orquestación.
+  escaneo de proyecto sin modificar migraciones anteriores; las bases de datos
+  existentes del esquema 8 migran a 9 tras un respaldo previo verificado. La
+  documentación bilingüe de usuario/CLI/conocimiento describe el flujo de
+  paquetes y orquestación.
+- La CI automática sigue en Gitea; el workflow de GitHub Actions es solo manual
+  (`workflow_dispatch`) con jobs alojados para Linux, Windows y macOS con Python
+  3.11-3.14.
+
+### Corregido
+
+- Se estabilizaron tests de respaldo e integración de UI: se acotó la carga del
+  test de volumen de respaldos, se añadieron comprobaciones deterministas de
+  navegación en los tests de historial de UI y esperas de finalización de
+  workers en los tests de UI de conocimiento.
 
 ## [0.11.0] - 2026-12-17
 

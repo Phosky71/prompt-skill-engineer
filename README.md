@@ -16,7 +16,7 @@ to start.
 It is aimed at developers, technical writers, and prompt or skill authors who
 want reproducible, reviewable AI instruction assets without a hosted service.
 
-- Version **0.11.0**, SQLite schema **9**, Python **3.11–3.14**, MIT license.
+- Version **0.12.0**, SQLite schema **9**, Python **3.11–3.14**, MIT license.
 - English by default with complete selectable Spanish (`--language en|es`,
   `PSE_LANGUAGE`, and `pse language show|set`).
 - Providers: offline `fake` (default), optional `reflection`, and
@@ -113,7 +113,7 @@ uv sync --frozen --extra dev
 
 On Linux or macOS use `.venv/bin/pse --help`. For wheel/sdist installation from a
 local checkout, run `uv build` and install the artifact from `dist/` with
-`uv tool install dist\prompt_skill_engineer-0.11.0-py3-none-any.whl`. Full CLI and
+`uv tool install dist\prompt_skill_engineer-0.12.0-py3-none-any.whl`. Full CLI and
 installation details are in [`docs/CLI.md`](docs/CLI.md) and
 [`docs/USAGE_GUIDE.md`](docs/USAGE_GUIDE.md).
 

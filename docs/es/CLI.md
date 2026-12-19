@@ -23,8 +23,8 @@ uv build
 
 Genera el wheel y el sdist en `dist\`. Para la versión actual:
 
-- `dist\prompt_skill_engineer-0.11.0-py3-none-any.whl`
-- `dist\prompt_skill_engineer-0.11.0.tar.gz`
+- `dist\prompt_skill_engineer-0.12.0-py3-none-any.whl`
+- `dist\prompt_skill_engineer-0.12.0.tar.gz`
 
 ### Instalación global con `uv tool install`
 
@@ -32,13 +32,13 @@ Genera el wheel y el sdist en `dist\`. Para la versión actual:
 ejecutable `pse` en el directorio de binarios de herramientas de `uv`:
 
 ```powershell
-uv tool install .\dist\prompt_skill_engineer-0.11.0-py3-none-any.whl
+uv tool install .\dist\prompt_skill_engineer-0.12.0-py3-none-any.whl
 ```
 
 También se puede instalar el sdist (compila el wheel al instalar):
 
 ```powershell
-uv tool install .\dist\prompt_skill_engineer-0.11.0.tar.gz
+uv tool install .\dist\prompt_skill_engineer-0.12.0.tar.gz
 ```
 
 Si el directorio de binarios de `uv` aún no está en `PATH`, añádelo a la
@@ -69,7 +69,7 @@ pse --version
 pse --help
 ```
 
-La versión esperada es `pse 0.11.0` y la ayuda debe listar los comandos
+La versión esperada es `pse 0.12.0` y la ayuda debe listar los comandos
 `doctor`, `backup`, `restore`, `context` y `provider`.
 
 ### Actualizar y desinstalar
@@ -77,7 +77,7 @@ La versión esperada es `pse 0.11.0` y la ayuda debe listar los comandos
 Para actualizar desde un wheel local nuevo (por ejemplo tras `uv build`):
 
 ```powershell
-uv tool install --force .\dist\prompt_skill_engineer-0.11.0-py3-none-any.whl
+uv tool install --force .\dist\prompt_skill_engineer-0.12.0-py3-none-any.whl
 ```
 
 Cuando el paquete esté disponible en un índice configurado,
@@ -145,7 +145,7 @@ Las opciones globales van antes del subcomando:
 
 | Opción | Efecto |
 |---|---|
-| `--version` | Muestra `pse 0.11.0` y termina con código 0. |
+| `--version` | Muestra `pse 0.12.0` y termina con código 0. |
 | `-h`, `--help` | Muestra la ayuda y termina con código 0. |
 | `--data-dir DIRECTORIO` | Directorio de datos alternativo para la TUI, `doctor`, `backup`, `restore`, `provider` y `language`. `pse context` no lee ni escribe datos de PSE; solo lee el idioma persistido de ese directorio. |
 | `--language {en,es}` | Selecciona el idioma activo para esta invocación (también se acepta después del subcomando). Tiene prioridad sobre `PSE_LANGUAGE` y la configuración persistida. |

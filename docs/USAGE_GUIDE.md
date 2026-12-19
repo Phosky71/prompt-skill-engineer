@@ -39,13 +39,13 @@ uv build
 
 This creates the wheel and the sdist in `dist\`. For the current version:
 
-- `dist\prompt_skill_engineer-0.11.0-py3-none-any.whl`
-- `dist\prompt_skill_engineer-0.11.0.tar.gz`
+- `dist\prompt_skill_engineer-0.12.0-py3-none-any.whl`
+- `dist\prompt_skill_engineer-0.12.0.tar.gz`
 
 Install the wheel as an isolated user tool:
 
 ```powershell
-uv tool install C:\ruta\a\pse\dist\prompt_skill_engineer-0.11.0-py3-none-any.whl
+uv tool install C:\ruta\a\pse\dist\prompt_skill_engineer-0.12.0-py3-none-any.whl
 ```
 
 `uv tool install` creates a dedicated environment for `pse` and places the
@@ -53,13 +53,13 @@ executable in the `uv` tool binaries directory. If you were already inside the
 repository root, the equivalent relative path is:
 
 ```powershell
-uv tool install .\dist\prompt_skill_engineer-0.11.0-py3-none-any.whl
+uv tool install .\dist\prompt_skill_engineer-0.12.0-py3-none-any.whl
 ```
 
 You can also install the sdist (uv builds the wheel during installation):
 
 ```powershell
-uv tool install C:\ruta\a\pse\dist\prompt_skill_engineer-0.11.0.tar.gz
+uv tool install C:\ruta\a\pse\dist\prompt_skill_engineer-0.12.0.tar.gz
 ```
 
 ### 1.3. Add `pse` to `PATH` with `uv tool update-shell`
@@ -92,11 +92,11 @@ pse --version
 Expected output of `pse --version`:
 
 ```text
-pse 0.11.0
+pse 0.12.0
 ```
 
 If `where pse` or `where.exe pse` shows the path to the executable and `pse
---version` returns `pse 0.11.0`, the tool is ready to use from any directory.
+--version` returns `pse 0.12.0`, the tool is ready to use from any directory.
 
 ### 1.5. Install from the repository with `--editable`
 
@@ -119,7 +119,7 @@ uninstall and reinstall:
 
 ```powershell
 uv tool uninstall prompt-skill-engineer
-uv tool install C:\ruta\a\pse\dist\prompt_skill_engineer-0.11.0-py3-none-any.whl
+uv tool install C:\ruta\a\pse\dist\prompt_skill_engineer-0.12.0-py3-none-any.whl
 ```
 
 ### 1.6. Update with `--force` and uninstall
@@ -128,7 +128,7 @@ If you rebuild a new wheel (for example after `uv build`), update the installed
 tool with `--force`:
 
 ```powershell
-uv tool install --force C:\ruta\a\pse\dist\prompt_skill_engineer-0.11.0-py3-none-any.whl
+uv tool install --force C:\ruta\a\pse\dist\prompt_skill_engineer-0.12.0-py3-none-any.whl
 ```
 
 `uv tool upgrade prompt-skill-engineer` only works when the package is
@@ -177,7 +177,7 @@ or, in a repository development virtual environment:
 Expected output when the package is available in that Python:
 
 ```text
-pse 0.11.0
+pse 0.12.0
 ```
 
 **Important:** `uv tool install` isolates PSE in its own environment; it does
@@ -272,7 +272,7 @@ open sections, `Esc` to go back, and `Q` to quit. A terminal of at least
 pse
 ```
 
-Actual content of the initial screen from a PSE 0.11.0 run (summary of texts;
+Actual content of the initial screen from a PSE 0.12.0 run (summary of texts;
 borders, colors, and the subtitle may vary depending on the terminal):
 
 ```text
@@ -302,7 +302,7 @@ echo %ERRORLEVEL%
 ```
 
 ```text
-pse 0.11.0
+pse 0.12.0
 0
 ```
 
@@ -326,7 +326,7 @@ Example output (trimmed; paths are shown as passed by `pse`):
 
 ```text
 PSE doctor
-Application: 0.11.0
+Application: 0.12.0
 Python: 3.14.10
 Schema: 9 (latest: 9)
 Data: C:\ruta\a\datos
@@ -361,7 +361,7 @@ checks area; the path and sizes will vary on your machine):
 
 ```text
 PSE doctor
-Application: 0.11.0
+Application: 0.12.0
 Python: 3.14.10
 Schema: 9 (latest: 9)
 Data: C:\ruta\a\datos
@@ -1296,8 +1296,8 @@ as they appear on the console. In CMD, get the code with
   loopback/private network, a warning is shown explicitly; TLS is always verified
   and redirects are not followed. On systems without a usable secure store, the
   key must go in `PSE_AI_API_KEY`; it is never stored in plaintext.
-- **Version:** this guide corresponds to PSE **0.11.0** and the `v0.11.0` tag; it
-  is not a PyPI publishing guide.
+- **Version:** this guide corresponds to PSE **0.12.0** (no release tag is
+  created for this version); it is not a PyPI publishing guide.
 
 ## Related documentation
 

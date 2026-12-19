@@ -18,7 +18,7 @@ Python 3.14 pero sí forman parte de `uv.lock` y de la CI Linux.
 | `pytest-randomly` | 3.16.0 | desarrollo directa | MIT License |
 | `pytest-xdist` | 3.9.0 | desarrollo directa | MIT |
 | `ruff` | 0.17.7 | desarrollo directa | MIT |
-| `prompt-skill-engineer` | 0.11.0 | proyecto | MIT |
+| `prompt-skill-engineer` | 0.12.0 | proyecto | MIT |
 | `aiosqlite` | 0.22.1 | runtime directa | MIT License |
 | `httpx` | 0.29.0 | runtime directa | BSD-3-Clause |
 | `keyring` | 25.7.0 | runtime directa | MIT |

@@ -39,13 +39,13 @@ uv build
 
 Esto crea el wheel y el sdist en `dist\`. Para la versión actual:
 
-- `dist\prompt_skill_engineer-0.11.0-py3-none-any.whl`
-- `dist\prompt_skill_engineer-0.11.0.tar.gz`
+- `dist\prompt_skill_engineer-0.12.0-py3-none-any.whl`
+- `dist\prompt_skill_engineer-0.12.0.tar.gz`
 
 Instala el wheel como herramienta aislada de usuario:
 
 ```powershell
-uv tool install C:\ruta\a\pse\dist\prompt_skill_engineer-0.11.0-py3-none-any.whl
+uv tool install C:\ruta\a\pse\dist\prompt_skill_engineer-0.12.0-py3-none-any.whl
 ```
 
 `uv tool install` crea un entorno propio para `pse` y coloca el ejecutable en el
@@ -53,13 +53,13 @@ directorio de binarios de herramientas de `uv`. Si ya estabas dentro de la raíz
 del repositorio, la ruta relativa equivalente es:
 
 ```powershell
-uv tool install .\dist\prompt_skill_engineer-0.11.0-py3-none-any.whl
+uv tool install .\dist\prompt_skill_engineer-0.12.0-py3-none-any.whl
 ```
 
 También se puede instalar el sdist (uv compila el wheel al instalar):
 
 ```powershell
-uv tool install C:\ruta\a\pse\dist\prompt_skill_engineer-0.11.0.tar.gz
+uv tool install C:\ruta\a\pse\dist\prompt_skill_engineer-0.12.0.tar.gz
 ```
 
 ### 1.3. Añadir `pse` al `PATH` con `uv tool update-shell`
@@ -92,11 +92,11 @@ pse --version
 Salida esperada de `pse --version`:
 
 ```text
-pse 0.11.0
+pse 0.12.0
 ```
 
 Si `where pse` o `where.exe pse` muestra la ruta del ejecutable y `pse
---version` devuelve `pse 0.11.0`, la herramienta está lista para usarse desde
+--version` devuelve `pse 0.12.0`, la herramienta está lista para usarse desde
 cualquier directorio.
 
 ### 1.5. Instalación desde el repositorio con `--editable`
@@ -120,7 +120,7 @@ wheel, desinstala y reinstala:
 
 ```powershell
 uv tool uninstall prompt-skill-engineer
-uv tool install C:\ruta\a\pse\dist\prompt_skill_engineer-0.11.0-py3-none-any.whl
+uv tool install C:\ruta\a\pse\dist\prompt_skill_engineer-0.12.0-py3-none-any.whl
 ```
 
 ### 1.6. Actualizar con `--force` y desinstalar
@@ -129,7 +129,7 @@ Si reconstruyes un wheel nuevo (por ejemplo tras `uv build`), actualiza la
 herramienta instalada con `--force`:
 
 ```powershell
-uv tool install --force C:\ruta\a\pse\dist\prompt_skill_engineer-0.11.0-py3-none-any.whl
+uv tool install --force C:\ruta\a\pse\dist\prompt_skill_engineer-0.12.0-py3-none-any.whl
 ```
 
 `uv tool upgrade prompt-skill-engineer` solo sirve cuando el paquete está
@@ -178,7 +178,7 @@ o, en un entorno virtual de desarrollo del repositorio:
 Salida esperada cuando el paquete está disponible en ese Python:
 
 ```text
-pse 0.11.0
+pse 0.12.0
 ```
 
 **Importante:** `uv tool install` aísla PSE en su propio entorno; no instala el
@@ -272,7 +272,7 @@ caracteres, con soporte de color.
 pse
 ```
 
-Contenido real de la pantalla inicial de una ejecución de PSE 0.11.0 (resumen de
+Contenido real de la pantalla inicial de una ejecución de PSE 0.12.0 (resumen de
 textos; los bordes, colores y el subtítulo pueden variar según la terminal):
 
 ```text
@@ -301,7 +301,7 @@ echo %ERRORLEVEL%
 ```
 
 ```text
-pse 0.11.0
+pse 0.12.0
 0
 ```
 
@@ -325,7 +325,7 @@ Salida de ejemplo (recortada; las rutas se muestran tal como las pasa `pse`):
 
 ```text
 PSE doctor
-Aplicación: 0.11.0
+Aplicación: 0.12.0
 Python: 3.14.10
 Esquema: 9 (último: 9)
 Datos: C:\ruta\a\datos
@@ -360,7 +360,7 @@ zona de comprobaciones; la ruta y los tamaños variarán en tu equipo):
 
 ```text
 PSE doctor
-Aplicación: 0.11.0
+Aplicación: 0.12.0
 Python: 3.14.10
 Esquema: 9 (último: 9)
 Datos: C:\ruta\a\datos
@@ -1301,8 +1301,8 @@ tal como aparecen en la consola. En CMD, el código se obtiene con
   se avisa explícitamente; TLS se verifica siempre y no se siguen redirecciones.
   En sistemas sin almacén seguro utilizable la clave debe ir en
   `PSE_AI_API_KEY`; nunca se guarda en claro.
-- **Versión:** esta guía corresponde a PSE **0.11.0** y al tag `v0.11.0`; no es
-  una guía de publicación en PyPI.
+- **Versión:** esta guía corresponde a PSE **0.12.0** (no se ha creado un tag
+  de versión para esta entrega); no es una guía de publicación en PyPI.
 
 ## Documentación relacionada
 

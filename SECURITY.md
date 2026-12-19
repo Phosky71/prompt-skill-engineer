@@ -8,8 +8,8 @@ report vulnerabilities privately.
 
 | Version | Supported |
 |---|---|
-| 0.11.x | Yes |
-| 0.10.x and older | No (upgrade to the latest release) |
+| 0.12.x | Yes |
+| 0.11.x and older | No (upgrade to the latest release) |
 
 ## Reporting a vulnerability
 

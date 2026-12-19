@@ -3,7 +3,7 @@
 **English** | [Español](es/USER_GUIDE.md)
 
 This guide is the practical, task-oriented reference for Prompt & Skill Engineer
-(PSE) 0.11.0. It is written for developers, technical writers, and prompt or
+(PSE) 0.12.0. It is written for developers, technical writers, and prompt or
 skill authors who want reproducible, reviewable AI instruction artifacts while
 keeping data on their own machine. PSE is local-first: the default `fake`
 provider works offline, state lives in SQLite and ordinary files, and no hosted
@@ -49,13 +49,13 @@ Build the artifacts from a checkout:
 uv build
 ```
 
-This writes `dist\prompt_skill_engineer-0.11.0-py3-none-any.whl` and
-`dist\prompt_skill_engineer-0.11.0.tar.gz`. Install either artifact as an
+This writes `dist\prompt_skill_engineer-0.12.0-py3-none-any.whl` and
+`dist\prompt_skill_engineer-0.12.0.tar.gz`. Install either artifact as an
 isolated user tool:
 
 ```powershell
-uv tool install .\dist\prompt_skill_engineer-0.11.0-py3-none-any.whl
-uv tool install .\dist\prompt_skill_engineer-0.11.0.tar.gz
+uv tool install .\dist\prompt_skill_engineer-0.12.0-py3-none-any.whl
+uv tool install .\dist\prompt_skill_engineer-0.12.0.tar.gz
 ```
 
 If the tool directory is not on `PATH`, add it to the shell configuration and
@@ -67,7 +67,7 @@ where.exe pse
 pse --version
 ```
 
-The expected version output is `pse 0.11.0`. A Git checkout can also be
+The expected version output is `pse 0.12.0`. A Git checkout can also be
 installed directly when the repository is reachable:
 
 ```powershell
@@ -78,7 +78,7 @@ To update a local installation, reinstall with `--force`; to remove it, run
 `uv tool uninstall prompt-skill-engineer`. A developer checkout can also use
 `uv tool install --editable .` so source edits take effect without
 reinstalling. Never install an unrelated package with a similar name; confirm
-that `pse --version` reports `0.11.0`.
+that `pse --version` reports `0.12.0`.
 
 ## 2. First five minutes
 
@@ -90,7 +90,7 @@ pse --version
 pse doctor
 ```
 
-`pse --version` prints `pse 0.11.0`. `pse doctor` prints a read-only report. On
+`pse --version` prints `pse 0.12.0`. `pse doctor` prints a read-only report. On
 a brand-new data directory it reports that the database does not exist yet and
 will be created on startup; this is normal and exits with code `0`. With an
 existing installation it verifies the SQLite schema, integrity and foreign keys,
@@ -238,7 +238,7 @@ error, never a Python traceback.
 | Option | Meaning |
 |---|---|
 | `-h`, `--help` | Show help and exit with code `0`. |
-| `--version` | Print the version, for example `pse 0.11.0`. |
+| `--version` | Print the version, for example `pse 0.12.0`. |
 | `--language {en,es}` | Select the interface language for this invocation. It is also accepted after most subcommands. |
 | `--data-dir DATA_DIR` | Use an alternative local data directory for this process. Put it before the subcommand, for example `pse --data-dir C:\path\data doctor`. |
 
@@ -351,7 +351,7 @@ Python version, bytes, and counts vary):
 
 ```text
 PSE doctor
-Application: 0.11.0
+Application: 0.12.0
 Python: 3.14.10
 Schema: 9 (latest: 9)
 Data: <data_dir>
@@ -1035,7 +1035,7 @@ keys, or sensitive project content.
   proprietary skills, or sensitive project data.
 - PSE is distributed under the MIT License; see [`../LICENSE`](../LICENSE).
 
-Known limitations of 0.11.0: the `fake` provider is offline and deterministic;
+Known limitations of 0.12.0: the `fake` provider is offline and deterministic;
 `reflection` and `openai_compatible` implement non-streaming Chat Completions
 only (no streaming, tool calling, Responses API, or native structured outputs);
 live Reflection verification requires a real key and explicit opt-in; backups

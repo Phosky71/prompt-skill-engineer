@@ -3,7 +3,7 @@
 [English](../USER_GUIDE.md) | **Español**
 
 Esta guía es la referencia práctica orientada a tareas de Prompt & Skill
-Engineer (PSE) 0.11.0. Está escrita para desarrolladores, redactores técnicos y
+Engineer (PSE) 0.12.0. Está escrita para desarrolladores, redactores técnicos y
 autores de prompts o skills que quieren artefactos de instrucciones de IA
 reproducibles y revisables manteniendo los datos en su propia máquina. PSE es
 local-first: el proveedor `fake` predeterminado funciona sin conexión, el estado
@@ -49,13 +49,13 @@ Construye los artefactos desde un clon:
 uv build
 ```
 
-Esto escribe `dist\prompt_skill_engineer-0.11.0-py3-none-any.whl` y
-`dist\prompt_skill_engineer-0.11.0.tar.gz`. Instala cualquiera de los artefactos
+Esto escribe `dist\prompt_skill_engineer-0.12.0-py3-none-any.whl` y
+`dist\prompt_skill_engineer-0.12.0.tar.gz`. Instala cualquiera de los artefactos
 como herramienta de usuario aislada:
 
 ```powershell
-uv tool install .\dist\prompt_skill_engineer-0.11.0-py3-none-any.whl
-uv tool install .\dist\prompt_skill_engineer-0.11.0.tar.gz
+uv tool install .\dist\prompt_skill_engineer-0.12.0-py3-none-any.whl
+uv tool install .\dist\prompt_skill_engineer-0.12.0.tar.gz
 ```
 
 Si el directorio de herramientas no está en `PATH`, añádelo a la configuración
@@ -67,7 +67,7 @@ where.exe pse
 pse --version
 ```
 
-La salida esperada de la versión es `pse 0.11.0`. Un clon de Git también puede
+La salida esperada de la versión es `pse 0.12.0`. Un clon de Git también puede
 instalarse directamente cuando el repositorio es accesible:
 
 ```powershell
@@ -78,7 +78,7 @@ Para actualizar una instalación local, reinstala con `--force`; para eliminarla
 ejecuta `uv tool uninstall prompt-skill-engineer`. Un clon de desarrollo también
 puede usar `uv tool install --editable .` para que los cambios del código surtan
 efecto sin reinstalar. No instales un paquete ajeno con un nombre parecido;
-confirma que `pse --version` informa de `0.11.0`.
+confirma que `pse --version` informa de `0.12.0`.
 
 ## 2. Primeros cinco minutos
 
@@ -90,7 +90,7 @@ pse --version
 pse doctor
 ```
 
-`pse --version` imprime `pse 0.11.0`. `pse doctor` imprime un informe de solo
+`pse --version` imprime `pse 0.12.0`. `pse doctor` imprime un informe de solo
 lectura. En un directorio de datos recién creado informa de que la base de datos
 aún no existe y se creará al arrancar; esto es normal y sale con código `0`. En
 una instalación existente verifica el esquema SQLite, la integridad y las claves
@@ -244,7 +244,7 @@ salen con `2` y muestran un error conciso, nunca una traza de Python.
 | Opción | Significado |
 |---|---|
 | `-h`, `--help` | Muestra la ayuda y sale con código `0`. |
-| `--version` | Imprime la versión, por ejemplo `pse 0.11.0`. |
+| `--version` | Imprime la versión, por ejemplo `pse 0.12.0`. |
 | `--language {en,es}` | Selecciona el idioma de la interfaz para esta invocación. También se acepta después de la mayoría de subcomandos. |
 | `--data-dir DATA_DIR` | Usa un directorio de datos alternativo para este proceso. Debe ir antes del subcomando, por ejemplo `pse --data-dir C:\path\data doctor`. |
 
@@ -358,7 +358,7 @@ de Python, bytes y recuentos varían):
 
 ```text
 PSE doctor
-Application: 0.11.0
+Application: 0.12.0
 Python: 3.14.10
 Schema: 9 (latest: 9)
 Data: <data_dir>
@@ -1070,7 +1070,7 @@ sensible.
   sensibles de proyectos.
 - PSE se distribuye bajo la licencia MIT; consulta [`../../LICENSE`](../../LICENSE).
 
-Limitaciones conocidas de 0.11.0: el proveedor `fake` es sin conexión y
+Limitaciones conocidas de 0.12.0: el proveedor `fake` es sin conexión y
 determinista; `reflection` y `openai_compatible` implementan solo Chat
 Completions sin streaming (sin streaming, tool calling, API Responses ni salidas
 estructuradas nativas); la verificación real de Reflection requiere una clave

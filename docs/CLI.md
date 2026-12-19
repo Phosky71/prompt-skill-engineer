@@ -23,8 +23,8 @@ uv build
 
 It generates the wheel and sdist in `dist\`. For the current version:
 
-- `dist\prompt_skill_engineer-0.11.0-py3-none-any.whl`
-- `dist\prompt_skill_engineer-0.11.0.tar.gz`
+- `dist\prompt_skill_engineer-0.12.0-py3-none-any.whl`
+- `dist\prompt_skill_engineer-0.12.0.tar.gz`
 
 ### Global installation with `uv tool install`
 
@@ -32,13 +32,13 @@ It generates the wheel and sdist in `dist\`. For the current version:
 `pse` executable in `uv`'s tool binaries directory:
 
 ```powershell
-uv tool install .\dist\prompt_skill_engineer-0.11.0-py3-none-any.whl
+uv tool install .\dist\prompt_skill_engineer-0.12.0-py3-none-any.whl
 ```
 
 The sdist can also be installed (it builds the wheel at install time):
 
 ```powershell
-uv tool install .\dist\prompt_skill_engineer-0.11.0.tar.gz
+uv tool install .\dist\prompt_skill_engineer-0.12.0.tar.gz
 ```
 
 If `uv`'s tool binaries directory is not yet on `PATH`, add it to the
@@ -69,7 +69,7 @@ pse --version
 pse --help
 ```
 
-The expected version is `pse 0.11.0` and the help must list the commands
+The expected version is `pse 0.12.0` and the help must list the commands
 `doctor`, `backup`, `restore`, `context`, and `provider`.
 
 ### Update and uninstall
@@ -77,7 +77,7 @@ The expected version is `pse 0.11.0` and the help must list the commands
 To update from a new local wheel (for example after `uv build`):
 
 ```powershell
-uv tool install --force .\dist\prompt_skill_engineer-0.11.0-py3-none-any.whl
+uv tool install --force .\dist\prompt_skill_engineer-0.12.0-py3-none-any.whl
 ```
 
 When the package is available on a configured index,
@@ -145,7 +145,7 @@ Global options go before the subcommand:
 
 | Option | Effect |
 |---|---|
-| `--version` | Prints `pse 0.11.0` and exits with code 0. |
+| `--version` | Prints `pse 0.12.0` and exits with code 0. |
 | `-h`, `--help` | Shows help and exits with code 0. |
 | `--data-dir DIR` | Alternative data directory for the TUI, `doctor`, `backup`, `restore`, `provider`, and `language`. `pse context` neither reads nor writes PSE data; it only reads the persisted language from this directory. |
 | `--language {en,es}` | Selects the active language for this invocation (also accepted after a subcommand). Overrides `PSE_LANGUAGE` and persisted configuration. |

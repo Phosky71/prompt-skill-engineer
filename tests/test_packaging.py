@@ -116,7 +116,7 @@ def test_version_has_a_single_source() -> None:
     assert project["dynamic"] == ["version"]
     assert "version" not in project
     assert pyproject["tool"]["hatch"]["version"]["path"] == "src/pse/__init__.py"
-    assert pse.__version__ == "0.11.0"
+    assert pse.__version__ == "0.12.0"
 
 
 def test_package_metadata_matches_runtime_version() -> None:

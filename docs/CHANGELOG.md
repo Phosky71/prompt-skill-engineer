@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-19
+
 ### Added
 
 - Project scan context packages: the Project Knowledge context package screen
@@ -19,8 +21,18 @@
 ### Changed
 
 - SQLite schema migration 9 adds project scan source metadata columns without
-  modifying earlier migrations; `README.md`, `README.es.md`, and bilingual
-  user/CLI/knowledge documentation describe the package and orchestration flow.
+  modifying earlier migrations; existing schema 8 databases migrate to 9 after
+  a verified pre-migration backup. Bilingual user/CLI/knowledge documentation
+  describes the package and orchestration flow.
+- Automatic CI remains on Gitea; the GitHub Actions workflow is manual-only
+  (`workflow_dispatch`) with hosted Linux, Windows, and macOS Python 3.11-3.14
+  jobs.
+
+### Fixed
+
+- Stabilized flaky backup and UI integration tests: bounded the backup volume
+  test workload, added deterministic navigation checks in history UI tests,
+  and added worker-completion waits in knowledge UI tests.
 
 ## [0.11.0] - 2026-12-17
 
