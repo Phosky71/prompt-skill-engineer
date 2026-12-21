@@ -190,6 +190,60 @@ def test_relative_markdown_links_and_anchors_are_not_broken() -> None:
     assert violations == [], "Broken documentation links:\n" + "\n".join(violations)
 
 
+def test_current_docs_reflect_public_release_and_manual_dependency_updates() -> None:
+    assert not (PROJECT_ROOT / ".github" / "dependabot.yml").exists()
+
+    state_en = (DOCS / "project-state.md").read_text(encoding="utf-8")
+    state_es = (SPANISH_DOCS / "project-state.md").read_text(encoding="utf-8")
+    public_url = "https://github.com/Phosky71/prompt-skill-engineer"
+    assert public_url in state_en
+    assert public_url in state_es
+    assert "Phase 15" in state_en and "0.12.0" in state_en
+    assert "Fase 15" in state_es and "0.12.0" in state_es
+    for stale in ("private remote on Gitea", "no public URL", "switch to public visibility"):
+        assert stale not in state_en
+    for stale in ("remoto privado en Gitea", "sin URL pública", "cambiar la visibilidad"):
+        assert stale not in state_es
+
+    pending_en = (DOCS / "PENDING.md").read_text(encoding="utf-8")
+    pending_es = (SPANISH_DOCS / "PENDING.md").read_text(encoding="utf-8")
+    assert "Context sending consent" in pending_en
+    assert "Consentimiento de envío de contexto" in pending_es
+    for text in (pending_en, pending_es):
+        assert "150" in text and "cancelled" in text
+        assert "No consent for sending context" not in text
+        assert "Sin consentimiento de envío de contexto" not in text
+
+    roadmap_en = (DOCS / "ROADMAP.md").read_text(encoding="utf-8")
+    roadmap_es = (SPANISH_DOCS / "ROADMAP.md").read_text(encoding="utf-8")
+    assert "Phase 15" in roadmap_en and "0.12.0" in roadmap_en
+    assert "Fase 15" in roadmap_es and "0.12.0" in roadmap_es
+    for text in (roadmap_en, roadmap_es):
+        assert "cancelled" in text
+        assert "queued" not in text.lower()
+        assert "en cola" not in text.lower()
+
+    metadata_en = (DOCS / "github-metadata.md").read_text(encoding="utf-8")
+    metadata_es = (SPANISH_DOCS / "github-metadata.md").read_text(encoding="utf-8")
+    assert "Dependabot configuration updates those pins weekly" not in metadata_en
+    assert "Dependabot actualiza esos pins semanalmente" not in metadata_es
+    assert "visibility is changed" not in metadata_en
+    assert "cambie la visibilidad" not in metadata_es
+    normalized_en = " ".join(metadata_en.split())
+    normalized_es = " ".join(metadata_es.split())
+    assert "manually with `uv`" in normalized_en
+    assert "CI dependency audit" in normalized_en
+    assert "manualmente con `uv`" in normalized_es
+    assert "auditoría de dependencias de la CI" in normalized_es
+
+    dependencies_en = (DOCS / "DEPENDENCIES.md").read_text(encoding="utf-8")
+    dependencies_es = (SPANISH_DOCS / "DEPENDENCIES.md").read_text(encoding="utf-8")
+    assert "manually with `uv`" in " ".join(dependencies_en.split())
+    assert "pip-audit" in dependencies_en
+    assert "manualmente con `uv`" in " ".join(dependencies_es.split())
+    assert "pip-audit" in dependencies_es
+
+
 def test_public_docs_do_not_expose_private_infrastructure_or_internal_flows() -> None:
     forbidden_terms = (
         "gitea",

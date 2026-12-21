@@ -98,3 +98,12 @@ PyPI y la herramienta lo omite con ese motivo). Anteriormente se corrigió
 verificada en sus metadatos de PyPI y `uv.lock` regenerado y comprobado.
 
 `pip-audit` y `actionlint` son herramientas de verificación, no dependencias del paquete.
+
+## Actualización de dependencias y pins de acciones
+
+El repositorio ya no usa configuración de Dependabot (se eliminó
+`.github/dependabot.yml`). Las versiones de dependencias y los pins de commit de
+GitHub Actions se revisan y actualizan manualmente con `uv` (`uv lock --check`,
+`uv sync --frozen --extra dev`) y la auditoría de dependencias de la CI (job
+`pip-audit`); no se generan pull requests automáticos de dependencias ni de
+actualización de acciones.

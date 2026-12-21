@@ -4,10 +4,11 @@
 
 > **Documento interno:** notas de publicación del repositorio; no son necesarias para usar PSE.
 
-Este archivo recoge los metadatos públicos recomendados para
-`https://github.com/Phosky71/prompt-skill-engineer` y las comprobaciones
-pendientes hasta que el propietario cambie la visibilidad del repositorio. No
-modifica visibilidad, ajustes, secretos, ramas ni releases del repositorio.
+Este archivo recoge los metadatos públicos y las comprobaciones manuales
+pendientes del propietario para
+`https://github.com/Phosky71/prompt-skill-engineer`, que es público. No
+modifica visibilidad, ajustes, secretos, ramas, tags ni releases del
+repositorio.
 
 ## Descripción corta (máximo 160 caracteres)
 
@@ -53,10 +54,9 @@ https://github.com/Phosky71/prompt-skill-engineer/actions/workflows/ci.yml/badge
 ```
 
 El workflow es solo manual (`Actions → CI → Run workflow`); la CI automática se
-ejecuta en Gitea (`.gitea/workflows/ci.yml`). El workflow y el enlace son válidos
-desde ahora, pero la imagen del distintivo solo se verá públicamente cuando el
-repositorio de GitHub deje de ser privado. No añadas otra URL de marcador de
-posición.
+ejecuta en Gitea (`.gitea/workflows/ci.yml`). El repositorio y el workflow son
+públicos y el distintivo se muestra públicamente. No añadas otra URL de
+marcador de posición.
 
 ## Texto sugerido de la release
 
@@ -90,18 +90,17 @@ Highlights:
 See `docs/CHANGELOG.md` and `docs/RELEASE_NOTES_0.11.0.md` for details.
 ```
 
-La tarea de preparación del repositorio no ha creado ninguna release de GitHub;
-créala manualmente solo cuando esté autorizado.
+Este es el texto sugerido histórico de 0.11.0. No se ha creado ninguna release
+de GitHub; los tags y las releases siguen aplazados deliberadamente por
+decisión del propietario. No crear una release, tag ni publicación en PyPI sin
+autorización explícita.
 
-## Prioridad entre `.gitea` y `.github`
+## Separación de workflows entre `.gitea` y `.github`
 
-Gitea 1.27.3 lee los directorios de workflows de la lista configurada
-`WorkflowDirs`. El código oficial de v1.27.3 define el orden por defecto
-`[".gitea/workflows", ".github/workflows"]` (`modules/setting/actions.go`) y
-`listWorkflowsInDirs` en `modules/actions/workflows.go` se detiene en el primer
-directorio existente. Como en este repositorio existe `.gitea/workflows`,
-**`.gitea/workflows/ci.yml` tiene prioridad y Gitea no detecta
-`.github/workflows/ci.yml`**.
+La CI automática se ejecuta en Gitea con `.gitea/workflows/ci.yml`. El workflow
+de GitHub es solo manual (`workflow_dispatch`, `Actions → CI → Run workflow`),
+no tiene disparadores `push` ni `pull_request` y nunca usa
+`pull_request_target`.
 
 Como defensa adicional, todos los jobs de `.github/workflows/ci.yml` incluyen la
 guarda a nivel de job:
@@ -110,64 +109,53 @@ guarda a nivel de job:
 if: ${{ github.server_url == 'https://github.com' }}
 ```
 
-Así los jobs de GitHub quedan inactivos si cambia la disposición de directorios o
-la configuración de Gitea. El workflow de Gitea se mantiene intacto y sigue usando
-su único runner Linux.
+Así los jobs alojados en GitHub quedan inactivos si el workflow se procesa en
+otro servidor. `.github/workflows/ci.yml` es el workflow usado para la
+verificación manual en GitHub.
 
 ## Diseño de mínimo privilegio del workflow de GitHub
 
 - `permissions: contents: read` de solo lectura; sin permisos de escritura.
 - Todos los checkouts usan `persist-credentials: false`.
 - Todas las acciones están fijadas por SHA completo con comentario de versión;
-  Dependabot actualiza esos pins semanalmente.
+  la configuración de Dependabot se ha eliminado, por lo que las versiones de
+  dependencias y los pins de acciones se revisan y actualizan manualmente con
+  `uv` y la auditoría de dependencias de la CI.
 - Solo usa runners alojados de GitHub: `ubuntu-latest`, `windows-latest` y
   `macos-latest`; nunca `self-hosted`.
-- Solo manual: se activa únicamente con `workflow_dispatch` (`Actions → CI → Run
-  workflow`); no tiene disparadores `push` ni `pull_request` y nunca usa
-  `pull_request_target`.
 - Todos los jobs tienen límite `timeout-minutes`.
 - No requiere secretos del repositorio; la verificación real opcional de
   Reflection sigue siendo manual en el workflow de Gitea con su entrada opt-in
   existente.
-- Los jobs de Gitea usan solo `ubuntu-latest`, coherente con el único runner
-  disponible.
+- Los jobs automáticos de Gitea se ejecutan solo en Linux; el workflow manual de
+  GitHub cubre Linux, Windows y macOS.
 
-## Lista de comprobación del propietario antes de hacerlo público
+## Lista de comprobación del propietario para el repositorio público
 
-- [ ] Confirmar que el propietario del repositorio aprueba cambiar la visibilidad
-      de GitHub de privado a público fuera de esta tarea del repositorio.
-- [ ] Confirmar que no se han añadido secretos, tokens, claves privadas,
-      telemetría ni rutas locales de la máquina.
-- [ ] Confirmar que se acepta la política del correo de autoría para el historial
-      público; los metadatos de autoría de commits y tags no se reescribieron.
-- [ ] Confirmar que GitHub Actions está habilitado para runners alojados para el
-      workflow solo manual y que no hay secretos ni tokens de escritura
-      innecesarios configurados.
-- [ ] Mantener `GITHUB_YA_PUBLICO=no` hasta que el propietario complete
-      explícitamente el cambio de visibilidad.
-
-## Lista de comprobación del propietario después de hacerlo público
-
-- [ ] Verificar con `gh repo view Phosky71/prompt-skill-engineer --json visibility`
+- [x] Verificar con `gh repo view Phosky71/prompt-skill-engineer --json visibility`
       que el repositorio es público.
-- [ ] Renombrar localmente el remoto archivado de GitHub a `github`, por ejemplo `git remote rename <remoto-archivado> github` (usa el nombre del remoto local que apunta a la copia archivada de GitHub).
-- [ ] Verificar que el historial previo de GitHub sigue siendo ancestro de `main`
-      antes de empujar; detenerse si el push no es avance rápido y nunca usar
-      `--force`.
-- [ ] Empujar `main` y los tags existentes sin `--force`; no crear tags nuevos
-      para los commits de preparación del repositorio.
-- [ ] Ejecutar manualmente el workflow de GitHub (`Actions → CI → Run workflow`)
-      tres veces para verificar Linux, Windows y macOS; corregir causas raíz en
-      lugar de ocultar fallos con `skip`, `xfail` o reintentos.
-- [ ] Establecer con `gh` la descripción pública, los topics y las
-      características: descripción de la sección anterior, los 20 topics
-      anteriores, issues activados y wiki/discussions desactivadas salvo
-      justificación.
-- [ ] Comprobar que se muestra el distintivo de CI del README y que aparecen las
+- [x] Mantener la descripción de **About** igual a la descripción corta anterior
+      (144 caracteres; la descripción ya está aplicada).
+- [x] Confirmar que no se han añadido secretos, tokens, claves privadas,
+      telemetría ni rutas locales de la máquina.
+- [x] Confirmar que se acepta la política de metadatos de autoría para el
+      historial público; los metadatos de autoría de commits y tags existentes
+      no se reescribieron.
+- [x] Confirmar que GitHub Actions está habilitado para runners alojados para el
+      workflow solo manual, con permisos predeterminados de workflow de solo
+      lectura y sin secretos ni tokens de escritura innecesarios.
+- [x] Comprobar que se muestra el distintivo de CI del README y que aparecen las
       plantillas de issues.
-- [ ] Como propietario del repositorio, configurar las reglas de la rama `main`
-      protegida, las comprobaciones de CI requeridas y el reporte privado de
-      vulnerabilidades; estos ajustes de seguridad solo del propietario no los
-      modifica la automatización.
-- [ ] No crear releases de GitHub, no publicar en PyPI ni cambiar otros ajustes de
-      seguridad sin autorización explícita.
+- [ ] Aplicar los 20 topics anteriores en **About → Topics**; actualmente el
+      repositorio no tiene topics configurados. Verificarlos en la página del
+      repositorio y mediante la API de GitHub.
+- [ ] Como propietario del repositorio, configurar un ruleset de `main` que
+      bloquee force-push y borrado. No exigir checks de estado: el workflow de
+      CI de GitHub es solo manual, mientras que la CI automática se ejecuta en
+      Gitea.
+- [ ] Como propietario del repositorio, activar **Private vulnerability
+      reporting** en **Settings → Code security**; actualmente está desactivado.
+- [ ] No crear releases de GitHub, no publicar en PyPI, no crear tags nuevos ni
+      cambiar otros ajustes de seguridad solo del propietario sin autorización
+      explícita. Las alertas de Dependabot son un ajuste independiente del
+      propietario.

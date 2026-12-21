@@ -18,7 +18,7 @@ El contrato de ejecución denomina **Fase 1 — cimentación técnica** a la bas
 - **Fase 7 del contrato** = "Phase 5 - Skill Suite Architect". **Completada.**
 - **Fase 8 del contrato** = "Phase 6 - Knowledge and lifecycle". **Completada en su alcance de conocimiento por proyecto.**
 - **Fase 9 y 9.1 del contrato** = endurecimiento, empaquetado, respaldos completos, licencia MIT y actualización de Textual. **Completadas**; la CI remota se completó en Fase 10.
-- **Fase 10 del contrato** = preparación de lanzamiento y primera CI remota. **Completada históricamente**; el remoto anterior se conserva localmente como `archived-remote` y su CI quedó bloqueada por límite de gasto. La CI automática activa se gestiona en Gitea (Fases 11 y 12); el workflow de GitHub Actions es solo manual (`workflow_dispatch`).
+- **Fase 10 del contrato** = preparación de lanzamiento y primera CI remota. **Completada históricamente**; el remoto anterior se archivó y su CI quedó bloqueada por límite de gasto. La CI automática activa se ejecuta en Gitea (Fases 11, 12 y 15); el workflow de GitHub Actions es solo manual (`workflow_dispatch`).
 
 ## Phase 0 — Repository foundation — COMPLETADA
 
@@ -154,11 +154,12 @@ Criterios de aceptación verificados en `docs/QUALITY_GATES.md` y en el informe 
 - [x] Corpus de suites defectuosas y sanas, adversariales de IA, escenarios de impacto, recuperación y smoke headless.
 - [x] Documentación de suite, configuración, dominio, decisiones, changelog y calidad.
 
-## Phase 6 — Knowledge and lifecycle
+## Phase 6 — Knowledge and lifecycle — COMPLETADA EN SU ALCANCE POR PROYECTO
 
-- [ ] Base de conocimiento por proyecto.
-- [ ] Trazabilidad entre artefactos.
-- [ ] Integración Git, snapshots y comparaciones avanzadas.
+- [x] Base de conocimiento por proyecto con entradas versionadas, búsqueda, paquetes de contexto aprobados, registro de envíos, importación, análisis, propuestas y exportación.
+- [x] Trazabilidad entre artefactos y uso de contexto aprobado.
+- [x] Snapshots y comparaciones mediante el almacén de artefactos e History & Versions.
+- [x] La integración directa con repositorios Git es un no-objetivo deliberado del alcance de conocimiento por proyecto (aplazada por decisión).
 
 ## Fase 9 - Endurecimiento y preparación de lanzamiento - COMPLETADA
 
@@ -179,8 +180,8 @@ Criterios de aceptación verificados en `docs/QUALITY_GATES.md` y en el informe 
 - [x] Cobertura 96,10 % (margen +1,10 sobre el umbral de 95 %), tests adversariales de respaldo y volumen.
 - [x] Evaluación aislada de Textual 8.2.8 en 3.11–3.14 y actualización de rango con shim de tests.
 - [x] Versión 0.8.1, documentación y `uv.lock` coherentes.
-- [x] Remoto privado, ejecución real de CI y tag `v0.8.1` (Fase 10).
-- [ ] Publicación en PyPI/GitHub Releases y visibilidad pública: pendientes de autorización (Fase 10).
+- [x] Ejecución real inicial de CI y tag `v0.8.1` (Fase 10).
+- [x] Repositorio público en GitHub en `https://github.com/Phosky71/prompt-skill-engineer`; la publicación en PyPI/GitHub Releases y los tags nuevos están deliberadamente aplazados por decisión del propietario.
 
 ## Fase 10 - Preparación de lanzamiento y primera ejecución de CI remota - REMOTO COMPLETADO
 
@@ -188,23 +189,23 @@ Criterios de aceptación verificados en `docs/QUALITY_GATES.md` y en el informe 
 - [x] Workflow inicial con acciones fijadas por SHA, `persist-credentials: false` y permisos de solo lectura (histórico; sustituido por la CI Gitea en Fase 11).
 - [x] Job de auditoría con `pip-audit==2.10.1` e instalación limpia de wheel y sdist en la matriz.
 - [x] Test de regresión del workflow, sdist con el workflow de CI y documentación de lanzamiento actualizada.
-- [x] Remoto original y tag anotado `v0.8.1` (commit `2554dc7`); posteriormente archivado localmente como `archived-remote` sin push nuevo y con CI bloqueada por límite de gasto.
+- [x] Remoto original y tag anotado `v0.8.1` (commit `2554dc7`); posteriormente archivado localmente sin push nuevo y con CI bloqueada por límite de gasto.
 - [x] Primera CI remota histórica en verde; correcciones de CRLF y de esperas de workers documentadas en el historial de Git.
-- [ ] Publicación en PyPI/GitHub Releases y cambio a visibilidad pública: pendientes de autorización del usuario.
-- [ ] Verificación real con Reflection Beam (sin clave) y decisión sobre el correo de autoría antes de publicar el historial.
+- [x] Repositorio público en GitHub en `https://github.com/Phosky71/prompt-skill-engineer`; publicación en PyPI/GitHub Releases y tags nuevos deliberadamente aplazados.
+- [x] Historial público conservado sin reescribir metadatos de autoría; la verificación real de Reflection y los ajustes manuales de GitHub siguen en los pendientes actuales.
 
-## Fase 11 - Migración a Gitea y versión 0.8.2 - PARCIAL
+## Fase 11 - Migración a Gitea y versión 0.8.2 - COMPLETADA
 
-- [x] Copia de seguridad previa en bundle verificado fuera del árbol de trabajo; historial no reescrito y remoto GitHub anterior conservado localmente como `archived-remote` sin push.
-- [x] Remoto Gitea privado (Gitea 1.27.3, repositorio SHA1) configurado localmente como `origin`; su URL interna no se escribe en archivos versionados.
-- [x] CI migrada a `.gitea/workflows/ci.yml`; workflow duplicado anterior eliminado; runner de instancia `instance-runner` con etiquetas `ubuntu-latest` y `trusted-runner`, matriz Linux × Python 3.11-3.14, acciones fijadas por SHA, audit, build y clean-install; Reflexión opt-in por `workflow_dispatch`.
-- [x] Inventario de runners verificado: 0 runners autoalojados en GitHub; 0 de repositorio y 0 de organización en Gitea; 1 de instancia (`instance-runner`); ninguno en el equipo local; sin migración ni instalación (`INSTALAR_RUNNER_WINDOWS=no`).
+- [x] Copia de seguridad previa en bundle verificado fuera del árbol de trabajo; historial no reescrito y remoto GitHub anterior archivado sin push.
+- [x] Gitea 1.27.3 configurado como remoto de CI automática sin guardar URLs de remotos en archivos versionados; `main` y tag `v0.8.1` (commit `2554dc7`; sin reescritura de historial).
+- [x] CI migrada a `.gitea/workflows/ci.yml`; workflow duplicado anterior eliminado; matriz Linux × Python 3.11-3.14, acciones fijadas por SHA, audit, build y clean-install; Reflexión opt-in por `workflow_dispatch`.
+- [x] Inventario de runners (2026-12-15): un runner Linux online en Gitea; sin runners de repositorio/organización ni Windows/macOS; GitHub no tenía runners autoalojados; no se instaló ningún runner adicional.
 - [x] Referencias obsoletas de runners y del remoto anterior retiradas de workflows, docs y tests (el historial y CHANGELOG se conservan).
-- [x] Versión 0.8.2 en la única fuente y `uv.lock`; README con enlaces relativos y `[project.urls]` retirado; notas de versión en `docs/RELEASE_NOTES_0.8.2.md`.
+- [x] Versión 0.8.2 en la única fuente y `uv.lock`; README con enlaces públicos y `[project.urls]` configurado; notas de versión en `docs/RELEASE_NOTES_0.8.2.md`.
 - [x] Validación local completa 3.11-3.14, cobertura, ruff, format, mypy, `uv lock --check`, build, `twine check` e instalación limpia 8/8.
-- [ ] Run 150 del tag histórico `v0.8.1` en cola: API Gitea 1.27.3 sin endpoint de cancelación y DELETE rechaza runs no terminados; requiere actualización o intervención externa.
-- [ ] Runners Windows/macOS en Gitea: no disponibles; Windows solo se prueba localmente y macOS no queda verificado en la nueva CI.
-- [ ] URL pública accesible, publicación en PyPI/GitHub Releases, cambio de visibilidad, Reflection real y decisión sobre el correo de autoría: pendientes de autorización/decisión.
+- [x] El run histórico 150 del tag `v0.8.1` terminó `cancelled`; está cerrado y no requiere más acciones.
+- [x] La CI automática en Gitea sigue siendo solo Linux; el workflow manual de GitHub cubre Linux, Windows y macOS alojados.
+- [x] Repositorio público de GitHub, URLs públicas del proyecto y publicación en PyPI/GitHub Releases/tags nuevos deliberadamente aplazados; los ajustes manuales de GitHub y la verificación real de Reflection siguen en los pendientes actuales.
 
 ## Fase 12 - `pse context` y CLI documentada (0.9.0) - COMPLETADA
 
@@ -216,7 +217,7 @@ Criterios de aceptación verificados en `docs/QUALITY_GATES.md` y en el informe 
 - [x] README, `USER_GUIDE.md`, `CHANGELOG.md`, ADR-049, `PENDING.md`, `ROADMAP.md`, `project-state.md`, `ARCHITECTURE.md`, `CONFIGURATION.md`, `RELEASE.md`, `QUALITY_GATES.md` y `RELEASE_NOTES_0.9.0.md` actualizados.
 - [x] Versión 0.9.0, lockfile verificado, matriz local 3.11–3.14, cobertura ≥96 %, build/twine, instalación limpia de wheel y sdist en las cuatro versiones con smoke de `pse context` desde otro directorio.
 - [x] CI de Gitea en `main` en verde cuatro veces y tag anotado `v0.9.0` creado y subido tras la CI en verde.
-- [ ] Pendientes deliberados: salida JSON/XML y `.gitignore` completo/anidado en `pse context` (ver `PENDING.md`).
+- [x] Decisión de alcance deliberada: la salida JSON/XML y el `.gitignore` completo/anidado en `pse context` quedan fuera de alcance del contrato actual (ver `PENDING.md`).
 
 ## Fase 13 - Proveedor `openai_compatible` y almacén de credenciales (0.10.0) - COMPLETADA
 
@@ -225,7 +226,7 @@ Criterios de aceptación verificados en `docs/QUALITY_GATES.md` y en el informe 
 - [x] Almacén `keyring` con servicio `pse`, usuario estable por perfil, solo backends seguros, resolución entorno/configuración > almacén > ninguna y ausencia de la clave en logs, excepciones, `repr`, informes, SQLite, archivos y salida.
 - [x] Comandos `pse provider set|show|clear` con entrada oculta/`--key-stdin`, confirmación textual de host nuevo y `--yes`; `doctor` y `doctor --verify-provider` con host, modelo, origen, backend, tres peticiones mínimas y degradación de `/models`.
 - [x] Tests sin red con `httpx.MockTransport` y keyring en memoria, cobertura ≥96 %, smoke de `pse provider show` y `pse context` en instalación limpia, documentación `docs/PROVIDERS.md` y ADR-050, versión 0.10.0, CI en verde y tag anotado `v0.10.0` tras la verificación.
-- [ ] Pendientes deliberados: verificación real de Reflection sin clave; streaming/Responses/tools nativos; publicación/URL pública/visibilidad y runners Windows/macOS fuera de alcance.
+- [x] Decisiones de alcance deliberadas: la verificación real de Reflection sigue como pendiente actual; streaming/Responses/tools nativos, publicación en PyPI/GitHub Releases, tags nuevos y runners automáticos Windows/macOS quedan fuera de alcance o aplazados.
 
 ## Fase 14 - Interfaz con inglés principal y español seleccionable (0.11.0) - COMPLETADA
 
@@ -234,6 +235,16 @@ Criterios de aceptación verificados en `docs/QUALITY_GATES.md` y en el informe 
 - [x] Plantillas, preguntas de entrevista, linters, boilerplate de exportación, `pse context` y Settings siguen el idioma activo; el contenido guardado no se reescribe; sin migración de esquema.
 - [x] Documentación bilingüe, renombrado `docs/USAGE_GUIDE.md`, español en `docs/es/` y `README.es.md`, separación público/interno y posicionamiento del repositorio.
 - [x] Tests de paridad, claves huérfanas, literales de interfaz estáticos, CLI/TUI/contexto bilingües, sincronización de docs y enlaces; matriz local 3.11–3.14 e instalación limpia de wheel/sdist con smoke bilingüe.
+
+## Fase 15 - Paquetes de contexto de escaneo de proyecto y versión 0.12.0 - COMPLETADA
+
+- [x] Paquetes de contexto de escaneo de proyecto construidos con el escáner determinista sin fecha y de solo lectura `pse context`, con presupuestos estrictos de caracteres/tokens, etiqueta de origen, SHA-256 del escaneo y hash del paquete; la pantalla de paquete de contexto de Project Knowledge acepta una carpeta local opcional del proyecto.
+- [x] La migración de esquema 9 añade columnas de metadatos de origen sin modificar migraciones anteriores y migra bases de esquema 8 tras un respaldo previo verificado.
+- [x] El contexto aprobado llega a entrevistas (incluido el primer turno), generación y revisión de prompts/skills y análisis de optimización de skills mediante la puerta de contexto validada; los registros de envío siguen siendo solo de metadatos.
+- [x] Documentación y tests bilingües; versión 0.12.0, esquema SQLite 9 y Python 3.11-3.14.
+- [x] Limpieza documental del repositorio público de GitHub; configuración de Dependabot eliminada con revisión manual de dependencias con `uv` y auditoría de CI.
+- [x] La CI automática sigue en Gitea; el workflow de GitHub Actions es solo manual con jobs alojados para Linux, Windows y macOS.
+- [ ] Los pendientes actuales se limitan a ajustes manuales de GitHub solo del propietario (topics, protección de `main`, reporte privado de vulnerabilidades) y a la verificación real de Reflection con una clave real.
 
 ## Política
 

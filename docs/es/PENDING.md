@@ -5,15 +5,69 @@
 
 > **Documento interno:** notas de desarrollo del repositorio; no son necesarias para usar PSE.
 
-## Fases funcionales futuras
+## Pendientes actuales
 
-Todo lo que sigue está fuera del alcance de 0.11.0 y no debe implementarse de forma anticipada. Ver `ROADMAP.md`.
+Todo lo incluido en esta sección requiere acción explícita del propietario; no
+hay ninguna otra tarea pendiente actual para la base documental de 0.12.0. Ver
+`ROADMAP.md`.
 
-- Publicación en PyPI/GitHub Releases y URL/visibilidad pública: no autorizadas; no hay URL pública configurada.
-- Verificación real de Reflection: no hay clave en el entorno.
-- Streaming SSE, API Responses, tool calling y structured outputs nativos en proveedores: fuera de alcance de `openai_compatible`.
-- Importación de conocimiento desde ZIP, URL, PDF u otros binarios.
-- Embeddings, recuperación vectorial y sincronización multiusuario (fuera de alcance).
+- **Ajustes manuales de GitHub para el repositorio público:**
+  - aplicar los 20 topics de [`github-metadata.md`](github-metadata.md) en
+    **About → Topics** (actualmente no hay ninguno configurado);
+  - proteger `main` con un ruleset que bloquee force-push y borrado, sin checks
+    de estado obligatorios porque el workflow de GitHub es solo manual;
+  - activar el reporte privado de vulnerabilidades en **Settings → Code
+    security** (actualmente desactivado).
+- **Verificación real de Reflection con una clave real:** no hay
+  `PSE_AI_API_KEY` ni `REFLECTION_API_KEY` en el entorno; quedan por verificar
+  con una cuenta real las peticiones en vivo y una entrevista con un paquete de
+  contexto aprobado.
+
+## Decisiones aplazadas y trabajo fuera de alcance
+
+- La publicación en PyPI y GitHub Releases, y la creación de tags nuevos
+  (incluido `v0.12.0`), están deliberadamente aplazadas; no hay workflow de
+  publicación.
+- La CI automática se ejecuta en Gitea; el workflow de GitHub Actions sigue
+  siendo solo manual (`workflow_dispatch`) y no debe cambiarse a `push` ni
+  `pull_request`.
+- La configuración de Dependabot (`.github/dependabot.yml`) se ha eliminado.
+  Las versiones de dependencias y los pins de commit de GitHub Actions se
+  revisan y actualizan manualmente con `uv` y la auditoría de dependencias de la
+  CI; no se generan PRs automáticos de dependencias ni de actualización de
+  acciones.
+- Streaming SSE, API Responses, tool calling y structured outputs nativos en
+  `openai_compatible` quedan fuera de alcance.
+- La importación de conocimiento desde ZIP, URL, PDF u otros binarios queda
+  fuera de alcance.
+- Embeddings, recuperación vectorial y sincronización multiusuario quedan fuera
+  de alcance.
+
+## Fase 15 / paquetes de contexto de escaneo de proyecto y versión 0.12.0
+
+- Completado: paquetes de contexto de escaneo de proyecto construidos con el
+  escáner determinista sin fecha y de solo lectura `pse context`, con
+  presupuestos estrictos de caracteres/tokens, etiqueta de origen, SHA-256 del
+  escaneo y hash del paquete; la pantalla de paquete de contexto de **Project
+  Knowledge** acepta una carpeta local opcional del proyecto.
+- Completado: la migración de esquema **9** añade columnas de metadatos de
+  origen sin modificar migraciones anteriores y migra bases existentes del
+  esquema 8 tras un respaldo previo verificado.
+- Completado: el contexto aprobado llega a entrevistas (incluido el primer
+  turno), generación y revisión de prompts/skills y análisis de optimización de
+  skills mediante una puerta de contexto validada que revalida aprobación,
+  hashes, estado del proyecto y `never_send`; los registros de envío siguen
+  siendo solo de metadatos.
+- Completado: documentación y tests bilingües para paquetes de escaneo de
+  proyecto, esquema 9 y puerta de contexto; versión **0.12.0** en
+  `src/pse/__init__.py`, esquema SQLite 9 y soporte de Python 3.11–3.14.
+- Completado: limpieza documental para el repositorio público de GitHub, run
+  histórico 150 cancelado, consentimiento de contexto implementado y
+  eliminación de la configuración de Dependabot en favor de la revisión manual
+  de dependencias con `uv` y la auditoría de CI.
+- Completado: la CI automática sigue en Gitea y el workflow de GitHub Actions es
+  solo manual (`workflow_dispatch`) con jobs alojados para Linux, Windows y
+  macOS.
 
 ## Fase 13 / proveedor genérico y almacén de credenciales (0.10.0)
 
@@ -24,8 +78,8 @@ Todo lo que sigue está fuera del alcance de 0.11.0 y no debe implementarse de f
 - Completado: `pse doctor` y `pse doctor --verify-provider` con host, modelo, origen, backend, tres peticiones mínimas genéricas y degradación clara de `/models`; errores 401/403/404/429/5xx traducidos sin cuerpos ni cabeceras.
 - Completado: tests sin red con `httpx.MockTransport` y keyring en memoria, fixture que bloquea el almacén real, cobertura de URL/clave/CLI/doctor/redirecciones/errores/timeout/tamaño/enmascarado y ausencia de marcadores en salidas, logs y archivos.
 - Completado: `docs/PROVIDERS.md`, ADR-050, versión 0.10.0 en `src/pse/__init__.py` y `uv.lock`, documentación actualizada y CI con smoke de `pse provider show` y `pse context`; verificación manual Windows con servidor simulado y entrada temporal del Administrador de credenciales, limpiada al terminar.
-- Pendiente: verificación real de Reflection sigue sin clave en el entorno; backends Linux sin D-Bus/sesión gráfica no están disponibles en la CI y se usa la alternativa `PSE_AI_API_KEY`; streaming/Responses/tools nativos y políticas de consentimiento/retención siguen fuera de alcance.
-- Pendiente: publicación en PyPI/GitHub Releases, URL pública y visibilidad siguen requiriendo autorización expresa; run histórico `150` y runners Windows/macOS sin cambios.
+- Limitación: los backends Linux sin D-Bus/sesión gráfica no están disponibles en la CI y se usa la alternativa `PSE_AI_API_KEY`; streaming/Responses/tools nativos y las políticas de consentimiento/retención del proveedor siguen fuera de alcance. La verificación real de Reflection figura en los pendientes actuales.
+- Aplazado: la publicación en PyPI/GitHub Releases y los tags/releases nuevos quedan deliberadamente aplazados; el run histórico 150 terminó cancelado y no requiere más acciones; los runners automáticos Windows/macOS en Gitea siguen no disponibles, mientras que el workflow manual de GitHub cubre Linux, Windows y macOS.
 
 ## Fase 12 / CLI y `pse context` (0.9.0)
 
@@ -33,22 +87,21 @@ Todo lo que sigue está fuera del alcance de 0.11.0 y no debe implementarse de f
 - Completado: garantías de seguridad con tests: solo lectura, sin ejecución de contenido, sin red/proveedor/configuración PSE, secretos excluidos por nombre sin opción de inclusión y enmascarados en texto, `.gitignore` de raíz con subconjunto seguro, symlinks/junctions no seguidos, rutas seguras, binarios/lectura acotada, UTF-8 tolerante y códigos de salida 0/2/3/4/5/6/7 sin trazas.
 - Completado: `docs/CLI.md` con ayuda real de todos los comandos, instalación global (`uv tool install`, `uv tool update-shell`, `where pse`/`where.exe pse`, actualización, desinstalación, `--editable`), CMD/PowerShell, `PSE_*` (`set`/`setx`), `doctor`/`backup`/`restore` y `pse context`; enlazado desde README y `USER_GUIDE.md`; ADR-049.
 - Completado: versión 0.9.0, lockfile verificado, matriz local 3.11–3.14, wheel/sdist con `twine check`, instalación limpia y smoke de `pse context` desde otro directorio; CI de Gitea en verde cuatro veces y en el tag `v0.9.0`.
-- Pendiente / limitación deliberada: `pse context` no interpreta `.gitignore` completos ni anidados (solo subconjunto seguro de la raíz; negaciones, `**`, clases, escapes o archivos inválidos se marcan como `no interpretado`), no sigue symlinks ni junctions internos (se omiten como `symlink (no seguido)`), no ofrece salida JSON/XML, no comprime la salida y omite archivos mayores que `--max-file-bytes` sin truncarlos.
+- Limitación deliberada: `pse context` no interpreta `.gitignore` completos ni anidados (solo subconjunto seguro de la raíz; negaciones, `**`, clases, escapes o archivos inválidos se marcan como `no interpretado`), no sigue symlinks ni junctions internos (se omiten como `symlink (no seguido)`), no ofrece salida JSON/XML, no comprime la salida y omite archivos mayores que `--max-file-bytes` sin truncarlos.
 - Completado: guía de uso diario [`USAGE_GUIDE.md`](USAGE_GUIDE.md) para Windows (CMD/PowerShell), enlazada desde README y `CLI.md`, con ejemplos verificados con el binario instalado y test de sincronización frente a la ayuda real.
-- Pendiente: decisión de producto sobre formatos adicionales de salida o un parser de `.gitignore` más completo; no son necesarios para el contrato actual.
+- Decisión de producto aplazada: formatos adicionales de salida o un parser de `.gitignore` más completo no son necesarios para el contrato actual.
 
 ## Fase 10 / migración a Gitea (0.8.2)
 
-- Completado: repositorio remoto privado en Gitea 1.27.3 (URL interna solo en la configuración local de Git, no versionada), `origin` local apuntando a Gitea, `main` y tag `v0.8.1` (commit `2554dc7`; sin reescritura de historial). El remoto GitHub anterior se conserva localmente como `archived-remote` sin push nuevo; su CI quedó bloqueada por límite de gasto y no se usa.
-- Completado: CI migrada a `.gitea/workflows/ci.yml`; runner de instancia `instance-runner` online (etiquetas `ubuntu-latest` y `trusted-runner`), matriz Linux × Python 3.11-3.14, acciones fijadas por SHA, auditoría, build y clean-install; job `reflection` opt-in por `workflow_dispatch`.
-- Inventario de runners (2026-12-15): GitHub devuelve 0 runners autoalojados en el repositorio y la cuenta no tiene organizaciones accesibles; el equipo local no tiene servicios, procesos ni directorios típicos de runner; Gitea tiene 0 runners de repositorio, 0 de organización y 1 de instancia (`instance-runner`, online, etiquetas `ubuntu-latest` y `trusted-runner`). No había runner que migrar y `INSTALAR_RUNNER_WINDOWS` es `no`; no se instaló ningún runner.
-- Pendiente: no hay runners Windows ni macOS en Gitea; Linux es el único sistema verificado en la CI nueva. Windows se prueba localmente; macOS no queda verificado en la CI de esta fase.
-- Pendiente: run `150` del tag histórico `v0.8.1` (workflow anterior con etiquetas de runner no disponibles) sigue en estado `queued`. La API de Gitea 1.27.3 no expone endpoint de cancelación de runs y `DELETE` rechaza el run con `400 this workflow run is not done`; requiere actualización de Gitea o intervención externa para retirarlo.
-- Pendiente: `[project.urls]` vacío y README con enlaces relativos; los metadatos de proyecto solo deben completarse cuando exista una URL pública accesible.
-- Pendiente: publicación en PyPI/GitHub Releases; sin autorización, credenciales ni workflow de publicación.
-- Pendiente: visibilidad pública del repositorio en Gitea; no autorizada, sigue privado.
+- Completado: Gitea 1.27.3 configurado como remoto de CI automática sin guardar URLs de remotos en archivos versionados; `main` y tag `v0.8.1` (commit `2554dc7`; sin reescritura de historial). El remoto GitHub anterior se archivó y no recibe pushes.
+- Completado: CI migrada a `.gitea/workflows/ci.yml`; workflow duplicado anterior eliminado; matriz Linux × Python 3.11-3.14, acciones fijadas por SHA, auditoría, build y clean-install; Reflection opt-in por `workflow_dispatch`.
+- Inventario de runners (2026-12-15): había un runner Linux online en Gitea (sin runners de repositorio ni de organización, ni runners Windows/macOS), y GitHub no tenía runners autoalojados. No se instaló ningún runner adicional.
+- Limitación: la CI automática en Gitea es solo Linux; el workflow manual de GitHub cubre Linux, Windows y macOS.
+- Completado: el run histórico `150` del tag `v0.8.1` (workflow anterior) terminó `cancelled`; está cerrado y no requiere más acciones.
+- Completado: `[project.urls]` declara las URLs públicas del repositorio de GitHub y el README usa enlaces públicos de GitHub; el repositorio es público en `https://github.com/Phosky71/prompt-skill-engineer`.
+- Decisión aplazada: la publicación en PyPI/GitHub Releases y los tags nuevos no están autorizados; no hay credenciales ni workflow de publicación configurados.
 - Pendiente: verificación real con Reflection Beam; sin `PSE_AI_API_KEY` ni `REFLECTION_API_KEY` en el entorno.
-- Pendiente: decidir sobre el correo de autoría `historical-authoring-address` presente en el historial antes de un eventual cambio a visibilidad pública; no se reescribió el historial (el parámetro de reescritura no se estableció como sí).
+- Resuelto por publicación: el historial no se reescribió y conserva sus metadatos de autoría originales; el repositorio de GitHub es público.
 
 ## Fase 9.1: pendientes de infraestructura
 
@@ -132,10 +185,10 @@ Detalle y fuentes en `REFLECTION_BEAM.md`.
 | Elemento | Impacto | Plan |
 |---|---|---|
 | Hook privado `App._handle_exception`, ahora encapsulado | Podría cambiar en Textual 2.x | El contrato está aislado en `textual_compat.py`; test falla explícitamente. Revisar al actualizar. |
-| Correo de autoría en el historial | Todos los commits usan `historical-authoring-address`; sería visible si el repositorio pasara a público | Decidir antes de cambiar la visibilidad; no reescribir historial publicado sin autorización expresa. |
-| Runner Gitea único | Solo existe el runner de instancia `instance-runner` online con etiquetas `ubuntu-latest` y `trusted-runner`; no hay runners de repositorio/org ni Windows/macOS | La CI cubre solo Linux; registrar runners adicionales es configuración externa no autorizada. |
-| Run 150 en cola | Run del tag histórico `v0.8.1` con etiquetas de runner antiguas no disponibles; API Gitea 1.27.3 sin endpoint de cancelación y `DELETE` rechaza runs no terminados | Actualizar Gitea o retirarlo mediante intervención externa autorizada. |
-| Metadatos sin URL pública | `[project.urls]` está vacío y el README usa enlaces relativos | Completar cuando exista una URL pública accesible. |
+| Correo de autoría en el historial | El historial público de GitHub conserva los metadatos de autoría originales; el historial no se reescribió | No hay reescritura planificada; cualquier reescritura requiere autorización expresa. |
+| Runner Linux único para la CI automática | La CI automática en Gitea se ejecuta solo en Linux; Windows se prueba localmente y el workflow manual de GitHub cubre Linux, Windows y macOS | Mantener la CI automática en Linux y usar la matriz manual de GitHub para los otros sistemas. |
+| Run histórico 150 | Run del tag `v0.8.1` con etiquetas de runner antiguas; terminó `cancelled` | Cerrado; no hay acción pendiente. |
+| Metadatos públicos del proyecto | `[project.urls]` y el README apuntan al repositorio público de GitHub | Mantenido; no hay acción pendiente. |
 | `.gitignore` de `pse context` | Solo se interpreta un subconjunto seguro del `.gitignore` de la raíz; el resto se reporta como no interpretado | Documentado en `CLI.md` y ADR-049; usar `--exclude` o ampliar con tests si se requiere. |
 | Versiones append-only, sin delete | No se puede purgar historial por API | Decisión deliberada; si se necesita, diseñar archivado/purga con auditoría. |
 | Lock de escritura solo por proceso | Dos procesos podrían competir por el mismo artefacto | SQLite/unique detectan conflictos; evaluar lock de sistema o single-instance. |
@@ -143,11 +196,11 @@ Detalle y fuentes en `REFLECTION_BEAM.md`.
 | Contenido UTF-8 en memoria | Archivos muy grandes consumen memoria | Streaming/lectura acotada en una fase posterior. |
 | Migraciones sin checksum | Una migración ya aplicada editada no se detecta | Analizar checksums/inmutabilidad estricta. |
 | Listados limitados a 200 | No cubren datasets enormes en una sola página | La UI pagina; si hace falta, cursor keyset. |
-| Distribución sin publicar | Wheel y sdist listos y probados localmente; falta URL pública y publicación autorizada en PyPI/GitHub Releases | Publicar con autorización expresa y verificar instalación desde el índice. |
+| Distribución sin publicar | Wheel y sdist se construyen y prueban localmente; la publicación en PyPI/GitHub Releases está deliberadamente aplazada por decisión del propietario | Publicar solo con autorización expresa y verificar instalación desde el índice. |
 | Sin tests de terminal físico | El pilot headless no cubre ANSI/terminfo real | Smoke manual en terminales objetivo. |
-| Sin consentimiento de envío de contexto | La entrevista envía un contexto acotado al proveedor configurado | Añadir visualización del contexto exacto y confirmación explícita antes de conectar proveedores reales. |
+| Consentimiento de envío de contexto | Implementado en 0.12.0 mediante paquetes de contexto con vista previa, aprobación por hash y puerta de contexto validada | Cerrado; no hay acción pendiente. |
 | Proveedor fake con guion fijo para entrevista | La demo se estanca si se alarga | Mantenerlo como herramienta de tests; la generación/revisión usan respuestas derivadas de la especificación y guiones por escenario. |
-| `uv.lock` generado con uv 0.13.14 | Versiones futuras de uv podrían requerir regenerarlo | Mantener `uv lock --check` en CI. |
+| `uv.lock` generado con uv 0.13.14 | Versiones futuras de uv podrían requerir regenerarlo | Mantener `uv lock --check` en CI y actualizar dependencias manualmente con `uv`. |
 
 ## Criterio
 

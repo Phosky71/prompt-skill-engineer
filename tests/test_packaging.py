@@ -86,7 +86,7 @@ def test_sdist_contains_sources_and_no_build_junk(tmp_path: Path) -> None:
     assert "LICENSE" in relative
     assert ".gitea/workflows/ci.yml" in relative
     assert ".github/workflows/ci.yml" in relative
-    assert ".github/dependabot.yml" in relative
+    assert ".github/dependabot.yml" not in relative
     assert ".github/pull_request_template.md" in relative
     assert ".github/ISSUE_TEMPLATE/bug_report.yml" in relative
     assert ".github/ISSUE_TEMPLATE/feature_request.yml" in relative
